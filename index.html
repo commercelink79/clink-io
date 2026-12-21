@@ -1121,6 +1121,51 @@
   .auth-note { margin: 14px 0 0; font-size: 12px; color: var(--quiet); line-height: 1.5; }
   .user-bar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -6px 0 10px; font-size: 12px; color: var(--quiet); min-width: 0; }
   .user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* ===== 바코드 목록 · 바로 인쇄 (v4) ===== */
+  .io-toolbar { display: flex; gap: 8px; margin-bottom: 12px; }
+  .io-toolbar .scan-btn { flex: 1 1 0; width: auto; min-width: 0; margin-bottom: 0; padding: 0 8px; font-size: 14px; }
+  .io-toolbar .scan-btn .glyph { width: 18px; height: 18px; }
+  .bc-list-sheet { display: flex; flex-direction: column; overflow: hidden; max-height: 92vh; padding-bottom: 0; }
+  .bc-list-top { flex-shrink: 0; }
+  .bc-list-summary { font-size: 12.5px; font-weight: 700; color: var(--quiet); margin: 0 0 8px; }
+  .bc-list-search { margin-bottom: 8px; }
+  .bc-list-search input { background: var(--fill); }
+  .bc-list-sheet .chip-group { margin-bottom: 8px; }
+  .bc-list-rows { flex: 1 1 auto; min-height: 120px; overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; }
+  .bc-list-empty { padding: 28px 10px; text-align: center; font-size: 13px; line-height: 1.6; color: var(--quiet); }
+  .bc-row { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border-radius: 14px; background: var(--fill); border: 1.5px solid transparent; }
+  .bc-row.sel { border-color: var(--key); background: var(--card); }
+  .bc-chk { width: 22px; height: 22px; margin: 1px 0 0; flex-shrink: 0; accent-color: var(--key); }
+  .bc-row-main { flex: 1; min-width: 0; }
+  .bc-row-top { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .bc-row-name { font-size: 14px; font-weight: 800; line-height: 1.35; word-break: break-word; }
+  .bc-row-stock { margin-left: auto; font-size: 12px; font-weight: 800; color: var(--green); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .bc-row-stock.zero { color: var(--red); }
+  .bc-row-meta { font-size: 12px; font-weight: 600; color: var(--quiet); margin-top: 2px; }
+  .bc-row-meta .bc-row-price { color: var(--text); font-weight: 800; }
+  .bc-row-code { display: flex; align-items: center; gap: 8px; margin-top: 6px; padding: 5px 7px; border-radius: 8px; background: #FFFFFF; overflow: hidden; }
+  .bc-mini { display: block; height: 30px; width: auto; max-width: 60%; min-width: 0; image-rendering: pixelated; }
+  .bc-code-txt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; font-size: 12.5px; font-weight: 800; letter-spacing: .2px; color: #000000; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bc-row-actions { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 7px; }
+  .bc-qty { display: inline-flex; align-items: center; border-radius: 10px; overflow: hidden; background: var(--card); }
+  .bc-qty-btn { width: 40px; height: 40px; border: 0; background: var(--card); color: var(--text); font-size: 18px; font-weight: 800; line-height: 1; cursor: pointer; }
+  .bc-qty-btn:active { background: var(--fill-strong); }
+  .bc-qty-input { width: 38px; height: 40px; border: 0; padding: 0; text-align: center; font-size: 14px; font-weight: 800; background: var(--card); color: var(--text); -moz-appearance: textfield; appearance: textfield; }
+  .bc-qty-input::-webkit-outer-spin-button, .bc-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .bc-row-actions .btn { flex: 0 0 auto; min-height: 40px; padding: 0 12px; border-radius: 10px; font-size: 13px; }
+  .bc-row-actions .bc-sheet-btn { background: var(--card); }
+  .bc-list-foot { flex-shrink: 0; margin: 0 -18px; padding: 10px 18px calc(12px + env(safe-area-inset-bottom)); background: var(--card); border-top: 1px solid var(--fill-strong); box-shadow: 0 -6px 16px rgb(0 0 0 / .06); }
+  .bc-list-foot-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .bc-list-foot-row .btn { min-height: 36px; }
+  .bc-list-selinfo { margin-left: auto; font-size: 12.5px; font-weight: 700; color: var(--quiet); font-variant-numeric: tabular-nums; }
+  .bc-list-foot-actions { display: flex; flex-direction: column; gap: 6px; }
+  .bc-list-foot-actions .btn { width: 100%; min-height: 48px; }
+  .bc-list-foot .btn[disabled] { opacity: .45; cursor: default; }
+  .bc-list-usb-status { font-size: 12px; line-height: 1.45; min-height: 0; margin-top: 6px; color: var(--quiet); white-space: pre-line; }
+  .bc-list-usb-status:empty { display: none; }
+  .bc-list-usb-status.err { color: var(--red); font-weight: 600; }
+  .bc-list-usb-status.ok { color: var(--green); font-weight: 600; }
+
 </style>
 <style id="labelPrintPageStyle"></style>
 </head>
@@ -1205,10 +1250,13 @@
       </div>
     </div>
 
-    <button type="button" class="btn btn-key scan-btn" id="btnOpenScan">
-      <svg class="glyph" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M10.5 8v8"/><path d="M14 8v8"/><path d="M17 8v8"/></svg>
-      바코드 출고 스캔
-    </button>
+    <div class="io-toolbar">
+      <button type="button" class="btn btn-key scan-btn" id="btnOpenScan">
+        <svg class="glyph" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M10.5 8v8"/><path d="M14 8v8"/><path d="M17 8v8"/></svg>
+        바코드 출고 스캔
+      </button>
+      <button type="button" class="btn scan-btn" id="btnOpenBarcodeList">🏷 바코드 목록</button>
+    </div>
 
     <div class="controls-row">
       <div class="chip-group" id="ioTypeFilter">
@@ -1593,6 +1641,48 @@
   <img id="photoModalImg" alt="상품 사진 확대">
 </div>
 
+
+<!-- Barcode List · Quick Print Sheet (v4) -->
+<div class="sheet-backdrop" id="barcodeListBackdrop" aria-hidden="true">
+  <div class="sheet bc-list-sheet" role="dialog" aria-modal="true" aria-labelledby="bcListTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="bcListTitle">🏷 바코드 목록</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseBarcodeList" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="bc-list-top">
+      <div class="bc-list-summary" id="bcListSummary">총 0개 · 입고 기준 바코드 보유 항목</div>
+      <div class="search-wrap bc-list-search">
+        <svg class="glyph" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="bcListSearch" placeholder="상품명·사이즈·바코드번호·거래처 검색" autocomplete="off">
+      </div>
+      <div class="chip-group" id="bcListFilter">
+        <button type="button" class="chip on-fill active" data-val="all">전체</button>
+        <button type="button" class="chip on-fill" data-val="instock">재고 있음</button>
+        <button type="button" class="chip on-fill" data-val="unsold">미출고 전체</button>
+      </div>
+    </div>
+
+    <div class="bc-list-rows" id="bcListRows"></div>
+
+    <div class="bc-list-foot">
+      <div class="bc-list-foot-row">
+        <button type="button" class="btn btn-sm" id="btnBcListSelectAll">전체 선택</button>
+        <span class="bc-list-selinfo" id="bcListSelInfo">선택 0개 · 0장</span>
+      </div>
+      <div class="bc-list-foot-actions">
+        <button type="button" class="btn btn-key" id="btnBcListPrint">선택 0장 인쇄</button>
+        <button type="button" class="btn" id="btnBcListUsb">
+          <svg class="glyph" aria-hidden="true"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></svg>
+          선택 0장 SL43 바로 인쇄
+        </button>
+      </div>
+      <div class="bc-list-usb-status" id="bcListUsbStatus"></div>
+    </div>
+  </div>
+</div>
 
 <!-- Barcode Label Sheet -->
 <div class="sheet-backdrop" id="labelSheetBackdrop" aria-hidden="true">
@@ -2008,6 +2098,7 @@ import {
     renderSummary(items);
     renderAutoSettlement(items);
     renderManualSaved();
+    refreshBarcodeListIfOpen();
   }
 
   function renderIO(items) {
@@ -3352,10 +3443,10 @@ import {
   /* ---------- 라벨 시트 (SL43 감열 50×30mm 기본) ---------- */
   const labelState = { itemId: null, preset: "50x30", copies: 1, showSale: true, pngDpi: 203, draftName: "", draftSize: "", saveTimer: null };
 
-  function updateLabelPageRule() {
+  function updateLabelPageRule(presetKey) {
     const ps = document.getElementById("labelPrintPageStyle");
     if (!ps) return;
-    const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
+    const p = LABEL_PRESETS[presetKey || labelState.preset] || LABEL_PRESETS["50x30"];
     ps.textContent = p.key === "a4" ? "@page { size: A4; margin: 0; }" : `@page { size: ${p.w}mm ${p.h}mm; margin: 0; }`;
   }
   function getUsbInvert() {
@@ -3615,7 +3706,7 @@ import {
     } else {
       for (let i = 0; i < copies; i++) area.appendChild(makeLbl());
     }
-    updateLabelPageRule();
+    updateLabelPageRule(presetKey);
     document.documentElement.classList.add("printing");
     const imgs = Array.from(area.querySelectorAll("img"));
     Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()))).then(() => {
@@ -3804,6 +3895,409 @@ import {
         try { await device.close(); } catch (_) {}
       }
       btn.disabled = false;
+    }
+  }
+
+  /* ---------- 바코드 목록 · 바로 인쇄 (v4) ---------- */
+  const bcListState = { open: false, query: "", filter: "all", rows: [], selected: new Set(), qty: new Map() };
+  let bcListUsbBusy = false;
+
+  function bcListQty(code) {
+    const n = bcListState.qty.get(code);
+    return Math.min(99, Math.max(1, Math.floor(num(n) || 1)));
+  }
+  function setBcListQty(code, v) {
+    const n = Math.min(99, Math.max(1, Math.floor(num(v) || 1)));
+    bcListState.qty.set(code, n);
+    return n;
+  }
+  // 입고(in) 레코드 기준 · 같은 바코드는 최신 입고 정보 1건 + 남은 재고 합산(stockForBarcode)으로 중복 없이 정리
+  function buildBcListRows() {
+    const items = getItems();
+    const map = new Map();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i];
+      const code = String(it.barcode || "").trim();
+      if (!code) continue;
+      let rec = map.get(code);
+      if (!rec) { rec = { code: code, ins: [] }; map.set(code, rec); }
+      if (it.type === "in") rec.ins.push(it);
+    }
+    const rows = [];
+    map.forEach((rec) => {
+      if (!rec.ins.length) return;
+      const base = Object.assign({}, rec.ins[0]);
+      const pick = (key, has) => {
+        if (has(base[key])) return;
+        const alt = rec.ins.find((x) => has(x[key]));
+        if (alt) base[key] = alt[key];
+      };
+      pick("name", (v) => String(v || "").trim().length > 0);
+      pick("size", (v) => String(v || "").trim().length > 0);
+      pick("partner", (v) => String(v || "").trim().length > 0);
+      pick("sale", (v) => num(v) > 0);
+      const st = stockForBarcode(rec.code);
+      rows.push({
+        code: rec.code,
+        itemId: base.id,
+        item: base,
+        name: String(base.name || "상품"),
+        size: String(base.size || ""),
+        sale: num(base.sale),
+        partner: String(base.partner || ""),
+        date: String(base.date || ""),
+        updatedAt: base.updatedAt || 0,
+        inQty: st.inQty,
+        outQty: st.outQty,
+        remain: st.remain,
+        inCount: rec.ins.length
+      });
+    });
+    rows.sort((a, b) => {
+      const d = b.date.localeCompare(a.date);
+      if (d !== 0) return d;
+      return b.updatedAt - a.updatedAt;
+    });
+    return rows;
+  }
+  function bcListFilteredRows() {
+    const q = bcListState.query.trim().toLowerCase();
+    return bcListState.rows.filter((r) => {
+      if (bcListState.filter === "instock" && !(r.remain > 0)) return false;
+      if (bcListState.filter === "unsold" && r.outQty !== 0) return false;
+      if (q) {
+        const hay = `${r.name} ${r.size} ${r.code} ${r.partner}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+  function bcListSelectedRows() {
+    return bcListState.rows.filter((r) => bcListState.selected.has(r.code));
+  }
+  function bcListTotalSheets() {
+    let n = 0;
+    bcListSelectedRows().forEach((r) => { n += bcListQty(r.code); });
+    return n;
+  }
+  function bcListRowEl(code) {
+    const list = document.getElementById("bcListRows");
+    if (!list) return null;
+    const rows = list.querySelectorAll(".bc-row");
+    for (let i = 0; i < rows.length; i++) if (rows[i].dataset.code === code) return rows[i];
+    return null;
+  }
+  function drawMiniBarcodeCanvas(cv, code) {
+    if (!cv) return;
+    let bits;
+    try { bits = code128Bits(code); } catch (_) { return; }
+    const h = 32;
+    cv.width = bits.length;
+    cv.height = h;
+    const g = cv.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = "#FFFFFF";
+    g.fillRect(0, 0, bits.length, h);
+    g.fillStyle = "#000000";
+    for (let i = 0; i < bits.length; i++) {
+      if (!bits[i]) continue;
+      let j = i;
+      while (j < bits.length && bits[j]) j++;
+      g.fillRect(i, 0, j - i, h);
+      i = j - 1;
+    }
+  }
+  function renderBarcodeList() {
+    bcListState.rows = buildBcListRows();
+    const exists = new Set(bcListState.rows.map((r) => r.code));
+    Array.from(bcListState.selected).forEach((c) => { if (!exists.has(c)) bcListState.selected.delete(c); });
+    bcListState.rows.forEach((r) => { if (!bcListState.qty.has(r.code)) bcListState.qty.set(r.code, 1); });
+
+    const shown = bcListFilteredRows();
+    const sumEl = document.getElementById("bcListSummary");
+    if (sumEl) {
+      const filtered = bcListState.filter !== "all" || bcListState.query.trim().length > 0;
+      sumEl.textContent = `총 ${bcListState.rows.length}개 · 입고 기준 바코드 보유 항목` + (filtered ? ` · 표시 ${shown.length}개` : "");
+    }
+    const listEl = document.getElementById("bcListRows");
+    if (!listEl) return;
+    if (!shown.length) {
+      listEl.innerHTML = `<div class="bc-list-empty">${bcListState.rows.length ? "조건에 맞는 바코드 항목이 없어요." : "아직 바코드가 있는 입고 상품이 없어요.<br>입고 등록을 하면 바코드 번호가 만들어져 여기에 모여요."}</div>`;
+      updateBcListFoot();
+      return;
+    }
+    listEl.innerHTML = shown.map((r) => {
+      const sel = bcListState.selected.has(r.code);
+      const qty = bcListQty(r.code);
+      const stockCls = r.remain > 0 ? "" : " zero";
+      return `
+        <div class="bc-row${sel ? " sel" : ""}" data-code="${esc(r.code)}">
+          <input type="checkbox" class="bc-chk" data-code="${esc(r.code)}" ${sel ? "checked" : ""} aria-label="${esc(r.name)} 선택">
+          <div class="bc-row-main">
+            <div class="bc-row-top">
+              <span class="bc-row-name">${esc(r.name)}</span>
+              ${r.size ? `<span class="size-chip" title="사이즈">${esc(r.size)}</span>` : ""}
+              <span class="bc-row-stock${stockCls}">재고 ${r.remain.toLocaleString("ko-KR")}개</span>
+            </div>
+            <div class="bc-row-meta">${r.sale > 0 ? `<span class="bc-row-price">판매가 ${won(r.sale)}</span> · ` : ""}입고 ${r.inQty.toLocaleString("ko-KR")} · 출고 ${r.outQty.toLocaleString("ko-KR")}개</div>
+            <div class="bc-row-code">
+              <canvas class="bc-mini" width="120" height="32" data-bc="${esc(r.code)}"></canvas>
+              <span class="bc-code-txt">${esc(r.code)}</span>
+            </div>
+            <div class="bc-row-actions">
+              <div class="bc-qty" role="group" aria-label="인쇄 매수">
+                <button type="button" class="bc-qty-btn" data-qty-dec="${esc(r.code)}" aria-label="매수 줄이기">−</button>
+                <input type="number" class="bc-qty-input" data-qty-input="${esc(r.code)}" min="1" max="99" inputmode="numeric" value="${qty}" aria-label="인쇄 매수">
+                <button type="button" class="bc-qty-btn" data-qty-inc="${esc(r.code)}" aria-label="매수 늘리기">＋</button>
+              </div>
+              <button type="button" class="btn btn-key" data-bc-print="${esc(r.code)}">인쇄</button>
+              <button type="button" class="btn bc-sheet-btn" data-bc-sheet="${esc(r.code)}">라벨 편집</button>
+            </div>
+          </div>
+        </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("canvas.bc-mini").forEach((cv) => drawMiniBarcodeCanvas(cv, cv.dataset.bc));
+    listEl.querySelectorAll(".bc-chk").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        const code = cb.dataset.code;
+        if (cb.checked) bcListState.selected.add(code); else bcListState.selected.delete(code);
+        const row = cb.closest(".bc-row");
+        if (row) row.classList.toggle("sel", cb.checked);
+        updateBcListFoot();
+      });
+    });
+    listEl.querySelectorAll("[data-qty-dec]").forEach((b) => b.addEventListener("click", () => { changeBcListQty(b.dataset.qtyDec, -1); }));
+    listEl.querySelectorAll("[data-qty-inc]").forEach((b) => b.addEventListener("click", () => { changeBcListQty(b.dataset.qtyInc, 1); }));
+    listEl.querySelectorAll("[data-qty-input]").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        if (/^\d+$/.test(inp.value.trim())) changeBcListQty(inp.dataset.qtyInput, 0, inp.value, true);
+      });
+      inp.addEventListener("change", () => { changeBcListQty(inp.dataset.qtyInput, 0, inp.value, false); });
+    });
+    listEl.querySelectorAll("[data-bc-print]").forEach((b) => b.addEventListener("click", () => bcListPrintOne(b.dataset.bcPrint)));
+    listEl.querySelectorAll("[data-bc-sheet]").forEach((b) => b.addEventListener("click", () => bcListOpenSheet(b.dataset.bcSheet)));
+    updateBcListFoot();
+  }
+  function changeBcListQty(code, delta, raw, fromInput) {
+    const prev = bcListQty(code);
+    const next = raw !== undefined ? setBcListQty(code, raw) : setBcListQty(code, prev + delta);
+    const row = bcListRowEl(code);
+    if (row) {
+      const inp = row.querySelector(".bc-qty-input");
+      if (inp && (!fromInput || String(next) !== inp.value.trim())) inp.value = String(next);
+    }
+    updateBcListFoot();
+  }
+  function updateBcListFoot() {
+    const shown = bcListFilteredRows();
+    const selRows = bcListSelectedRows();
+    const sheets = bcListTotalSheets();
+    const selAll = document.getElementById("btnBcListSelectAll");
+    if (selAll) {
+      const allSel = shown.length > 0 && shown.every((r) => bcListState.selected.has(r.code));
+      selAll.textContent = allSel ? "전체 해제" : "전체 선택";
+      selAll.disabled = shown.length === 0;
+    }
+    const info = document.getElementById("bcListSelInfo");
+    if (info) info.textContent = `선택 ${selRows.length}개 · ${sheets}장`;
+    const pb = document.getElementById("btnBcListPrint");
+    if (pb) { pb.textContent = `선택 ${sheets}장 인쇄`; pb.disabled = sheets === 0; }
+    const ub = document.getElementById("btnBcListUsb");
+    if (ub) { ub.textContent = `선택 ${sheets}장 SL43 바로 인쇄`; ub.disabled = sheets === 0 || bcListUsbBusy; }
+  }
+  function bcListItemForRow(r) {
+    const live = getItemById(r.itemId);
+    return Object.assign({}, live || r.item, { name: r.name, size: r.size, sale: r.sale });
+  }
+  function bcListOpenSheet(code) {
+    const r = bcListState.rows.find((x) => x.code === code);
+    if (!r) return;
+    const live = getItemById(r.itemId);
+    if (!live) { toast("상품을 찾지 못했어요"); return; }
+    openLabelSheet(live.id);
+    document.getElementById("labelCopies").value = String(bcListQty(code));
+    updateLabelCopyButtons();
+  }
+  function bcListPrintOne(code) {
+    const r = bcListState.rows.find((x) => x.code === code);
+    if (!r) return;
+    const copies = bcListQty(code);
+    let cv;
+    try {
+      cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: code, dpi: 300 });
+    } catch (err) {
+      toast((err && err.message) || "라벨을 만들 수 없어요");
+      return;
+    }
+    printLabelImage(cv.toDataURL("image/png"), "50x30", copies);
+    toast(`「${r.name}」 라벨 ${copies}장 인쇄`);
+  }
+  // 선택된 항목을 각자 설정한 매수만큼 50×30mm(SL43 감열) 라벨로 #printArea에 채워 window.print()
+  function bcListPrintSelected() {
+    const sel = bcListSelectedRows();
+    const sheets = bcListTotalSheets();
+    if (!sel.length || !sheets) { toast("인쇄할 항목을 먼저 선택해 주세요"); return; }
+    const p = LABEL_PRESETS["50x30"];
+    const jobs = [];
+    try {
+      for (const r of sel) {
+        const copies = bcListQty(r.code);
+        const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: r.code, dpi: 300 });
+        jobs.push({ copies: copies, dataUrl: cv.toDataURL("image/png") });
+      }
+    } catch (err) {
+      toast((err && err.message) || "라벨을 만들 수 없어요");
+      return;
+    }
+    const area = document.getElementById("printArea");
+    area.innerHTML = "";
+    area.className = "";
+    for (const job of jobs) {
+      for (let i = 0; i < job.copies; i++) {
+        const box = document.createElement("div");
+        box.className = "lbl";
+        box.style.width = p.w + "mm";
+        box.style.height = p.h + "mm";
+        box.style.padding = "1.5mm 2mm";
+        const img = document.createElement("img");
+        img.className = "lbl-img";
+        img.alt = "";
+        img.src = job.dataUrl;
+        img.style.width = p.w + "mm";
+        img.style.height = p.h + "mm";
+        img.style.margin = "-1.5mm -2mm";
+        box.appendChild(img);
+        area.appendChild(box);
+      }
+    }
+    updateLabelPageRule("50x30");
+    document.documentElement.classList.add("printing");
+    const imgs = Array.from(area.querySelectorAll("img"));
+    Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()))).then(() => {
+      setTimeout(() => {
+        if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
+        try {
+          window.print();
+        } catch (_) {
+          cleanupPrint();
+          toast("이 환경에서는 인쇄 창을 열 수 없어요. SL43 바로 인쇄나 라벨 편집의 PNG 저장을 써 주세요");
+          return;
+        }
+        printCleanupTimer = setTimeout(cleanupPrint, 5000);
+      }, 80);
+    });
+    toast(`라벨 ${sheets}장 인쇄를 준비했어요`);
+  }
+  function openBarcodeList() {
+    bcListState.open = true;
+    bcListState.query = "";
+    bcListState.filter = "all";
+    bcListState.selected = new Set();
+    bcListState.qty = new Map();
+    const q = document.getElementById("bcListSearch");
+    if (q) q.value = "";
+    document.querySelectorAll("#bcListFilter .chip").forEach((b) => b.classList.toggle("active", b.dataset.val === "all"));
+    setBcListUsbStatus("");
+    renderBarcodeList();
+    const bd = document.getElementById("barcodeListBackdrop");
+    if (bd) { bd.classList.add("open"); bd.setAttribute("aria-hidden", "false"); }
+  }
+  function closeBarcodeList() {
+    bcListState.open = false;
+    const bd = document.getElementById("barcodeListBackdrop");
+    if (bd) { bd.classList.remove("open"); bd.setAttribute("aria-hidden", "true"); }
+  }
+  function refreshBarcodeListIfOpen() {
+    if (bcListState.open) renderBarcodeList();
+  }
+  function setBcListUsbStatus(msg, cls) {
+    const el = document.getElementById("bcListUsbStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "bc-list-usb-status" + (cls ? " " + cls : "");
+  }
+  // 웹앱 전용: 선택 항목×매수를 SL43(TSPL 50×30mm 203dpi)로 순차 전송
+  async function onBcListUsbClick() {
+    if (IS_MINI_APP) return;
+    const sel = bcListSelectedRows();
+    const sheets = bcListTotalSheets();
+    if (!sel.length || !sheets) { toast("인쇄할 항목을 먼저 선택해 주세요"); return; }
+    if (!usbAvailable()) {
+      setBcListUsbStatus("이 브라우저에서는 USB 직접 인쇄를 지원하지 않아요(안드로이드 크롬 필요 · 아이폰 불가). ‘선택 N장 인쇄’나 라벨 편집의 PNG 저장을 써 주세요.", "err");
+      toast("이 브라우저에서는 SL43 USB 바로 인쇄를 지원하지 않아요");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setBcListUsbStatus("USB 직접 인쇄는 https 주소에서만 돼요. https://commercelink79.github.io/clink-io/ 로 열어 주세요.", "err");
+      return;
+    }
+    const invert = getUsbInvert();
+    let cmds;
+    try {
+      cmds = [];
+      for (const r of sel) {
+        const copies = bcListQty(r.code);
+        const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: r.code, dpi: 203 });
+        const bitmap = canvasToTsplBitmap(cv, invert);
+        cmds.push({ r: r, copies: copies, cmd: buildTsplCommand(copies, bitmap) });
+      }
+    } catch (err) {
+      setBcListUsbStatus((err && err.message) || "라벨을 만들 수 없어요", "err");
+      return;
+    }
+    bcListUsbBusy = true;
+    updateBcListFoot();
+    setBcListUsbStatus("SL43에 연결하는 중…");
+    let device = null, claimed = false, ifaceNum = -1;
+    try {
+      device = await acquireUsbPrinter();
+      if (!device) { setBcListUsbStatus("프린터 선택을 취소했어요. SL43을 USB-OTG로 연결한 뒤 다시 눌러 주세요.", "err"); return; }
+      if (!device.opened) await device.open();
+      if (!device.configuration) await device.selectConfiguration(1);
+      const target = findBulkOut(device);
+      if (!target) {
+        setBcListUsbStatus("이 USB 장치에서 프린터 출력 포트(벌크 OUT)를 찾지 못했어요. SL43이 맞는지, 케이블이 데이터용인지 확인해 주세요.", "err");
+        try { await device.close(); } catch (_) {}
+        return;
+      }
+      if (target.alternateSetting) { try { await device.selectAlternateInterface(target.interfaceNumber, target.alternateSetting); } catch (_) {} }
+      try {
+        await device.claimInterface(target.interfaceNumber);
+      } catch (_) {
+        const ce = new Error("claim_failed");
+        ce.name = "ClaimFailed";
+        throw ce;
+      }
+      claimed = true;
+      ifaceNum = target.interfaceNumber;
+      for (let i = 0; i < cmds.length; i++) {
+        setBcListUsbStatus(`SL43으로 전송 중… ${i + 1}/${cmds.length} (${cmds[i].r.name} ${cmds[i].copies}장)`);
+        await sendBytesChunked(device, target.endpointNumber, cmds[i].cmd, 4096);
+      }
+      setBcListUsbStatus(`SL43(${usbDeviceLabel(device)})로 ${cmds.length}개 항목 · 총 ${sheets}장 인쇄 명령을 보냈어요. 용지가 나오는지 확인해 주세요.`, "ok");
+      toast(`SL43 인쇄 ${sheets}장 전송 완료`);
+    } catch (err) {
+      const name = (err && err.name) || "";
+      const msg = (err && err.message) || "";
+      if (name === "NotFoundError" || name === "NetworkError") usbState.device = null;
+      let human = "USB 인쇄에 실패했어요. OTG 케이블과 프린터 전원을 확인한 뒤 다시 시도해 주세요.";
+      if (name === "NotFoundError") human = "프린터 선택을 취소했어요. SL43을 USB-OTG로 연결한 뒤 다시 눌러 주세요.";
+      else if (name === "ClaimFailed" || msg.indexOf("claim") >= 0) human = "다른 앱(프린터 앱 등)이나 안드로이드 시스템이 SL43을 쓰고 있어 연결하지 못했어요. 그 앱을 닫고 다시 시도해 주세요.";
+      else if (name === "SecurityError" || name === "NotAllowedError") human = "USB 권한이 거부됐어요. 크롬 주소창의 사이트 설정에서 USB를 허용해 주세요.";
+      else if (name === "InvalidStateError") human = "다른 앱·다른 탭이 SL43을 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.";
+      else if (name === "NetworkError") human = "SL43과 연결이 끊겼어요. OTG 케이블을 다시 꽂고 프린터 전원을 확인해 주세요.";
+      else if (name === "NotSupportedError") human = "이 브라우저는 USB 직접 인쇄를 지원하지 않아요. 안드로이드 크롬에서 사용해 주세요.";
+      else if (name === "ConstraintError") human = "USB 장치를 열 수 없어요. OTG 케이블을 뺐다 다시 꽂아 주세요.";
+      setBcListUsbStatus(human, "err");
+      toast("SL43 USB 인쇄 실패 — 선택 인쇄로 대체 가능");
+    } finally {
+      if (device) {
+        try { if (claimed) await device.releaseInterface(ifaceNum); } catch (_) {}
+        try { await device.close(); } catch (_) {}
+      }
+      bcListUsbBusy = false;
+      updateBcListFoot();
     }
   }
 
@@ -4446,6 +4940,33 @@ import {
       document.getElementById("fBarcode").value = genUniqueBarcode();
       toast("새 바코드 번호를 만들었어요");
     });
+    // 바코드 목록 · 바로 인쇄 (v4)
+    const btnOpenBcList = document.getElementById("btnOpenBarcodeList");
+    if (btnOpenBcList) btnOpenBcList.addEventListener("click", openBarcodeList);
+    const bcListBd = document.getElementById("barcodeListBackdrop");
+    if (bcListBd) bcListBd.addEventListener("click", (e) => { if (e.target === e.currentTarget) closeBarcodeList(); });
+    const btnCloseBcList = document.getElementById("btnCloseBarcodeList");
+    if (btnCloseBcList) btnCloseBcList.addEventListener("click", closeBarcodeList);
+    const bcSearch = document.getElementById("bcListSearch");
+    if (bcSearch) bcSearch.addEventListener("input", (e) => { bcListState.query = e.target.value || ""; renderBarcodeList(); });
+    document.querySelectorAll("#bcListFilter .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        bcListState.filter = b.dataset.val || "all";
+        document.querySelectorAll("#bcListFilter .chip").forEach((x) => x.classList.toggle("active", x === b));
+        renderBarcodeList();
+      });
+    });
+    const btnBcSelAll = document.getElementById("btnBcListSelectAll");
+    if (btnBcSelAll) btnBcSelAll.addEventListener("click", () => {
+      const shown = bcListFilteredRows();
+      const allSel = shown.length > 0 && shown.every((r) => bcListState.selected.has(r.code));
+      shown.forEach((r) => { if (allSel) bcListState.selected.delete(r.code); else bcListState.selected.add(r.code); });
+      renderBarcodeList();
+    });
+    const btnBcPrint = document.getElementById("btnBcListPrint");
+    if (btnBcPrint) btnBcPrint.addEventListener("click", bcListPrintSelected);
+    const btnBcUsb = document.getElementById("btnBcListUsb");
+    if (btnBcUsb) btnBcUsb.addEventListener("click", onBcListUsbClick);
   }
 
   // Init (form is ready before login; data renders after sign-in)
