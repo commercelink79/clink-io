@@ -1040,6 +1040,7 @@
       print-color-adjust: exact;
     }
     html.printing #printArea .lbl {
+      display: block;
       width: 50mm;
       height: 30mm;
       padding: 1.5mm 2mm;
@@ -3631,7 +3632,7 @@ import {
   function onLabelPrintClick() {
     const it = getItemById(labelState.itemId);
     if (!it) return;
-    const copies = Math.min(210, Math.max(1, Math.floor(num(document.getElementById("labelCopies").value) || 1)));
+    const copies = normalizeCopies(document.getElementById("labelCopies").value, 210);
     document.getElementById("labelCopies").value = String(copies);
     updateLabelCopyButtons();
     let cv;
@@ -3665,6 +3666,13 @@ import {
     toast(`이미지 저장: ${cv.width}×${cv.height}px · ${labelState.pngDpi}dpi`);
   }
 
+  // Android Chrome은 window.print()가 비동기(미리보기 창)라서 5초 타이머가 미리보기 도중 #printArea를 지울 수 있다.
+  // 정리는 afterprint에서 하고, afterprint가 오지 않는 환경을 위한 안전 타이머는 60초로 둔다.
+  const PRINT_SAFE_CLEANUP_MS = 60000;
+  function normalizeCopies(v, max) {
+    const cap = max || 210;
+    return Math.min(cap, Math.max(1, Math.floor(num(v) || 1)));
+  }
   let printCleanupTimer = null;
   function cleanupPrint() {
     document.documentElement.classList.remove("printing");
@@ -3674,7 +3682,9 @@ import {
   }
   function printLabelImage(dataUrl, presetKey, copies) {
     const p = LABEL_PRESETS[presetKey] || LABEL_PRESETS["50x30"];
+    const total = normalizeCopies(copies, 210);
     const area = document.getElementById("printArea");
+    if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
     area.innerHTML = "";
     area.className = presetKey === "a4" ? "a4" : "";
     const isA4 = presetKey === "a4";
@@ -3696,15 +3706,15 @@ import {
     };
     if (isA4) {
       const per = p.grid.cols * p.grid.rows;
-      for (let i = 0; i < copies; i += per) {
+      for (let i = 0; i < total; i += per) {
         const page = document.createElement("div");
         page.className = "lbl-page";
-        const n = Math.min(per, copies - i);
+        const n = Math.min(per, total - i);
         for (let k = 0; k < n; k++) page.appendChild(makeLbl());
         area.appendChild(page);
       }
     } else {
-      for (let i = 0; i < copies; i++) area.appendChild(makeLbl());
+      for (let i = 0; i < total; i++) area.appendChild(makeLbl());
     }
     updateLabelPageRule(presetKey);
     document.documentElement.classList.add("printing");
@@ -3719,7 +3729,7 @@ import {
           toast("이 환경에서는 인쇄 창을 열 수 없어요. ‘PNG 저장’을 써 주세요");
           return;
         }
-        printCleanupTimer = setTimeout(cleanupPrint, 5000);
+        printCleanupTimer = setTimeout(cleanupPrint, PRINT_SAFE_CLEANUP_MS);
       }, 80);
     });
   }
@@ -3752,14 +3762,27 @@ import {
     }
     return out;
   }
-  function buildTsplCommand(copies, bitmap) {
+  // 1장 단위 TSPL 프레임. SL43 일부 펌웨어는 PRINT N,1(N>1)을 1장만 출력하거나 무시하므로
+  // 매수만큼 PRINT 1,1 1장 프레임을 반복 전송한다.
+  function buildTsplLabelFrame(bitmap, includeHeader) {
     const enc = new TextEncoder();
-    const head = enc.encode("SIZE 50 mm, 30 mm\r\nGAP 2 mm, 0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,50,240,0,");
-    const tail = enc.encode(`\r\nPRINT ${Math.max(1, Math.floor(copies))},1\r\n`);
+    const head = enc.encode((includeHeader ? "SIZE 50 mm, 30 mm\r\nGAP 2 mm, 0 mm\r\nDIRECTION 1\r\n" : "") + "CLS\r\nBITMAP 0,0,50,240,0,");
+    const tail = enc.encode("\r\nPRINT 1,1\r\n");
     const all = new Uint8Array(head.length + bitmap.length + tail.length);
     all.set(head, 0);
     all.set(bitmap, head.length);
     all.set(tail, head.length + bitmap.length);
+    return all;
+  }
+  // 호출 호환용: 헤더 1회 + copies회 (CLS·BITMAP·PRINT 1,1) 1장 프레임.
+  function buildTsplCommand(copies, bitmap) {
+    const n = Math.max(1, Math.floor(num(copies) || 1));
+    const first = buildTsplLabelFrame(bitmap, true);
+    if (n === 1) return first;
+    const rest = buildTsplLabelFrame(bitmap, false);
+    const all = new Uint8Array(first.length + rest.length * (n - 1));
+    all.set(first, 0);
+    for (let i = 1; i < n; i++) all.set(rest, first.length + rest.length * (i - 1));
     return all;
   }
   async function sendBytesChunked(device, endpointNumber, bytes, chunkSize) {
@@ -3831,7 +3854,7 @@ import {
       setLabelUsbStatus("USB 직접 인쇄는 https 주소에서만 돼요. https://commercelink79.github.io/clink-io/ 로 열어 주세요.", "err");
       return;
     }
-    const copies = Math.min(210, Math.max(1, Math.floor(num(document.getElementById("labelCopies").value) || 1)));
+    const copies = normalizeCopies(document.getElementById("labelCopies").value, 210);
     document.getElementById("labelCopies").value = String(copies);
     updateLabelCopyButtons();
     let canvas203;
@@ -3846,7 +3869,7 @@ import {
     setUsbInvert(invert);
     let bitmap;
     try { bitmap = canvasToTsplBitmap(canvas203, invert); } catch (err) { setLabelUsbStatus(err.message, "err"); return; }
-    const cmd = buildTsplCommand(copies, bitmap);
+    const frame = buildTsplLabelFrame(bitmap, true); // 1장 단위 완전한 TSPL 명령(헤더 포함) — 매수만큼 반복 전송
     const btn = document.getElementById("btnLabelUsb");
     btn.disabled = true;
     setLabelUsbStatus("SL43에 연결하는 중…");
@@ -3872,7 +3895,11 @@ import {
       }
       claimed = true;
       ifaceNum = target.interfaceNumber;
-      await sendBytesChunked(device, target.endpointNumber, cmd, 4096);
+      // N장 = 1장 프레임(PRINT 1,1)을 N번 순차 전송. 프레임마다 헤더가 있어 펌웨어 상태와 무관하게 1장씩 확실히 출력된다.
+      for (let i = 0; i < copies; i++) {
+        if (copies > 1) setLabelUsbStatus(`SL43으로 전송 중… ${i + 1}/${copies}장`);
+        await sendBytesChunked(device, target.endpointNumber, frame, 4096);
+      }
       setLabelUsbStatus(`SL43(${usbDeviceLabel(device)})로 ${copies}장 인쇄 명령을 보냈어요. 용지가 나오는지 확인해 주세요.`, "ok");
       toast(`SL43 인쇄 ${copies}장 전송 완료`);
     } catch (err) {
@@ -3904,7 +3931,7 @@ import {
 
   function bcListQty(code) {
     const n = bcListState.qty.get(code);
-    return Math.min(99, Math.max(1, Math.floor(num(n) || 1)));
+    return normalizeCopies(n, 99);
   }
   function setBcListQty(code, v) {
     const n = Math.min(99, Math.max(1, Math.floor(num(v) || 1)));
@@ -4080,13 +4107,25 @@ import {
     updateBcListFoot();
   }
   function changeBcListQty(code, delta, raw, fromInput) {
+    const row = bcListRowEl(code);
+    const inp = row ? row.querySelector(".bc-qty-input") : null;
+    if (fromInput) {
+      // 입력 도중에는 필드 값을 다시 쓰지 않는다(빈 문자열·중간 숫자가 1로 되돌아가는 문제 방지).
+      // 숫자만 상태에 저장해 두고, 최종 clamp는 blur(change)와 인쇄 시점(bcListQty)에 한다.
+      const s = String(raw == null ? "" : raw).trim();
+      if (s !== "" && /^\d+$/.test(s)) bcListState.qty.set(code, Number(s));
+      updateBcListFoot();
+      return;
+    }
+    if (raw !== undefined && String(raw == null ? "" : raw).trim() === "") {
+      // 빈 값으로 비워 둔 채 blur되면 직전에 유효하게 저장된 매수로 복원
+      if (inp) inp.value = String(bcListQty(code));
+      updateBcListFoot();
+      return;
+    }
     const prev = bcListQty(code);
     const next = raw !== undefined ? setBcListQty(code, raw) : setBcListQty(code, prev + delta);
-    const row = bcListRowEl(code);
-    if (row) {
-      const inp = row.querySelector(".bc-qty-input");
-      if (inp && (!fromInput || String(next) !== inp.value.trim())) inp.value = String(next);
-    }
+    if (inp) inp.value = String(next);
     updateBcListFoot();
   }
   function updateBcListFoot() {
@@ -4142,7 +4181,7 @@ import {
     const jobs = [];
     try {
       for (const r of sel) {
-        const copies = bcListQty(r.code);
+        const copies = normalizeCopies(bcListQty(r.code), 99);
         const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: r.code, dpi: 300 });
         jobs.push({ copies: copies, dataUrl: cv.toDataURL("image/png") });
       }
@@ -4151,6 +4190,7 @@ import {
       return;
     }
     const area = document.getElementById("printArea");
+    if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
     area.innerHTML = "";
     area.className = "";
     for (const job of jobs) {
@@ -4184,7 +4224,7 @@ import {
           toast("이 환경에서는 인쇄 창을 열 수 없어요. SL43 바로 인쇄나 라벨 편집의 PNG 저장을 써 주세요");
           return;
         }
-        printCleanupTimer = setTimeout(cleanupPrint, 5000);
+        printCleanupTimer = setTimeout(cleanupPrint, PRINT_SAFE_CLEANUP_MS);
       }, 80);
     });
     toast(`라벨 ${sheets}장 인쇄를 준비했어요`);
@@ -4240,7 +4280,7 @@ import {
         const copies = bcListQty(r.code);
         const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: r.code, dpi: 203 });
         const bitmap = canvasToTsplBitmap(cv, invert);
-        cmds.push({ r: r, copies: copies, cmd: buildTsplCommand(copies, bitmap) });
+        cmds.push({ r: r, copies: copies, frame: buildTsplLabelFrame(bitmap, true) });
       }
     } catch (err) {
       setBcListUsbStatus((err && err.message) || "라벨을 만들 수 없어요", "err");
@@ -4271,9 +4311,14 @@ import {
       }
       claimed = true;
       ifaceNum = target.interfaceNumber;
+      // 항목별 매수만큼 1장 프레임(PRINT 1,1)을 순차 전송 — 총 sheets장 = PRINT 1,1 × sheets회
+      let sent = 0;
       for (let i = 0; i < cmds.length; i++) {
-        setBcListUsbStatus(`SL43으로 전송 중… ${i + 1}/${cmds.length} (${cmds[i].r.name} ${cmds[i].copies}장)`);
-        await sendBytesChunked(device, target.endpointNumber, cmds[i].cmd, 4096);
+        for (let c = 0; c < cmds[i].copies; c++) {
+          sent++;
+          setBcListUsbStatus(`SL43으로 전송 중… ${sent}/${sheets}장 (${cmds[i].r.name} ${c + 1}/${cmds[i].copies})`);
+          await sendBytesChunked(device, target.endpointNumber, cmds[i].frame, 4096);
+        }
       }
       setBcListUsbStatus(`SL43(${usbDeviceLabel(device)})로 ${cmds.length}개 항목 · 총 ${sheets}장 인쇄 명령을 보냈어요. 용지가 나오는지 확인해 주세요.`, "ok");
       toast(`SL43 인쇄 ${sheets}장 전송 완료`);
