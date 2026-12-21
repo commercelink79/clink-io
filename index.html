@@ -900,6 +900,8 @@
     aspect-ratio: 4 / 3;
     display: none;
     margin-bottom: 8px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
   }
   .scan-view.on { display: block; }
   .scan-view video {
@@ -908,15 +910,16 @@
     object-fit: cover;
     display: block;
   }
+  /* 가이드 박스 = 실제 중앙 크롭 ROI(가로 82% × 세로 55%)와 같은 비율 · 탭하면 초점 재시도 */
   .scan-frame {
     position: absolute;
-    left: 6%;
-    right: 6%;
-    top: 30%;
-    height: 40%;
-    border: 2px solid rgb(255 255 255 / .92);
+    left: 9%;
+    right: 9%;
+    top: 22.5%;
+    height: 55%;
+    border: 2px solid rgb(255 255 255 / .96);
     border-radius: 10px;
-    box-shadow: 0 0 0 999px rgb(0 0 0 / .32);
+    box-shadow: 0 0 0 999px rgb(0 0 0 / .38);
     pointer-events: none;
   }
   .scan-status {
@@ -1811,6 +1814,7 @@
       </label>
       <button type="button" class="btn btn-sm btn-key" id="btnScanManual">⌨ 직접 입력</button>
       <button type="button" class="btn btn-sm" id="btnScanBeep">🔊 소리 켜짐</button>
+      <button type="button" class="btn btn-sm" id="btnScanTorch" style="display:none;">🔦 플래시</button>
       <button type="button" class="btn btn-sm btn-ghost" id="btnScanRetry" style="display:none;">카메라 다시 켜기</button>
     </div>
 
@@ -4347,11 +4351,16 @@ import {
   }
 
   /* ---------- 출고 스캔 시트 ---------- */
+  // 가운데 가이드 박스(.scan-frame)와 실제 크롭 ROI를 같은 비율로 맞춘다(가로 82% × 세로 55%).
+  const SCAN_ROI = { x: 0.09, y: 0.225, w: 0.82, h: 0.55 };
+  const SCAN_INTERVAL_MS = 150; // 140~180ms 주기
   const scanState = {
     lines: [], lastCode: "", lastAt: 0, beep: true, audioCtx: null,
     stream: null, timer: null, zxControls: null, zxReader: null, detector: null,
     engine: null, running: false, busy: false, workCanvas: null, photoBusy: false,
-    scanFailCount: 0, lastFail: ""
+    scanFailCount: 0, lastFail: "",
+    track: null, torchSupported: false, torchOn: false, focusSupported: false, continuousFocusOk: false,
+    tick: 0, detFailStreak: 0, roiCanvas: null, enhCanvas: null
   };
   const SCAN_DEFAULT_PARTNER = "바코드 출고";
 
@@ -4399,6 +4408,22 @@ import {
     scanState.detector = null;
     scanState.engine = null;
     scanState.busy = false;
+    scanState.tick = 0;
+    scanState.detFailStreak = 0;
+    try {
+      const tr = scanState.track;
+      if (tr && scanState.torchOn && typeof tr.applyConstraints === "function") {
+        const p = tr.applyConstraints({ advanced: [{ torch: false }] });
+        if (p && p.catch) p.catch(() => {});
+      }
+    } catch (_) {}
+    scanState.track = null;
+    scanState.torchOn = false;
+    scanState.torchSupported = false;
+    scanState.focusSupported = false;
+    scanState.continuousFocusOk = false;
+    const torchBtn = document.getElementById("btnScanTorch");
+    if (torchBtn) { torchBtn.style.display = "none"; torchBtn.textContent = "🔦 플래시"; }
     if (scanState.stream) {
       try { scanState.stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
       scanState.stream = null;
@@ -4407,6 +4432,73 @@ import {
     if (video) { try { video.pause(); } catch (_) {} video.srcObject = null; }
     const view = document.getElementById("scanView");
     if (view) view.classList.remove("on");
+  }
+  // 카메라 트랙: 연속 자동초점(continuous) 요청 + 토치(플래시) 가용 여부 감지
+  async function configureScanTrack(stream) {
+    scanState.track = (stream && stream.getVideoTracks && stream.getVideoTracks()[0]) || null;
+    scanState.torchSupported = false;
+    scanState.torchOn = false;
+    scanState.focusSupported = false;
+    scanState.continuousFocusOk = false;
+    const torchBtn = document.getElementById("btnScanTorch");
+    if (torchBtn) { torchBtn.style.display = "none"; torchBtn.textContent = "🔦 플래시"; }
+    const track = scanState.track;
+    if (!track) return;
+    try {
+      const caps = typeof track.getCapabilities === "function" ? track.getCapabilities() : null;
+      if (caps) {
+        if (Array.isArray(caps.focusMode) && caps.focusMode.indexOf("continuous") >= 0) scanState.focusSupported = true;
+        if (caps.torch) {
+          scanState.torchSupported = true;
+          if (torchBtn) torchBtn.style.display = "inline-flex";
+        }
+      }
+      if (scanState.focusSupported || (caps && Array.isArray(caps.focusMode) && caps.focusMode.length)) {
+        try {
+          await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+          scanState.continuousFocusOk = true;
+        } catch (_) {
+          try { await track.applyConstraints({ focusMode: "continuous" }); scanState.continuousFocusOk = true; } catch (_) {}
+        }
+      } else if (typeof track.applyConstraints === "function") {
+        // capabilities가 없어도 지원 기기면 연속 초점을 시도해 본다(실패는 무시).
+        try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); scanState.continuousFocusOk = true; } catch (_) {}
+      }
+    } catch (_) {}
+  }
+  // #scanView 탭: 가깝게 댄 바코드에 초점을 다시 잡는다(single-shot 요청 후 continuous 복귀)
+  async function refocusScanCamera() {
+    if (IS_MINI_APP || !scanState.running) return;
+    const track = scanState.track;
+    if (!track || typeof track.applyConstraints !== "function") return;
+    try {
+      try { await track.applyConstraints({ advanced: [{ focusMode: "single-shot" }] }); } catch (_) {
+        try { await track.applyConstraints({ advanced: [{ focusMode: "continuous" }] }); } catch (_) {}
+      }
+      setTimeout(() => {
+        try {
+          const p = track.applyConstraints({ advanced: [{ focusMode: "continuous" }] });
+          if (p && p.catch) p.catch(() => {});
+        } catch (_) {}
+      }, 450);
+      toast("초점을 다시 맞추는 중…");
+      setScanReadyStatus();
+    } catch (_) {}
+  }
+  async function toggleScanTorch() {
+    const track = scanState.track;
+    if (!track || !scanState.torchSupported) return;
+    const next = !scanState.torchOn;
+    try {
+      await track.applyConstraints({ advanced: [{ torch: next }] });
+      scanState.torchOn = next;
+      const b = document.getElementById("btnScanTorch");
+      if (b) b.textContent = next ? "🔦 플래시 켜짐" : "🔦 플래시";
+      if (next) setScanStatus("플래시를 켰어요. 반사가 심하면 다시 눌러 꺼 주세요.");
+      else setScanReadyStatus();
+    } catch (_) {
+      toast("이 기기에서는 플래시를 켤 수 없어요");
+    }
   }
   async function startScanCamera() {
     const view = document.getElementById("scanView");
@@ -4424,7 +4516,7 @@ import {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         audio: false,
-        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }
       });
       if (!document.getElementById("scanSheetBackdrop").classList.contains("open")) {
         stream.getTracks().forEach((t) => t.stop());
@@ -4434,6 +4526,7 @@ import {
       video.srcObject = stream;
       video.muted = true;
       video.playsInline = true;
+      await configureScanTrack(stream);
       try { await video.play(); } catch (_) {}
       view.classList.add("on");
       scanState.running = true;
@@ -4482,65 +4575,184 @@ import {
     });
     return zxingPromise;
   }
-  async function startDecoding(video) {
+  async function makeBarcodeDetector() {
     const detectorApi = window.BarcodeDetector;
-    if (typeof detectorApi === "function") {
-      try {
-        const wanted = ["code_128", "ean_13", "ean_8", "qr_code", "code_39", "upc_a", "itf"];
-        let formats = wanted;
-        if (typeof detectorApi.getSupportedFormats === "function") {
-          const sup = await detectorApi.getSupportedFormats();
-          formats = wanted.filter((f) => sup.indexOf(f) >= 0);
+    if (typeof detectorApi !== "function") return null;
+    try {
+      const wanted = ["code_128", "ean_13", "ean_8", "qr_code", "code_39", "upc_a", "itf"];
+      let formats = wanted;
+      if (typeof detectorApi.getSupportedFormats === "function") {
+        const sup = await detectorApi.getSupportedFormats();
+        formats = wanted.filter((f) => sup.indexOf(f) >= 0);
+      }
+      if (!formats.length) return null;
+      return new detectorApi({ formats: formats });
+    } catch (_) { return null; }
+  }
+  function scanEngineLabel() {
+    const parts = [];
+    if (scanState.detector) parts.push("AI");
+    if (scanState.zxReader) parts.push("ZXing");
+    parts.push("로컬");
+    return parts.join("+");
+  }
+  function setScanReadyStatus() {
+    setScanStatus(`바코드를 칸 안에 맞춰 주세요 (자동인식 중 · ${scanEngineLabel()})`);
+  }
+  // .scan-view(4:3)에 object-fit: cover로 보이는 원본 프레임 영역 안에서 ROI를 계산한다.
+  // → 화면의 가이드 박스(.scan-frame)와 실제 크롭 영역이 정확히 겹친다.
+  function videoVisibleSourceRect(video, roi) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    const boxAspect = 4 / 3;
+    const va = vw / vh;
+    let visX = 0, visY = 0, visW = vw, visH = vh;
+    if (va > boxAspect) { visW = vh * boxAspect; visX = (vw - visW) / 2; }
+    else if (va < boxAspect) { visH = vw / boxAspect; visY = (vh - visH) / 2; }
+    const r = roi || SCAN_ROI;
+    return {
+      x: Math.round(visX + visW * r.x), y: Math.round(visY + visH * r.y),
+      w: Math.max(1, Math.round(visW * r.w)), h: Math.max(1, Math.round(visH * r.h))
+    };
+  }
+  function grabVideoRoi(video, maxW, out) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return null;
+    const src = videoVisibleSourceRect(video);
+    const cv = out || scanState.roiCanvas || (scanState.roiCanvas = document.createElement("canvas"));
+    const scale = Math.min(1, (maxW || 960) / src.w);
+    cv.width = Math.max(1, Math.round(src.w * scale));
+    cv.height = Math.max(1, Math.round(src.h * scale));
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(video, src.x, src.y, src.w, src.h, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function cropCanvasRegion(src, roi, out) {
+    if (!src || !src.width || !src.height) return null;
+    const r = roi || SCAN_ROI;
+    const sx = Math.round(src.width * r.x), sy = Math.round(src.height * r.y);
+    const sw = Math.max(1, Math.round(src.width * r.w)), sh = Math.max(1, Math.round(src.height * r.h));
+    const cv = out || document.createElement("canvas");
+    cv.width = Math.max(1, Math.min(sw, src.width - sx));
+    cv.height = Math.max(1, Math.min(sh, src.height - sy));
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(src, sx, sy, cv.width, cv.height, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  // 그레이스케일 + 1%~99% 분위수 대비 스트레칭 — 저조도·반사·흐린 감열 바코드의 흑백 경계를 살린다.
+  function enhanceBarcodeCanvas(src, out) {
+    if (!src || !src.width || !src.height) return null;
+    const w = src.width, h = src.height, n = w * h;
+    let id;
+    try {
+      const g = src.getContext("2d", { willReadFrequently: true });
+      id = g.getImageData(0, 0, w, h);
+    } catch (_) { return null; }
+    const px = id.data;
+    const lum = new Uint8Array(n);
+    const hist = new Uint32Array(256);
+    for (let p = 0, q = 0; p < px.length; p += 4, q++) {
+      const v = (px[p] * 299 + px[p + 1] * 587 + px[p + 2] * 114) / 1000 | 0;
+      lum[q] = v; hist[v]++;
+    }
+    let lo = 0, hi = 255, acc = 0;
+    const cutLo = Math.floor(n * 0.01), cutHi = Math.floor(n * 0.99);
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc > cutLo) { lo = i; break; } }
+    acc = 0;
+    for (let i = 0; i < 256; i++) { acc += hist[i]; if (acc >= cutHi) { hi = i; break; } }
+    if (hi - lo < 24) { lo = 0; hi = 255; }
+    const span = Math.max(1, hi - lo);
+    for (let p = 0, q = 0; p < px.length; p += 4, q++) {
+      let v = ((lum[q] - lo) * 255) / span;
+      v = v < 0 ? 0 : v > 255 ? 255 : v | 0;
+      px[p] = v; px[p + 1] = v; px[p + 2] = v; px[p + 3] = 255;
+    }
+    const cv = out || scanState.enhCanvas || (scanState.enhCanvas = document.createElement("canvas"));
+    cv.width = w; cv.height = h;
+    cv.getContext("2d", { willReadFrequently: true }).putImageData(id, 0, 0);
+    return cv;
+  }
+  // 하이브리드 멀티엔진 틱: BarcodeDetector(AI) ↔ 중앙 크롭·대비 강화 로컬 Code128 해독을 교차 실행.
+  async function decodeScanTick(video, tick) {
+    if (!scanState.running || scanState.busy) return;
+    if (!video || video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+    scanState.busy = true;
+    const det = scanState.detector;
+    const even = (tick % 2) === 0;
+    try {
+      const roiCv = grabVideoRoi(video, 960);
+      const needLocal = even || !det || (scanState.detFailStreak || 0) >= 2;
+      let enhCv = null;
+      if (needLocal && roiCv) enhCv = enhanceBarcodeCanvas(roiCv);
+      if (det) {
+        // 홀수 틱: 원본 video · 짝수 틱: 중앙 크롭(→대비 강화 크롭) 교차 투입
+        let res = null;
+        if (even) {
+          res = await det.detect(roiCv || video);
+          if ((!res || !res.length) && enhCv) res = await det.detect(enhCv);
+        } else {
+          res = await det.detect(video);
         }
-        if (formats.length) {
-          const det = new detectorApi({ formats: formats });
-          scanState.detector = det;
-          scanState.engine = "native";
-          setScanStatus("바코드를 카메라에 비춰 주세요 · 자동으로 인식돼요");
-          scanState.timer = setInterval(async () => {
-            if (!scanState.running || scanState.busy) return;
-            scanState.busy = true;
-            try {
-              const res = await det.detect(video);
-              if (res && res.length && res[0].rawValue) onScanDetected(res[0].rawValue);
-            } catch (_) {} finally { scanState.busy = false; }
-          }, 180);
+        if (res && res.length && res[0].rawValue) {
+          scanState.detFailStreak = 0;
+          onScanDetected(res[0].rawValue);
           return;
         }
-      } catch (_) {}
-    }
-    if (!IS_MINI_APP) {
-      const Z = await loadZxing();
-      if (Z && Z.BrowserMultiFormatReader && scanState.running) {
+        scanState.detFailStreak = (scanState.detFailStreak || 0) + 1;
+      }
+      if (needLocal && scanState.running) {
+        // 로컬 Code128: 대비 강화 크롭 → 원본 크롭 → (그래도 실패하면) 전체 프레임
+        let txt = enhCv ? decodeCode128Canvas(enhCv) : null;
+        if (!txt && roiCv) txt = decodeCode128Canvas(roiCv);
+        if (!txt) {
+          const fullCv = grabVideoFrame(video, 960);
+          if (fullCv) txt = decodeCode128Canvas(fullCv);
+        }
+        if (txt) { scanState.detFailStreak = 0; onScanDetected(txt); }
+      }
+    } catch (_) {} finally { scanState.busy = false; }
+  }
+  async function startDecoding(video) {
+    if (!scanState.running) return;
+    scanState.tick = 0;
+    scanState.detFailStreak = 0;
+    let det = null;
+    try { det = await makeBarcodeDetector(); } catch (_) { det = null; }
+    if (!scanState.running) return;
+    scanState.detector = det;
+    scanState.engine = det ? "native+local" : "local";
+    setScanReadyStatus();
+    scanState.timer = setInterval(() => {
+      if (!scanState.running) return;
+      scanState.tick = (scanState.tick || 0) + 1;
+      decodeScanTick(video, scanState.tick);
+    }, SCAN_INTERVAL_MS);
+    if (!det && !IS_MINI_APP) {
+      // BarcodeDetector 미지원: ZXing(TRY_HARDER, 120ms)도 병행 — 로컬 해독은 위 타이머가 계속 돌린다.
+      loadZxing().then(async (Z) => {
+        if (!scanState.running || scanState.detector || !Z || !Z.BrowserMultiFormatReader) return;
         try {
-          const reader = new Z.BrowserMultiFormatReader(undefined, { delayBetweenScanAttempts: 140, delayBetweenScanSuccess: 400 });
           const BF = Z.BarcodeFormat || {};
           const fmts = [BF.CODE_128, BF.EAN_13, BF.EAN_8, BF.CODE_39, BF.QR_CODE, BF.ITF].filter((v) => typeof v === "number");
-          if (fmts.length) { try { reader.possibleFormats = fmts; } catch (_) {} }
+          const hints = new Map();
+          if (Z.DecodeHintType) {
+            if (fmts.length) hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, fmts);
+            hints.set(Z.DecodeHintType.TRY_HARDER, true);
+          }
+          const reader = new Z.BrowserMultiFormatReader(hints.size ? hints : undefined, { delayBetweenScanAttempts: 120, delayBetweenScanSuccess: 350 });
+          try { if (fmts.length) reader.possibleFormats = fmts; } catch (_) {}
           scanState.zxReader = reader;
-          scanState.engine = "zxing";
-          setScanStatus("바코드를 카메라에 비춰 주세요 · 자동으로 인식돼요");
+          scanState.engine = "zxing+local";
+          setScanReadyStatus();
           const controls = await reader.decodeFromStream(scanState.stream, video, (result) => {
             if (result && result.getText) onScanDetected(result.getText());
           });
-          if (scanState.engine === "zxing" && scanState.running) scanState.zxControls = controls;
+          if (scanState.running && scanState.zxReader === reader) scanState.zxControls = controls;
           else { try { controls.stop(); } catch (_) {} }
-          return;
-        } catch (_) {}
-      }
+        } catch (_) {
+          if (scanState.zxReader) { scanState.zxReader = null; scanState.engine = "local"; setScanReadyStatus(); }
+        }
+      });
     }
-    if (!scanState.running) return;
-    scanState.engine = "local";
-    setScanStatus("바코드를 카메라에 비춰 주세요");
-    scanState.timer = setInterval(() => {
-      if (!scanState.running || scanState.busy || !video.videoWidth) return;
-      scanState.busy = true;
-      try {
-        const cv = grabVideoFrame(video, 720);
-        const txt = cv ? decodeCode128Canvas(cv) : null;
-        if (txt) onScanDetected(txt);
-      } catch (_) {} finally { scanState.busy = false; }
-    }, 170);
   }
   function grabVideoFrame(video, maxW) {
     const vw = video.videoWidth, vh = video.videoHeight;
@@ -4568,31 +4780,69 @@ import {
     setScanStatus("사진에서 바코드를 찾는 중…");
     try {
       const img = await loadImageElement(file);
-      const cv = scanState.workCanvas || (scanState.workCanvas = document.createElement("canvas"));
-      const maxDim = 1400;
+      const full = document.createElement("canvas");
+      const maxDim = 1600;
       const s = Math.min(1, maxDim / Math.max(img.width, img.height));
-      cv.width = Math.max(1, Math.round(img.width * s));
-      cv.height = Math.max(1, Math.round(img.height * s));
-      const g = cv.getContext("2d", { willReadFrequently: true });
-      g.drawImage(img, 0, 0, cv.width, cv.height);
+      full.width = Math.max(1, Math.round(img.width * s));
+      full.height = Math.max(1, Math.round(img.height * s));
+      const g = full.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, full.width, full.height);
+
+      // 중앙 크롭(82%×55%)과 대비 강화본 — 카메라 스캔 루프와 같은 전처리
+      const roiCv = cropCanvasRegion(full, SCAN_ROI);
+      const enhRoi = enhanceBarcodeCanvas(roiCv, document.createElement("canvas"));
+      const enhFull = enhanceBarcodeCanvas(full, document.createElement("canvas"));
+      const detCandidates = [full, roiCv, enhRoi, enhFull].filter(Boolean);
+      const zxCandidates = [full, roiCv, enhRoi].filter(Boolean);
+      const localCandidates = [enhRoi, roiCv, enhFull, full].filter(Boolean);
       let text = "";
-      const detectorApi = window.BarcodeDetector;
-      if (typeof detectorApi === "function") {
-        try {
-          const wanted = ["code_128", "ean_13", "ean_8", "qr_code", "code_39", "upc_a", "itf"];
-          let formats = wanted;
-          if (typeof detectorApi.getSupportedFormats === "function") {
-            const sup = await detectorApi.getSupportedFormats();
-            formats = wanted.filter((f) => sup.indexOf(f) >= 0);
-          }
-          if (formats.length) {
-            const det = new detectorApi({ formats: formats });
-            const res = await det.detect(cv);
-            if (res && res.length && res[0].rawValue) text = res[0].rawValue;
-          }
-        } catch (_) {}
+
+      // 1) BarcodeDetector(AI) — 전체·크롭·강화 크롭 모두 시도
+      const det = await makeBarcodeDetector();
+      if (det) {
+        for (const c of detCandidates) {
+          try {
+            const res = await det.detect(c);
+            if (res && res.length && res[0].rawValue) { text = res[0].rawValue; break; }
+          } catch (_) {}
+        }
       }
-      if (!text) text = decodeCode128Any(cv) || "";
+
+      // 2) ZXing — 지원 시 TRY_HARDER로 크롭까지 재시도(오프라인 대비 2.5초 제한)
+      if (!text && !IS_MINI_APP) {
+        const Z = await Promise.race([
+          loadZxing(),
+          new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+        ]);
+        if (Z && Z.BrowserMultiFormatReader) {
+          try {
+            const BF = Z.BarcodeFormat || {};
+            const fmts = [BF.CODE_128, BF.EAN_13, BF.EAN_8, BF.CODE_39, BF.QR_CODE, BF.ITF].filter((v) => typeof v === "number");
+            const hints = new Map();
+            if (Z.DecodeHintType) {
+              if (fmts.length) hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, fmts);
+              hints.set(Z.DecodeHintType.TRY_HARDER, true);
+            }
+            const reader = new Z.BrowserMultiFormatReader(hints.size ? hints : undefined, { delayBetweenScanAttempts: 120 });
+            for (const c of zxCandidates) {
+              try {
+                const result = await reader.decodeFromCanvas(c);
+                if (result && result.getText) { text = result.getText(); break; }
+              } catch (_) {}
+            }
+            try { if (reader.reset) reader.reset(); } catch (_) {}
+          } catch (_) {}
+        }
+      }
+
+      // 3) 내장 Code128 해독기 — 대비 강화 크롭 → 크롭 → 전체(90° 회전 포함)
+      if (!text) {
+        for (const c of localCandidates) {
+          const t = decodeCode128Any(c);
+          if (t) { text = t; break; }
+        }
+      }
+
       if (text) {
         onScanDetected(text, true);
         setScanStatus(`인식됐어요: ${text}`);
@@ -4963,6 +5213,10 @@ import {
       if (scanState.beep) beep(1480, 0.05);
     });
     document.getElementById("btnScanRetry").addEventListener("click", () => { if (!IS_MINI_APP) startScanCamera(); });
+    const scanViewTap = document.getElementById("scanView");
+    if (scanViewTap) scanViewTap.addEventListener("click", () => { if (!IS_MINI_APP) refocusScanCamera(); });
+    const btnScanTorchEl = document.getElementById("btnScanTorch");
+    if (btnScanTorchEl) btnScanTorchEl.addEventListener("click", toggleScanTorch);
     document.getElementById("btnScanConfirm").addEventListener("click", confirmScanOut);
     document.getElementById("btnScanClear").addEventListener("click", () => {
       scanState.lines = [];
