@@ -766,6 +766,119 @@
   .label-usb-status.err { color: var(--red); font-weight: 600; }
   .label-usb-status.ok { color: var(--green); font-weight: 600; }
 
+  /* ===== 라벨 v2: 상품명 글자수 · 사이즈 · 판매가 안내 ===== */
+  .name-count-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 6px;
+  }
+  .name-counter {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--quiet);
+    font-variant-numeric: tabular-nums;
+  }
+  .name-counter.over { color: var(--red); }
+  .name-limit-note { font-size: 11px; color: var(--faint); }
+  .name-over-warn {
+    margin-top: 6px;
+    padding: 6px 9px;
+    border-radius: 9px;
+    background: var(--red-bg);
+    color: var(--red);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .name-over-warn[hidden] { display: none; }
+  .size-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 6px;
+    background: var(--key);
+    color: var(--on-key);
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: .3px;
+    line-height: 1.55;
+    flex-shrink: 0;
+  }
+  .sale-zero-note {
+    margin: -4px 0 10px;
+    padding: 7px 10px;
+    border-radius: 9px;
+    background: var(--amber-bg);
+    color: var(--amber);
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
+  .sale-zero-note[hidden] { display: none; }
+
+  /* 스캔 2회 실패 → 직접 입력 폴백 패널 */
+  .scan-manual-backdrop { z-index: 120; }
+  .scan-manual-backdrop .sheet { max-height: 92vh; }
+  .scan-manual-banner {
+    background: var(--amber-bg);
+    color: var(--amber);
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  .scan-manual-banner-title { font-size: 14px; font-weight: 800; line-height: 1.4; }
+  .scan-manual-banner .caption { color: inherit; opacity: .92; margin-top: 3px; }
+  .scan-manual-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 30vh;
+    overflow-y: auto;
+    margin-bottom: 8px;
+  }
+  .scan-manual-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 52px;
+    padding: 8px 10px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--fill);
+    color: var(--text);
+    text-align: left;
+    cursor: pointer;
+  }
+  .scan-manual-item:active { transform: scale(.985); }
+  .scan-manual-item-main { flex: 1; min-width: 0; display: block; }
+  .scan-manual-item-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.35;
+  }
+  .scan-manual-item-meta { display: block; font-size: 11.5px; color: var(--quiet); margin-top: 2px; }
+  .scan-manual-item-add {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+    background: var(--card);
+    padding: 5px 10px;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .scan-manual-status { min-height: 18px; font-size: 12px; font-weight: 700; color: var(--green); margin-bottom: 2px; line-height: 1.4; }
+  .scan-manual-status.err { color: var(--red); }
+  .scan-manual-status.warn { color: var(--amber); }
+  .scan-manual-empty { padding: 14px 8px; text-align: center; font-size: 12.5px; color: var(--quiet); }
+
   .scan-view {
     position: relative;
     background: #000;
@@ -1349,7 +1462,24 @@
     <label class="field">
       <span class="field-label">상품명</span>
       <input type="text" class="input" id="fName" placeholder="예: 코듀로이 카고 팬츠 (블랙)">
+      <div class="name-count-row">
+        <span class="name-counter" id="fNameCount">상품명 글자 수: 0 / 30자 (라벨 2줄 기준)</span>
+        <span class="name-limit-note" id="fNameLimitNote">50×30mm · 1줄 약 15자 · 한글 기준</span>
+      </div>
+      <div class="name-over-warn" id="fNameWarn" hidden>⚠ 라벨에서는 뒷부분이 생략(...)됩니다</div>
     </label>
+
+    <div class="field" style="margin-bottom:10px;">
+      <span class="field-label">사이즈 (선택 · 라벨 우측 상단에 표시)</span>
+      <input type="text" class="input" id="fSize" maxlength="12" placeholder="FREE, S, M, L, XL, 95, 240" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div class="chip-group" id="fSizeChips" style="margin-top:6px;">
+        <button type="button" class="chip on-fill" data-size="FREE">FREE</button>
+        <button type="button" class="chip on-fill" data-size="S">S</button>
+        <button type="button" class="chip on-fill" data-size="M">M</button>
+        <button type="button" class="chip on-fill" data-size="L">L</button>
+        <button type="button" class="chip on-fill" data-size="XL">XL</button>
+      </div>
+    </div>
 
     <div class="field">
       <span class="field-label">상품 사진 (선택 · 자동 압축)</span>
@@ -1469,6 +1599,29 @@
       <button type="button" class="chip on-fill" data-preset="a4">A4 3×7</button>
     </div>
 
+    <label class="field">
+      <span class="field-label">라벨 상품명 (고치면 바로 저장·미리보기 반영)</span>
+      <input type="text" class="input" id="labelNameInput" placeholder="라벨에 인쇄할 상품명" autocomplete="off">
+      <div class="name-count-row">
+        <span class="name-counter" id="labelNameCount">상품명 글자 수: 0 / 30자 (라벨 2줄 기준)</span>
+        <span class="name-limit-note" id="labelNameLimitNote">50×30mm · 1줄 약 15자 · 한글 기준</span>
+      </div>
+      <div class="name-over-warn" id="labelNameWarn" hidden>⚠ 라벨에서는 뒷부분이 생략(...)됩니다</div>
+    </label>
+
+    <div class="field" style="margin-bottom:10px;">
+      <span class="field-label">사이즈 (선택 · 라벨 우측 상단에 표시 · 고치면 바로 저장)</span>
+      <input type="text" class="input" id="labelSizeInput" maxlength="12" placeholder="FREE, S, M, L, XL, 95, 240" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div class="chip-group" id="labelSizeChips" style="margin-top:6px;">
+        <button type="button" class="chip on-fill" data-size="FREE">FREE</button>
+        <button type="button" class="chip on-fill" data-size="S">S</button>
+        <button type="button" class="chip on-fill" data-size="M">M</button>
+        <button type="button" class="chip on-fill" data-size="L">L</button>
+        <button type="button" class="chip on-fill" data-size="XL">XL</button>
+      </div>
+    </div>
+    <div class="caption" id="labelEditStatus" style="margin:-4px 0 10px; color:var(--green); font-weight:600; min-height:16px;"></div>
+
     <div class="grid-2">
       <label class="field">
         <span class="field-label">인쇄 매수</span>
@@ -1499,6 +1652,7 @@
       <span style="font-size:13px; font-weight:600;">판매가 표시</span>
       <span class="caption" style="margin-left:auto; text-align:right;">원가·입금가는 표시 안 함</span>
     </label>
+    <div class="sale-zero-note" id="labelSaleNote" hidden>판매가가 0원이라 라벨에 나오지 않아요. 입출고 수정에서 판매가를 넣으면 라벨에 표시돼요.</div>
     <label class="field" style="display:flex; align-items:center; gap:8px; min-height:40px; margin-bottom:8px;">
       <input type="checkbox" id="labelUsbInvert" style="width:20px; height:20px; accent-color:var(--key);">
       <span style="font-size:13px; font-weight:600;">USB 인쇄 흑백 반전</span>
@@ -1546,6 +1700,7 @@
         사진으로 찍기
         <input type="file" id="scanPhotoInput" accept="image/*" capture="environment" aria-label="바코드 사진 찍기">
       </label>
+      <button type="button" class="btn btn-sm btn-key" id="btnScanManual">⌨ 직접 입력</button>
       <button type="button" class="btn btn-sm" id="btnScanBeep">🔊 소리 켜짐</button>
       <button type="button" class="btn btn-sm btn-ghost" id="btnScanRetry" style="display:none;">카메라 다시 켜기</button>
     </div>
@@ -1565,6 +1720,44 @@
     <div class="actions-row">
       <button type="button" class="btn btn-key" id="btnScanConfirm">출고 확정</button>
       <button type="button" class="btn" id="btnScanClear">비우기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Scan manual fallback: 스캔 2회 실패 시 자동으로 열리는 직접 입력 패널 -->
+<div class="sheet-backdrop scan-manual-backdrop" id="scanManualBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scanManualTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="scanManualTitle">출고 직접 입력</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseScanManual" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="scan-manual-banner">
+      <div class="scan-manual-banner-title" id="scanManualBannerTitle">스캔이 2번 안 됐어요. 직접 입력해서 출고해 주세요.</div>
+      <div class="caption" id="scanManualBannerSub">바코드 번호를 넣거나, 아래 목록에서 상품을 한 번 눌러 주세요. 누르는 대로 출고 목록에 쌓여요.</div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">① 바코드 번호로 추가</span>
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="input" id="scanManualCode" placeholder="예: CL261221483" autocapitalize="characters" autocomplete="off" spellcheck="false" enterkeyhint="done" style="flex:1; min-width:0;">
+        <button type="button" class="btn btn-key" id="btnScanManualAdd">추가</button>
+      </div>
+    </label>
+
+    <label class="field">
+      <span class="field-label">② 상품명 · 사이즈로 찾기 (라벨이 찢어졌을 때)</span>
+      <input type="search" class="input" id="scanManualSearch" placeholder="상품명 또는 사이즈 검색 (예: 팬츠, L, FREE)" autocomplete="off">
+    </label>
+
+    <div class="scan-manual-list" id="scanManualList"></div>
+    <div class="scan-manual-status" id="scanManualStatus"></div>
+
+    <div class="actions-row">
+      <button type="button" class="btn btn-key" id="btnScanManualConfirm">출고 확정</button>
+      <button type="button" class="btn" id="btnScanManualClose">닫고 스캔 계속</button>
     </div>
   </div>
 </div>
@@ -1805,7 +1998,7 @@ import {
     const filtered = items.filter((it) => {
       if (ui.ioFilter !== "all" && it.type !== ui.ioFilter) return false;
       if (q) {
-        const hay = `${it.name || ""} ${it.partner || ""} ${it.date || ""} ${it.barcode || ""}`.toLowerCase();
+        const hay = `${it.name || ""} ${it.size || ""} ${it.partner || ""} ${it.date || ""} ${it.barcode || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1859,6 +2052,7 @@ import {
             <div class="item-title-line">
               ${tag}
               <span class="item-name">${esc(it.name)}</span>
+              ${it.size ? `<span class="size-chip" title="사이즈">${esc(it.size)}</span>` : ""}
             </div>
             <div class="item-meta">${esc(metaParts.join(" · "))}</div>
             <button type="button" class="btn btn-sm row-barcode-btn" data-label="${esc(it.id)}" title="${esc(it.barcode || "바코드 자동 생성")}">🏷 바코드</button>
@@ -2092,6 +2286,7 @@ import {
       document.getElementById("fDate").value = it.date || todayStr();
       document.getElementById("fQty").value = it.qty ?? 1;
       document.getElementById("fName").value = it.name || "";
+      document.getElementById("fSize").value = it.size || "";
       document.getElementById("fPartner").value = it.partner || "";
       document.getElementById("fCost").value = it.cost ?? "";
       document.getElementById("fDeposit").value = it.deposit ?? "";
@@ -2106,6 +2301,7 @@ import {
       document.getElementById("fDate").value = todayStr();
       document.getElementById("fQty").value = 1;
       document.getElementById("fName").value = "";
+      document.getElementById("fSize").value = "";
       document.getElementById("fPartner").value = "";
       document.getElementById("fCost").value = "";
       document.getElementById("fDeposit").value = "";
@@ -2117,6 +2313,8 @@ import {
     syncTypeSeg();
     syncPhotoPreview();
     updateFormPreview();
+    syncFormSizeChips();
+    updateFormNameCounter();
     document.getElementById("ioSheetBackdrop").classList.add("open");
     document.getElementById("ioSheetBackdrop").setAttribute("aria-hidden", "false");
   }
@@ -2176,6 +2374,7 @@ import {
       date: document.getElementById("fDate").value || todayStr(),
       qty: Math.max(1, num(document.getElementById("fQty").value) || 1),
       name,
+      size: document.getElementById("fSize").value.trim(),
       partner: document.getElementById("fPartner").value.trim(),
       cost: Math.max(0, num(document.getElementById("fCost").value)),
       deposit: Math.max(0, num(document.getElementById("fDeposit").value)),
@@ -2382,6 +2581,43 @@ import {
   });
   ["fQty", "fCost", "fDeposit", "fSale"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateFormPreview);
+  });
+  // 상품명 글자 수 카운터 · 사이즈 칩
+  function syncFormSizeChips() {
+    const v = String(document.getElementById("fSize").value || "").trim().toUpperCase();
+    document.querySelectorAll("#fSizeChips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.size === v);
+    });
+  }
+  function updateFormNameCounter() {
+    const name = String(document.getElementById("fName").value || "").trim();
+    const size = String(document.getElementById("fSize").value || "").trim();
+    const cap = labelNameCapacity("50x30", size);
+    const n = Array.from(name).length;
+    const over = n > cap.max;
+    const cEl = document.getElementById("fNameCount");
+    if (cEl) {
+      cEl.textContent = `상품명 글자 수: ${n} / ${cap.max}자 (라벨 2줄 기준)`;
+      cEl.classList.toggle("over", over);
+    }
+    const noteEl = document.getElementById("fNameLimitNote");
+    if (noteEl) noteEl.textContent = `50×30mm · 1줄 약 ${cap.oneLine}자 · 한글 기준${size ? " · 사이즈 배지 포함" : ""}`;
+    const warn = document.getElementById("fNameWarn");
+    if (warn) {
+      warn.hidden = !over;
+      warn.textContent = over ? `⚠ 라벨에서는 뒷부분이 생략(...)됩니다 — ${n}자 중 앞 ${cap.max}자까지만 인쇄돼요` : "";
+    }
+  }
+  document.getElementById("fName").addEventListener("input", updateFormNameCounter);
+  document.getElementById("fSize").addEventListener("input", () => { syncFormSizeChips(); updateFormNameCounter(); });
+  document.querySelectorAll("#fSizeChips .chip").forEach((b) => {
+    b.addEventListener("click", () => {
+      const el = document.getElementById("fSize");
+      const cur = String(el.value || "").trim().toUpperCase();
+      el.value = cur === b.dataset.size ? "" : b.dataset.size;
+      syncFormSizeChips();
+      updateFormNameCounter();
+    });
   });
   document.getElementById("btnSaveIo").addEventListener("click", saveIoForm);
   document.getElementById("btnPickPhoto").addEventListener("click", () => {
@@ -2649,6 +2885,95 @@ import {
     return [Math.round(p.w * dpi / 25.4), Math.round(p.h * dpi / 25.4)];
   }
 
+  /* ───── 라벨 v2: 상품명 글자수 한도 · 사이즈 배지 · 판매가 기본 표시 ───── */
+  const LABEL_FAM = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif';
+  const LABEL_MONO = '"JetBrains Mono", "IBM Plex Mono", "Roboto Mono", "Droid Sans Mono", ui-monospace, Menlo, Consolas, monospace';
+  // 상품명 최대 글자 수 상수(한글 전각 1자 = 1글자 · 라벨 최대 2줄 기준).
+  // 실제 라벨 캔버스 폰트(700 · 3.0mm)로 measureText 측정해 보정하고, 측정 전·실패 시에만 이 값을 쓴다.
+  // WithSize = 우측 상단 사이즈 배지가 상품명 폭을 차지할 때.
+  const LABEL_NAME_LIMITS = {
+    "50x30": { oneLine: 15, max: 30, oneLineWithSize: 12, maxWithSize: 24 }, // SL43 감열 실측
+    "60x40": { oneLine: 18, max: 36, oneLineWithSize: 15, maxWithSize: 30 },
+    "a4":    { oneLine: 19, max: 38, oneLineWithSize: 16, maxWithSize: 32 }
+  };
+  const LABEL_NAME_SAMPLE = "가나다라마바사아자차카타파하코토포호구누두루무부수우주추쿠투푸후그느드르므브스어즈츠크트프흐";
+
+  let _labelMeasureCanvas = null;
+  function labelMeasureCtx() {
+    if (!_labelMeasureCanvas) _labelMeasureCanvas = document.createElement("canvas");
+    return _labelMeasureCanvas.getContext("2d");
+  }
+
+  // 라벨 상품명 자리·사이즈 배지(우측 상단 흑백 반전 박스) 배치 — 렌더러와 글자수 측정이 같은 값을 쓴다.
+  function labelNameLayout(preset, dpi, sizeText) {
+    const S = dpi / 25.4;
+    const W = Math.round(preset.w * S);
+    const padX = Math.round(2.0 * S);
+    const padY = Math.round(1.5 * S);
+    const maxW = W - padX * 2;
+    const nameFs = Math.max(12, Math.round(3.0 * S));
+    const nameLh = Math.round(3.4 * S);
+    const size = String(sizeText == null ? "" : sizeText).trim();
+    let badge = null;
+    let nameW = maxW;
+    if (size) {
+      const g = labelMeasureCtx();
+      const maxBadgeW = Math.round(W * 0.38);
+      const padB = Math.max(4, Math.round(0.7 * S));
+      const gap = Math.round(0.8 * S);
+      let fs = Math.max(12, Math.round(2.8 * S));
+      let txt = size;
+      const tw = () => { g.font = "800 " + fs + "px " + LABEL_FAM; return g.measureText(txt).width; };
+      let w = Math.ceil(tw()) + padB * 2;
+      while (fs > 12 && w > maxBadgeW) { fs -= 1; w = Math.ceil(tw()) + padB * 2; }
+      if (w > maxBadgeW) {
+        const arr = Array.from(txt);
+        while (arr.length > 1 && w > maxBadgeW) { arr.pop(); txt = arr.join("") + "…"; w = Math.ceil(tw()) + padB * 2; }
+      }
+      const h = Math.round(fs * 1.4);
+      const x0 = W - padX - w;
+      badge = { text: txt, fs: fs, x0: x0, y0: padY, w: w, h: h };
+      nameW = Math.max(Math.round(maxW * 0.45), maxW - w - gap);
+    }
+    return { S: S, W: W, padX: padX, padY: padY, maxW: maxW, nameFs: nameFs, nameLh: nameLh, nameW: nameW, badge: badge };
+  }
+
+  const _labelCapCache = {};
+  // 현재 프리셋(·사이즈 배지)에서 2줄로 잘리지 않고 들어가는 한글 글자 수를 실제 캔버스 폰트로 측정.
+  // 반환 { oneLine: 1줄 최대 글자 수, max: 2줄 최대 글자 수(생략표 없이 인쇄되는 최대) }
+  function labelNameCapacity(presetKey, sizeText) {
+    const preset = LABEL_PRESETS[presetKey] || LABEL_PRESETS["50x30"];
+    const size = String(sizeText == null ? "" : sizeText).trim();
+    const ck = preset.key + "|" + (size ? "size:" + size : "");
+    if (_labelCapCache[ck]) return _labelCapCache[ck];
+    const fb = LABEL_NAME_LIMITS[preset.key] || LABEL_NAME_LIMITS["50x30"];
+    let res = size
+      ? { oneLine: fb.oneLineWithSize, max: fb.maxWithSize }
+      : { oneLine: fb.oneLine, max: fb.max };
+    try {
+      const g = labelMeasureCtx();
+      const measureAt = (dpi) => {
+        const L = labelNameLayout(preset, dpi, size);
+        g.font = "700 " + L.nameFs + "px " + LABEL_FAM;
+        let one = 0, max = 0;
+        for (let n = 1; n <= LABEL_NAME_SAMPLE.length; n++) {
+          const lines = fitLines(g, LABEL_NAME_SAMPLE.slice(0, n), L.nameW, 2);
+          if (lines.join("").indexOf("…") >= 0) break;
+          max = n;
+          if (lines.length === 1) one = n;
+        }
+        return { oneLine: one, max: max };
+      };
+      const a = measureAt(203);
+      const b = measureAt(300);
+      if (a.max > 0 && b.max > 0) {
+        res = { oneLine: Math.min(a.oneLine, b.oneLine), max: Math.min(a.max, b.max) };
+      }
+    } catch (_) {}
+    _labelCapCache[ck] = res;
+    return res;
+  }
+
   // 라벨 1장을 캔버스로 그린다.
   // opt: { preset, dpi(203|300), showSale, code, date, binarize(기본 true) }
   // 감열용: 순수 #000 / #FFFFFF만 사용, 바코드는 정수 픽셀 폭·스무딩 끔.
@@ -2671,8 +2996,8 @@ import {
     const code = String(o.code || item.barcode || "").trim();
     const bits = code128Bits(code);
     const totalMods = bits.length;
-    const fam = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif';
-    const mono = '"JetBrains Mono", "IBM Plex Mono", "Roboto Mono", "Droid Sans Mono", ui-monospace, Menlo, Consolas, monospace';
+    const fam = LABEL_FAM;
+    const mono = LABEL_MONO;
     g.fillStyle = "#000000";
     g.textBaseline = "alphabetic";
 
@@ -2680,15 +3005,31 @@ import {
     const padY = Math.round(1.5 * S);
     const maxW = W - padX * 2;
 
-    // 1) 상품명 (굵은 고딕, 최대 2줄, 넘치면 …)
-    const nameFs = Math.max(12, Math.round(3.0 * S));
-    const nameLh = Math.round(3.4 * S);
+    // 1) 상품명 (굵은 고딕, 최대 2줄, 넘치면 …) — 사이즈 배지가 있으면 그 폭만큼 비켜서 줄바꿈
+    const NL = labelNameLayout(preset, dpi, item.size);
+    const nameFs = NL.nameFs;
+    const nameLh = NL.nameLh;
     g.font = "700 " + nameFs + "px " + fam;
-    const nameLines = fitLines(g, item.name || "상품", maxW, 2);
+    const nameLines = fitLines(g, item.name || "상품", NL.nameW, 2);
     g.textAlign = "left";
     const y0 = padY + nameFs;
     for (let i = 0; i < nameLines.length; i++) g.fillText(nameLines[i], padX, y0 + i * nameLh);
     const nameH = nameLines.length * nameLh;
+
+    // 1-b) 사이즈 배지: 우측 상단 흑백 반전 박스(검정 바탕 + 흰 글씨). size가 있을 때만 그린다.
+    const badge = NL.badge;
+    if (badge) {
+      g.fillStyle = "#000000";
+      g.fillRect(badge.x0, badge.y0, badge.w, badge.h);
+      g.fillStyle = "#FFFFFF";
+      g.font = "800 " + badge.fs + "px " + fam;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(badge.text, badge.x0 + badge.w / 2, badge.y0 + badge.h / 2 + Math.round(badge.fs * 0.03));
+      g.fillStyle = "#000000";
+      g.textAlign = "left";
+      g.textBaseline = "alphabetic";
+    }
 
     // 2) 하단 정보줄: 왼쪽 입고일·수량, 오른쪽 판매가(토글 시)
     const typeTxt = item.type === "out" ? "출고" : "입고";
@@ -2697,7 +3038,9 @@ import {
     let leftTxt = "";
     if (dt) leftTxt += dt + " " + typeTxt;
     if (qty) leftTxt += (leftTxt ? " · " : "") + qty.toLocaleString("ko-KR") + "개";
-    const rightTxt = (o.showSale && num(item.sale) > 0) ? ("판매가 " + won(item.sale)) : "";
+    // 판매가 기본 표시(o.showSale !== false). 원가·입금가는 어떤 경우에도 그리지 않는다.
+    const saleNum = num(item.sale);
+    const rightTxt = (o.showSale !== false && saleNum > 0) ? ("판매가 " + won(saleNum)) : "";
 
     let metaFs = Math.max(10, Math.round(2.5 * S));
     const metaBaseY = H - padY - Math.round(0.15 * S);
@@ -2981,7 +3324,7 @@ import {
   }
 
   /* ---------- 라벨 시트 (SL43 감열 50×30mm 기본) ---------- */
-  const labelState = { itemId: null, preset: "50x30", copies: 1, showSale: false, pngDpi: 203 };
+  const labelState = { itemId: null, preset: "50x30", copies: 1, showSale: true, pngDpi: 203, draftName: "", draftSize: "", saveTimer: null };
 
   function updateLabelPageRule() {
     const ps = document.getElementById("labelPrintPageStyle");
@@ -3016,16 +3359,23 @@ import {
   function openLabelSheet(itemId) {
     const it = getItemById(itemId);
     if (!it) { toast("상품을 찾지 못했어요"); return; }
+    if (labelState.saveTimer) { clearTimeout(labelState.saveTimer); labelState.saveTimer = null; }
     labelState.itemId = itemId;
     labelState.preset = "50x30"; // SL43 감열 50×30mm 기본
     labelState.copies = 1;
-    labelState.showSale = false;
+    labelState.showSale = true; // 판매가 표시 기본 ON (끄고 싶을 때만 체크 해제)
     labelState.pngDpi = 203;
+    labelState.draftName = it.name || "";
+    labelState.draftSize = it.size || "";
     document.getElementById("labelCopies").value = "1";
-    document.getElementById("labelShowSale").checked = false;
+    document.getElementById("labelShowSale").checked = true;
     document.getElementById("labelUsbInvert").checked = getUsbInvert();
+    document.getElementById("labelNameInput").value = labelState.draftName;
+    document.getElementById("labelSizeInput").value = labelState.draftSize;
+    document.getElementById("labelEditStatus").textContent = "";
     syncLabelPresetChips();
     syncLabelPngDpiChips();
+    syncLabelSizeChips();
     const code = ensureBarcode(it);
     document.getElementById("labelCodeInput").value = code;
     updateLabelUsbHint();
@@ -3035,9 +3385,76 @@ import {
     bd.setAttribute("aria-hidden", "false");
   }
   function closeLabelSheet() {
+    if (labelState.saveTimer) saveLabelDraft();
     const bd = document.getElementById("labelSheetBackdrop");
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
+  }
+  function labelDraftItem(it) {
+    if (!it) return it;
+    const nm = String(labelState.draftName || "").trim();
+    const sz = String(labelState.draftSize || "").trim();
+    return Object.assign({}, it, { name: nm || it.name || "", size: sz });
+  }
+  function syncLabelSizeChips() {
+    const v = String(labelState.draftSize || "").trim().toUpperCase();
+    document.querySelectorAll("#labelSizeChips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.size === v);
+    });
+  }
+  function setLabelSizeValue(v) {
+    labelState.draftSize = v;
+    const inp = document.getElementById("labelSizeInput");
+    if (inp) inp.value = v;
+    syncLabelSizeChips();
+    refreshLabelPreview();
+    saveLabelDraft();
+  }
+  function updateLabelNameCounter() {
+    const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
+    const name = String(labelState.draftName || "").trim();
+    const size = String(labelState.draftSize || "").trim();
+    const cap = labelNameCapacity(p.key, size);
+    const n = Array.from(name).length;
+    const over = n > cap.max;
+    const cEl = document.getElementById("labelNameCount");
+    if (cEl) {
+      cEl.textContent = `상품명 글자 수: ${n} / ${cap.max}자 (라벨 2줄 기준)`;
+      cEl.classList.toggle("over", over);
+    }
+    const noteEl = document.getElementById("labelNameLimitNote");
+    if (noteEl) noteEl.textContent = `${p.label} · 1줄 약 ${cap.oneLine}자 · 한글 기준${size ? " · 사이즈 배지 포함" : ""}`;
+    const warn = document.getElementById("labelNameWarn");
+    if (warn) {
+      warn.hidden = !over;
+      warn.textContent = over ? `⚠ 라벨에서는 뒷부분이 생략(...)됩니다 — ${n}자 중 앞 ${cap.max}자까지만 인쇄돼요` : "";
+    }
+    const saleNote = document.getElementById("labelSaleNote");
+    if (saleNote) {
+      const cur = getItemById(labelState.itemId);
+      saleNote.hidden = !(cur && num(cur.sale) <= 0);
+    }
+  }
+  // 라벨 시트에서 고친 상품명·사이즈를 기존 저장 흐름(saveItem)으로 바로 저장
+  function saveLabelDraft() {
+    if (labelState.saveTimer) { clearTimeout(labelState.saveTimer); labelState.saveTimer = null; }
+    const it = getItemById(labelState.itemId);
+    if (!it) return false;
+    const nm = String(labelState.draftName || "").trim();
+    const sz = String(labelState.draftSize || "").trim();
+    const patch = {};
+    if (nm && nm !== (it.name || "")) patch.name = nm;
+    if (sz !== String(it.size || "")) patch.size = sz;
+    if (!Object.keys(patch).length) return false;
+    saveItem(Object.assign({}, it, patch, { updatedAt: Date.now() }));
+    renderAll();
+    const st = document.getElementById("labelEditStatus");
+    if (st) st.textContent = "저장했어요 ✓ 바로 미리보기에 반영돼요";
+    return true;
+  }
+  function scheduleLabelDraftSave() {
+    if (labelState.saveTimer) clearTimeout(labelState.saveTimer);
+    labelState.saveTimer = setTimeout(() => { labelState.saveTimer = null; saveLabelDraft(); }, 500);
   }
   function syncLabelPresetChips() {
     document.querySelectorAll("#labelPresetChips .chip").forEach((b) => {
@@ -3060,8 +3477,10 @@ import {
     if (t) t.textContent = n > 1 ? `라벨 인쇄 (${n}장)` : "라벨 인쇄";
   }
   function refreshLabelPreview() {
-    const it = getItemById(labelState.itemId);
-    if (!it) return;
+    const base = getItemById(labelState.itemId);
+    if (!base) return;
+    updateLabelNameCounter();
+    const it = labelDraftItem(base);
     const code = String(it.barcode || "").trim();
     const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
     const pngPx = labelPx(p.key, labelState.pngDpi);
@@ -3366,7 +3785,8 @@ import {
   const scanState = {
     lines: [], lastCode: "", lastAt: 0, beep: true, audioCtx: null,
     stream: null, timer: null, zxControls: null, zxReader: null, detector: null,
-    engine: null, running: false, busy: false, workCanvas: null, photoBusy: false
+    engine: null, running: false, busy: false, workCanvas: null, photoBusy: false,
+    scanFailCount: 0, lastFail: ""
   };
   const SCAN_DEFAULT_PARTNER = "바코드 출고";
 
@@ -3380,6 +3800,8 @@ import {
     scanState.lines = [];
     scanState.lastCode = "";
     scanState.lastAt = 0;
+    scanState.scanFailCount = 0;
+    closeScanManual();
     const inp = document.getElementById("scanInput");
     if (inp) inp.value = "";
     const partnerEl = document.getElementById("scanPartner");
@@ -3398,6 +3820,8 @@ import {
   }
   function closeScanSheet() {
     stopScanCamera();
+    scanState.scanFailCount = 0;
+    closeScanManual();
     const bd = document.getElementById("scanSheetBackdrop");
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
@@ -3428,6 +3852,7 @@ import {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       view.classList.remove("on");
       setScanStatus("이 브라우저에서는 실시간 카메라를 열 수 없어요. ‘사진으로 찍기’나 아래 번호 입력을 써 주세요.", "warn");
+      recordScanFail("camera");
       return;
     }
     setScanStatus("카메라를 준비하고 있어요…");
@@ -3457,6 +3882,7 @@ import {
       else if (name === "NotFoundError" || name === "OverconstrainedError") msg = "후면 카메라를 찾지 못했어요. ‘사진으로 찍기’나 번호 입력을 써 주세요.";
       setScanStatus(msg, "warn");
       retryBtn.style.display = "inline-flex";
+      recordScanFail("camera");
     }
   }
   let zxingPromise = null;
@@ -3607,9 +4033,11 @@ import {
         setScanStatus(`인식됐어요: ${text}`);
       } else {
         setScanStatus("사진에서 바코드를 찾지 못했어요. 바코드가 크게·반듯하게 보이도록 다시 찍어 보세요.", "warn");
+        recordScanFail("photo");
       }
     } catch (_) {
       setScanStatus("사진을 읽지 못했어요. 다시 시도해 주세요.", "warn");
+      recordScanFail("photo");
     } finally {
       scanState.photoBusy = false;
     }
@@ -3624,21 +4052,25 @@ import {
     scanState.lastAt = now;
     addScannedCode(code);
   }
-  function addScannedCode(code) {
+  function addScannedCode(code, opts) {
+    const o = opts || {};
     const item = findItemByBarcode(code);
     if (!item) {
       feedback(false);
       setScanStatus(`등록되지 않은 바코드예요: ${code}`, "err");
       toast(`등록되지 않은 바코드예요: ${code}`);
-      return;
+      if (!o.fromManual) recordScanFail("unknown");
+      return false;
     }
+    scanState.scanFailCount = 0; // 등록된 상품을 인식하면 실패 횟수 즉시 리셋
     let line = null;
     for (let i = 0; i < scanState.lines.length; i++) if (scanState.lines[i].code === code) line = scanState.lines[i];
     if (line) line.qty += 1;
     else scanState.lines.push({ code: code, itemId: item.id, qty: 1 });
     feedback(true);
-    setScanStatus(`+1 · ${item.name}`);
+    setScanStatus(`+1 · ${item.name}${item.size ? " [" + item.size + "]" : ""}`);
     renderScanList();
+    return true;
   }
   // 하단 입력칸: 직접 입력 + USB-OTG/블루투스 바코드 스캐너(키보드 엔터) 모두 여기로 들어온다.
   function submitScanInput() {
@@ -3682,6 +4114,7 @@ import {
     for (let i = 0; i < scanState.lines.length; i++) totalQty += scanState.lines[i].qty;
     const confirmBtn = document.getElementById("btnScanConfirm");
     confirmBtn.textContent = totalQty ? `출고 확정 (${totalQty}개)` : "출고 확정";
+    updateScanManualConfirm();
     if (!scanState.lines.length) {
       wrap.innerHTML = `<div class="scan-empty">아직 찍힌 상품이 없어요.<br>바코드를 비추거나 번호를 입력하면 여기에 쌓여요.</div>`;
       return;
@@ -3694,7 +4127,7 @@ import {
       return `
         <div class="scan-item" data-idx="${idx}">
           <div class="scan-item-main">
-            <div class="scan-item-name">${esc(it.name || "")}</div>
+            <div class="scan-item-name">${esc(it.name || "")}${it.size ? ` <span class="size-chip">${esc(it.size)}</span>` : ""}</div>
             <div class="scan-item-meta">${esc(l.code)} · ${esc(remainTxt)}</div>
             ${over ? `<div class="scan-item-meta warn">재고보다 ${(l.qty - st.remain).toLocaleString("ko-KR")}개 많아요</div>` : ""}
           </div>
@@ -3737,6 +4170,7 @@ import {
         outDate: today,
         qty: l.qty,
         name: src.name,
+        size: src.size || "",
         partner: partner,
         cost: num(src.cost),
         deposit: num(src.deposit),
@@ -3756,6 +4190,121 @@ import {
     closeScanSheet();
     renderAll();
     toast(`출고 ${created}건 · ${total}개를 반영했어요`);
+  }
+
+  /* ---------- 스캔 실패 대비 직접 입력 폴백 (v2) ----------
+     사진 인식 실패 · 미등록 바코드 · 카메라 시작 실패가 2번 쌓이면(=scanFailCount >= 2)
+     직접 입력 패널을 자동으로 띄우고 입력창에 포커스를 준다. 등록 상품을 인식하면 즉시 0으로 리셋. */
+  function recordScanFail(why) {
+    scanState.scanFailCount = (scanState.scanFailCount || 0) + 1;
+    scanState.lastFail = why || "";
+    const bd = document.getElementById("scanSheetBackdrop");
+    if (!bd || !bd.classList.contains("open")) return;
+    if (scanState.scanFailCount >= 2) {
+      scanState.scanFailCount = 0;
+      if (!isScanManualOpen()) openScanManual("auto");
+    }
+  }
+  function isScanManualOpen() {
+    const bd = document.getElementById("scanManualBackdrop");
+    return !!(bd && bd.classList.contains("open"));
+  }
+  function scanLinesQty() {
+    let n = 0;
+    for (let i = 0; i < scanState.lines.length; i++) n += scanState.lines[i].qty;
+    return n;
+  }
+  function updateScanManualConfirm() {
+    const b = document.getElementById("btnScanManualConfirm");
+    if (b) { const n = scanLinesQty(); b.textContent = n ? `출고 확정 (${n}개)` : "출고 확정"; }
+  }
+  function setScanManualStatus(msg, cls) {
+    const el = document.getElementById("scanManualStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "scan-manual-status" + (cls ? " " + cls : "");
+  }
+  function openScanManual(reason) {
+    const bd = document.getElementById("scanManualBackdrop");
+    if (!bd) return;
+    const title = document.getElementById("scanManualBannerTitle");
+    if (title) {
+      title.textContent = reason === "auto"
+        ? "스캔이 2번 안 됐어요. 직접 입력해서 출고해 주세요."
+        : "직접 입력해서 출고해 주세요.";
+    }
+    const codeInp = document.getElementById("scanManualCode");
+    if (codeInp) codeInp.value = "";
+    const searchInp = document.getElementById("scanManualSearch");
+    if (searchInp) searchInp.value = "";
+    setScanManualStatus("", "");
+    renderScanManualList();
+    updateScanManualConfirm();
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    setTimeout(() => { try { if (codeInp) codeInp.focus(); } catch (_) {} }, 60);
+  }
+  function closeScanManual() {
+    const bd = document.getElementById("scanManualBackdrop");
+    if (!bd || !bd.classList.contains("open")) return;
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+  }
+  function submitScanManualCode() {
+    const inp = document.getElementById("scanManualCode");
+    if (!inp) return;
+    const v = String(inp.value || "").trim();
+    if (!v) { try { inp.focus(); } catch (_) {} return; }
+    const it = findItemByBarcode(v);
+    if (!it) {
+      feedback(false);
+      setScanManualStatus(`등록되지 않은 바코드예요: ${v}`, "err");
+      try { inp.select(); } catch (_) {}
+      return;
+    }
+    addScannedCode(v, { fromManual: true });
+    inp.value = "";
+    setScanManualStatus(`추가했어요: ${it.name}${it.size ? " [" + it.size + "]" : ""} · 출고 목록 ${scanLinesQty()}개`, "");
+    try { inp.focus(); } catch (_) {}
+  }
+  function renderScanManualList() {
+    const wrap = document.getElementById("scanManualList");
+    if (!wrap) return;
+    const sInp = document.getElementById("scanManualSearch");
+    const q = String((sInp && sInp.value) || "").trim().toLowerCase();
+    const seen = {};
+    const rows = allItems().filter((x) => {
+      if (!x || x.type !== "in" || seen[x.id]) return false;
+      seen[x.id] = 1;
+      if (!q) return true;
+      return `${x.name || ""} ${x.size || ""} ${x.barcode || ""} ${x.partner || ""}`.toLowerCase().indexOf(q) >= 0;
+    }).slice(0, 80);
+    if (!rows.length) {
+      wrap.innerHTML = `<div class="scan-manual-empty">${q ? "검색 결과가 없어요. 다른 단어로 찾아보세요." : "등록된 입고 상품이 없어요. 입출고 탭에서 상품을 먼저 등록해 주세요."}</div>`;
+      return;
+    }
+    wrap.innerHTML = rows.map((it) => {
+      const st = stockForBarcode(String(it.barcode || ""));
+      const remainTxt = st.inQty > 0 ? `남은 재고 ${st.remain.toLocaleString("ko-KR")}개` : "입고 기록 없음";
+      return `
+        <button type="button" class="scan-manual-item" data-id="${esc(it.id)}">
+          <span class="scan-manual-item-main">
+            <span class="scan-manual-item-name">${esc(it.name || "(이름 없음)")}${it.size ? `<span class="size-chip">${esc(it.size)}</span>` : ""}</span>
+            <span class="scan-manual-item-meta">${esc(it.barcode || "바코드 없음")} · ${esc(remainTxt)}${num(it.sale) > 0 ? " · " + esc(won(it.sale)) : ""}</span>
+          </span>
+          <span class="scan-manual-item-add">+ 출고</span>
+        </button>`;
+    }).join("");
+    wrap.querySelectorAll(".scan-manual-item").forEach((b) => {
+      b.addEventListener("click", () => {
+        const it = getItemById(b.dataset.id);
+        if (!it) return;
+        const code = ensureBarcode(it);
+        if (addScannedCode(code, { fromManual: true })) {
+          setScanManualStatus(`추가했어요: ${it.name}${it.size ? " [" + it.size + "]" : ""} · 출고 목록 ${scanLinesQty()}개`, "");
+        }
+      });
+    });
   }
 
   function wireBarcodeFeatures() {
@@ -3789,6 +4338,34 @@ import {
     document.getElementById("labelShowSale").addEventListener("change", (e) => {
       labelState.showSale = !!e.target.checked;
       refreshLabelPreview();
+    });
+    // 라벨 시트: 상품명·사이즈 즉시 저장 + 미리보기 반영
+    const labelNameInp = document.getElementById("labelNameInput");
+    labelNameInp.addEventListener("input", (e) => {
+      labelState.draftName = e.target.value;
+      refreshLabelPreview();
+      scheduleLabelDraftSave();
+    });
+    labelNameInp.addEventListener("change", () => { saveLabelDraft(); });
+    labelNameInp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+    });
+    const labelSizeInp = document.getElementById("labelSizeInput");
+    labelSizeInp.addEventListener("input", (e) => {
+      labelState.draftSize = e.target.value;
+      syncLabelSizeChips();
+      refreshLabelPreview();
+      scheduleLabelDraftSave();
+    });
+    labelSizeInp.addEventListener("change", () => { saveLabelDraft(); });
+    labelSizeInp.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); e.target.blur(); }
+    });
+    document.querySelectorAll("#labelSizeChips .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        const cur = String(labelState.draftSize || "").trim().toUpperCase();
+        setLabelSizeValue(cur === b.dataset.size ? "" : b.dataset.size);
+      });
     });
     document.getElementById("labelUsbInvert").addEventListener("change", (e) => {
       setUsbInvert(!!e.target.checked);
@@ -3827,6 +4404,16 @@ import {
       renderScanList();
       setScanStatus(IS_MINI_APP ? "목록을 비웠어요." : "목록을 비웠어요. 바코드를 비춰 주세요.");
     });
+    // 직접 입력 폴백 패널
+    document.getElementById("btnScanManual").addEventListener("click", () => openScanManual("manual"));
+    document.getElementById("btnCloseScanManual").addEventListener("click", closeScanManual);
+    document.getElementById("btnScanManualClose").addEventListener("click", closeScanManual);
+    document.getElementById("btnScanManualAdd").addEventListener("click", submitScanManualCode);
+    document.getElementById("scanManualCode").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitScanManualCode(); }
+    });
+    document.getElementById("scanManualSearch").addEventListener("input", renderScanManualList);
+    document.getElementById("btnScanManualConfirm").addEventListener("click", confirmScanOut);
     window.addEventListener("afterprint", cleanupPrint);
     const regen = document.getElementById("btnRegenBarcode");
     if (regen) regen.addEventListener("click", () => {
