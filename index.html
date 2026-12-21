@@ -512,6 +512,19 @@
     display: none;
   }
   .photo-prev.show { display: block; }
+  .photo-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .photo-actions .btn {
+    flex: 1 1 auto;
+    min-width: 0;
+    padding: 0 10px;
+  }
+  .photo-actions #btnRemovePhoto {
+    flex: 0 0 auto;
+  }
   .photo-modal {
     position: fixed;
     inset: 0;
@@ -1486,15 +1499,20 @@
       <div class="photo-box">
         <img id="fPhotoPrev" class="photo-prev" alt="상품 사진 미리보기">
         <div style="flex:1; min-width:0;">
+          <input type="file" id="fPhotoCapture" accept="image/*" capture="environment" style="display:none;">
           <input type="file" id="fPhotoInput" accept="image/*" style="display:none;">
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-sm" id="btnPickPhoto" style="background:var(--card);">
+          <div class="photo-actions">
+            <button type="button" class="btn btn-sm btn-key" id="btnCapturePhoto">
               <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
-              사진 추가 / 변경
+              사진 바로 찍기
+            </button>
+            <button type="button" class="btn btn-sm" id="btnPickPhoto" style="background:var(--card);">
+              <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>
+              앨범에서 선택
             </button>
             <button type="button" class="btn btn-sm btn-ghost" id="btnRemovePhoto" style="display:none;">사진 삭제</button>
           </div>
-          <div class="caption" id="fPhotoHint" style="margin-top:4px;">촬영 또는 앨범에서 선택</div>
+          <div class="caption" id="fPhotoHint" style="margin-top:4px;">바로 촬영하거나 앨범에서 선택</div>
         </div>
       </div>
     </div>
@@ -1947,7 +1965,7 @@ import {
       prev.removeAttribute("src");
       prev.classList.remove("show");
       rm.style.display = "none";
-      hint.textContent = "촬영 또는 앨범에서 선택";
+      hint.textContent = "바로 촬영하거나 앨범에서 선택";
     }
   }
 
@@ -2620,12 +2638,13 @@ import {
     });
   });
   document.getElementById("btnSaveIo").addEventListener("click", saveIoForm);
+  document.getElementById("btnCapturePhoto").addEventListener("click", () => {
+    document.getElementById("fPhotoCapture").click();
+  });
   document.getElementById("btnPickPhoto").addEventListener("click", () => {
     document.getElementById("fPhotoInput").click();
   });
-  document.getElementById("fPhotoInput").addEventListener("change", async (e) => {
-    const file = e.target.files && e.target.files[0];
-    e.target.value = "";
+  async function handleFormPhotoFile(file) {
     if (!file) return;
     try {
       ui.formPhoto = await compressImage(file);
@@ -2634,6 +2653,13 @@ import {
     } catch (_) {
       toast("사진을 불러오지 못했어요");
     }
+  }
+  ["fPhotoCapture", "fPhotoInput"].forEach((id) => {
+    document.getElementById(id).addEventListener("change", async (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      await handleFormPhotoFile(file);
+    });
   });
   document.getElementById("btnRemovePhoto").addEventListener("click", () => {
     ui.formPhoto = "";
