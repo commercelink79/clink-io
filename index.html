@@ -722,6 +722,252 @@
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+  /* ===== 바코드 라벨 · 출고 스캔 ===== */
+  .row-barcode-btn {
+    min-height: 30px;
+    padding: 0 9px;
+    font-size: 11px;
+    border-radius: 8px;
+    background: var(--fill-strong);
+    color: var(--text);
+    margin-top: 6px;
+  }
+  .scan-btn {
+    width: 100%;
+    min-height: 52px;
+    margin-bottom: 12px;
+    font-size: 15px;
+  }
+  .label-preview-wrap {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    justify-content: center;
+    margin-bottom: 8px;
+  }
+  .label-preview-img {
+    max-width: 100%;
+    height: auto;
+    max-height: 230px;
+    border-radius: 6px;
+    background: #fff;
+    box-shadow: 0 2px 10px rgb(0 0 0 / .14);
+  }
+  .label-usb-btn { width: 100%; min-height: 48px; margin-bottom: 6px; }
+  .label-usb-status {
+    font-size: 12px;
+    line-height: 1.45;
+    min-height: 16px;
+    margin: 0 0 10px;
+    color: var(--quiet);
+    white-space: pre-line;
+  }
+  .label-usb-status.err { color: var(--red); font-weight: 600; }
+  .label-usb-status.ok { color: var(--green); font-weight: 600; }
+
+  .scan-view {
+    position: relative;
+    background: #000;
+    border-radius: 14px;
+    overflow: hidden;
+    aspect-ratio: 4 / 3;
+    display: none;
+    margin-bottom: 8px;
+  }
+  .scan-view.on { display: block; }
+  .scan-view video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .scan-frame {
+    position: absolute;
+    left: 6%;
+    right: 6%;
+    top: 30%;
+    height: 40%;
+    border: 2px solid rgb(255 255 255 / .92);
+    border-radius: 10px;
+    box-shadow: 0 0 0 999px rgb(0 0 0 / .32);
+    pointer-events: none;
+  }
+  .scan-status {
+    font-size: 12px;
+    color: var(--quiet);
+    margin-bottom: 8px;
+    min-height: 18px;
+    line-height: 1.4;
+  }
+  .scan-status.warn { color: var(--amber); }
+  .scan-status.err { color: var(--red); font-weight: 600; }
+  .scan-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .scan-photo-btn { position: relative; overflow: hidden; }
+  .scan-photo-btn input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    font-size: 0;
+  }
+  .scan-input-row {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .scan-input-row .input { flex: 1; min-width: 0; }
+  .scan-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+    max-height: 32vh;
+    overflow-y: auto;
+  }
+  .scan-item {
+    background: var(--fill);
+    border-radius: 14px;
+    padding: 9px 10px 9px 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .scan-item-main { flex: 1; min-width: 0; }
+  .scan-item-name {
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .scan-item-meta {
+    font-size: 11.5px;
+    color: var(--quiet);
+    margin-top: 1px;
+  }
+  .scan-item-meta.warn { color: var(--red); font-weight: 700; }
+  .qty-stepper {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+  }
+  .qty-stepper button {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    border: 0;
+    border-radius: 10px;
+    background: var(--card);
+    color: var(--text);
+    font-size: 18px;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0;
+  }
+  .qty-stepper .qnum {
+    min-width: 28px;
+    text-align: center;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  .scan-empty {
+    text-align: center;
+    color: var(--quiet);
+    font-size: 13px;
+    padding: 14px 8px;
+    background: var(--fill);
+    border-radius: 14px;
+  }
+  #printArea { display: none; }
+
+  /* 감열 라벨 인쇄 전용: 앱 UI·배경·테두리·그림자 제거, mm 정확히 */
+  @media print {
+    html.printing, html.printing body {
+      background: #FFFFFF !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      height: auto !important;
+      min-height: 0 !important;
+      overflow: visible !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html.printing * {
+      box-shadow: none !important;
+      text-shadow: none !important;
+    }
+    html.printing body > *:not(#printArea) { display: none !important; }
+    html.printing #printArea {
+      display: block !important;
+      background: #FFFFFF !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    html.printing #printArea .lbl {
+      width: 50mm;
+      height: 30mm;
+      padding: 1.5mm 2mm;
+      box-sizing: border-box;
+      page-break-after: always;
+      break-after: page;
+      break-inside: avoid;
+      overflow: hidden;
+      background: #FFFFFF !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    html.printing #printArea .lbl:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    html.printing #printArea .lbl .lbl-img {
+      display: block;
+      width: 50mm;
+      height: 30mm;
+      margin: -1.5mm -2mm;
+      max-width: none;
+      border: 0 !important;
+      box-shadow: none !important;
+      background: #FFFFFF !important;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    html.printing #printArea.a4 .lbl-page {
+      width: 210mm;
+      height: 297mm;
+      display: grid;
+      grid-template-columns: repeat(3, 63mm);
+      grid-auto-rows: 38mm;
+      padding: 15.5mm 10.5mm;
+      box-sizing: border-box;
+      overflow: hidden;
+      page-break-after: always;
+      break-after: page;
+      background: #FFFFFF !important;
+    }
+    html.printing #printArea.a4 .lbl-page:last-child {
+      page-break-after: auto !important;
+      break-after: auto !important;
+    }
+    html.printing #printArea.a4 .lbl {
+      page-break-after: auto !important;
+      break-after: auto !important;
+      break-inside: avoid;
+      padding: 0 !important;
+    }
+    html.printing #printArea.a4 .lbl .lbl-img { margin: 0 !important; }
+  }
+
   /* Wide screen layout */
   @media (min-width: 760px) {
     .app { padding: 24px 24px 36px; }
@@ -750,6 +996,7 @@
   .user-bar { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: -6px 0 10px; font-size: 12px; color: var(--quiet); min-width: 0; }
   .user-email { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 </style>
+<style id="labelPrintPageStyle"></style>
 </head>
 <body>
 
@@ -831,6 +1078,11 @@
         <div class="strip-val" id="sSale">0원</div>
       </div>
     </div>
+
+    <button type="button" class="btn btn-key scan-btn" id="btnOpenScan">
+      <svg class="glyph" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 8v8"/><path d="M10.5 8v8"/><path d="M14 8v8"/><path d="M17 8v8"/></svg>
+      바코드 출고 스캔
+    </button>
 
     <div class="controls-row">
       <div class="chip-group" id="ioTypeFilter">
@@ -1122,6 +1374,14 @@
       <input type="text" class="input" id="fPartner" placeholder="예: 동대문 거래처, 옵션 메모">
     </label>
 
+    <label class="field">
+      <span class="field-label">바코드 번호 (Code128 · 비워 두면 자동 생성)</span>
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="input" id="fBarcode" maxlength="30" placeholder="예: CL261221483" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;">
+        <button type="button" class="btn" id="btnRegenBarcode">새 번호</button>
+      </div>
+    </label>
+
     <div class="grid-3">
       <label class="field">
         <span class="field-label">원가 (개당)</span>
@@ -1184,6 +1444,133 @@
 <div class="photo-modal" id="photoModal" aria-hidden="true">
   <img id="photoModalImg" alt="상품 사진 확대">
 </div>
+
+
+<!-- Barcode Label Sheet -->
+<div class="sheet-backdrop" id="labelSheetBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="labelSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="labelSheetTitle">바코드 라벨 뽑기</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseLabelSheet" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="label-preview-wrap">
+      <img id="labelPreviewImg" class="label-preview-img" alt="바코드 라벨 미리보기">
+    </div>
+    <div class="caption" id="labelMetaLine" style="text-align:center; margin-bottom: 4px;"></div>
+    <div class="caption" id="labelSizeNote" style="text-align:center; margin-bottom: 12px;"></div>
+
+    <span class="field-label">라벨 용지</span>
+    <div class="chip-group" id="labelPresetChips" style="margin-bottom: 12px;">
+      <button type="button" class="chip on-fill active" data-preset="50x30">50×30mm (SL43 감열)</button>
+      <button type="button" class="chip on-fill" data-preset="60x40">60×40mm</button>
+      <button type="button" class="chip on-fill" data-preset="a4">A4 3×7</button>
+    </div>
+
+    <div class="grid-2">
+      <label class="field">
+        <span class="field-label">인쇄 매수</span>
+        <input type="number" class="input" id="labelCopies" inputmode="numeric" min="1" max="210" value="1">
+      </label>
+      <div class="field">
+        <span class="field-label">빠른 설정</span>
+        <button type="button" class="btn btn-block" id="btnLabelQtyAll">수량만큼</button>
+      </div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">바코드 번호 (직접 수정 가능)</span>
+      <div style="display:flex; gap:6px;">
+        <input type="text" class="input" id="labelCodeInput" maxlength="30" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;">
+        <button type="button" class="btn" id="btnLabelApplyCode">적용</button>
+      </div>
+    </label>
+
+    <span class="field-label">PNG 저장 해상도 (감열 프린터 앱용)</span>
+    <div class="chip-group" id="labelPngDpiChips" style="margin-bottom: 12px;">
+      <button type="button" class="chip on-fill active" data-dpi="203">203dpi · 400×240px</button>
+      <button type="button" class="chip on-fill" data-dpi="300">300dpi · 591×354px</button>
+    </div>
+
+    <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
+      <input type="checkbox" id="labelShowSale" style="width:20px; height:20px; accent-color:var(--key);">
+      <span style="font-size:13px; font-weight:600;">판매가 표시</span>
+      <span class="caption" style="margin-left:auto; text-align:right;">원가·입금가는 표시 안 함</span>
+    </label>
+    <label class="field" style="display:flex; align-items:center; gap:8px; min-height:40px; margin-bottom:8px;">
+      <input type="checkbox" id="labelUsbInvert" style="width:20px; height:20px; accent-color:var(--key);">
+      <span style="font-size:13px; font-weight:600;">USB 인쇄 흑백 반전</span>
+      <span class="caption" style="margin-left:auto; text-align:right;">첫 출력이 하얗게 나오면 체크</span>
+    </label>
+
+    <button type="button" class="btn btn-key label-usb-btn" id="btnLabelUsb">
+      <svg class="glyph" aria-hidden="true"><circle cx="10" cy="7" r="1"/><circle cx="4" cy="20" r="1"/><path d="M4.7 19.3 19 5"/><path d="m21 3-3 1 2 2Z"/><path d="M9.26 7.68 5 12l2 5"/><path d="m10 14 5 2 3.5-3.5"/><path d="m18 12 1-1 1 1-1 1Z"/></svg>
+      SL43 USB 바로 인쇄
+    </button>
+    <div class="label-usb-status" id="labelUsbStatus"></div>
+
+    <div class="actions-row">
+      <button type="button" class="btn" id="btnLabelPrint">
+        <svg class="glyph" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span id="labelPrintText">라벨 인쇄</span>
+      </button>
+      <button type="button" class="btn" id="btnLabelPng">
+        <svg class="glyph" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        <span id="labelPngText">PNG 저장 · 203dpi</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Barcode Outbound Scan Sheet -->
+<div class="sheet-backdrop" id="scanSheetBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="scanSheetTitle" style="max-height: 94vh;">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="scanSheetTitle">바코드 출고 스캔</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseScanSheet" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="scan-view" id="scanView">
+      <video id="scanVideo" playsinline autoplay muted></video>
+      <div class="scan-frame"></div>
+    </div>
+    <div class="scan-status" id="scanStatus">카메라를 준비하고 있어요…</div>
+
+    <div class="scan-tools">
+      <label class="btn btn-sm scan-photo-btn">
+        <svg class="glyph" style="width:16px;height:16px;" aria-hidden="true"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>
+        사진으로 찍기
+        <input type="file" id="scanPhotoInput" accept="image/*" capture="environment" aria-label="바코드 사진 찍기">
+      </label>
+      <button type="button" class="btn btn-sm" id="btnScanBeep">🔊 소리 켜짐</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnScanRetry" style="display:none;">카메라 다시 켜기</button>
+    </div>
+
+    <div class="scan-input-row">
+      <input type="text" class="input" id="scanInput" placeholder="바코드 번호 직접 입력 · USB/블루투스 스캐너" enterkeyhint="done" autocomplete="off" autocapitalize="characters" spellcheck="false">
+      <button type="button" class="btn btn-key" id="btnScanAdd">추가</button>
+    </div>
+
+    <div class="scan-list" id="scanList"></div>
+
+    <label class="field" style="margin-bottom: 4px;">
+      <span class="field-label">거래처 / 메모 (선택)</span>
+      <input type="text" class="input" id="scanPartner" placeholder="예: 커머스링크 방송" value="바코드 출고">
+    </label>
+
+    <div class="actions-row">
+      <button type="button" class="btn btn-key" id="btnScanConfirm">출고 확정</button>
+      <button type="button" class="btn" id="btnScanClear">비우기</button>
+    </div>
+  </div>
+</div>
+
+<!-- Print-only label area -->
+<div id="printArea" aria-hidden="true"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -1418,7 +1805,7 @@ import {
     const filtered = items.filter((it) => {
       if (ui.ioFilter !== "all" && it.type !== ui.ioFilter) return false;
       if (q) {
-        const hay = `${it.name || ""} ${it.partner || ""} ${it.date || ""}`.toLowerCase();
+        const hay = `${it.name || ""} ${it.partner || ""} ${it.date || ""} ${it.barcode || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -1466,7 +1853,7 @@ import {
         ? `<img class="item-thumb" src="${esc(thumb)}" alt="" data-zoom="${esc(it.id)}">`
         : "";
       return `
-        <button type="button" class="item-row" data-id="${esc(it.id)}">
+        <div class="item-row" data-id="${esc(it.id)}" role="button" tabindex="0">
           ${thumbHtml}
           <div class="item-main">
             <div class="item-title-line">
@@ -1474,12 +1861,13 @@ import {
               <span class="item-name">${esc(it.name)}</span>
             </div>
             <div class="item-meta">${esc(metaParts.join(" · "))}</div>
+            <button type="button" class="btn btn-sm row-barcode-btn" data-label="${esc(it.id)}" title="${esc(it.barcode || "바코드 자동 생성")}">🏷 바코드</button>
           </div>
           <div class="item-nums">
             <div class="item-sale">${won(c.sale)}</div>
             <div class="item-margin ${c.profit >= 0 ? "pos" : "neg"}">${c.profit >= 0 ? "+" : ""}${won(c.profit)} (${fmtPct(r)})</div>
           </div>
-        </button>`;
+        </div>`;
     }).join("");
 
     listEl.querySelectorAll(".item-row").forEach((btn) => {
@@ -1496,17 +1884,38 @@ import {
           }
           return;
         }
+        const lb = e.target.closest("[data-label]");
+        if (lb) {
+          e.stopPropagation();
+          openLabelSheet(lb.dataset.label);
+          return;
+        }
         openIoSheet(btn.dataset.id);
+      });
+      btn.addEventListener("keydown", (e) => {
+        if (e.target !== btn) return;
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openIoSheet(btn.dataset.id);
+        }
       });
     });
   }
 
   function loadSamples() {
     const t = todayStr();
+    const used = new Set(itemsCache.map((x) => String(x.barcode || "")));
+    let seq = 101;
+    const nextCode = () => {
+      let c;
+      do { c = "CL" + barcodeStamp() + String(seq++).padStart(3, "0"); } while (used.has(c));
+      used.add(c);
+      return c;
+    };
     const samples = [
-      { id: uid(), type: "in", date: t, name: "[예시] 코듀로이 카고 팬츠", partner: "동대문 거래처", qty: 20, cost: 18000, deposit: 25000, sale: 39000, updatedAt: Date.now() },
-      { id: uid(), type: "out", date: t, name: "[예시] 코듀로이 카고 팬츠", partner: "커머스링크 방송", qty: 12, cost: 18000, deposit: 25000, sale: 39000, updatedAt: Date.now() + 1 },
-      { id: uid(), type: "out", date: t, name: "[예시] 와이드 데님 팬츠", partner: "옥샵♡", qty: 8, cost: 16000, deposit: 22000, sale: 34000, updatedAt: Date.now() + 2 }
+      { id: uid(), type: "in", date: t, name: "[예시] 코듀로이 카고 팬츠", partner: "동대문 거래처", qty: 20, cost: 18000, deposit: 25000, sale: 39000, barcode: nextCode(), updatedAt: Date.now() },
+      { id: uid(), type: "out", date: t, name: "[예시] 코듀로이 카고 팬츠", partner: "커머스링크 방송", qty: 12, cost: 18000, deposit: 25000, sale: 39000, barcode: nextCode(), updatedAt: Date.now() + 1 },
+      { id: uid(), type: "out", date: t, name: "[예시] 와이드 데님 팬츠", partner: "옥샵♡", qty: 8, cost: 16000, deposit: 22000, sale: 34000, barcode: nextCode(), updatedAt: Date.now() + 2 }
     ];
     samples.forEach(saveItem);
     renderAll();
@@ -1687,6 +2096,7 @@ import {
       document.getElementById("fCost").value = it.cost ?? "";
       document.getElementById("fDeposit").value = it.deposit ?? "";
       document.getElementById("fSale").value = it.sale ?? "";
+      document.getElementById("fBarcode").value = it.barcode || "";
       ui.formPhoto = safeImg(it.photo);
       document.getElementById("editOnlyActions").style.display = "block";
       document.getElementById("btnToggleOut").textContent = it.type === "out" ? "입고로 전환" : "출고로 전환";
@@ -1700,6 +2110,7 @@ import {
       document.getElementById("fCost").value = "";
       document.getElementById("fDeposit").value = "";
       document.getElementById("fSale").value = "";
+      document.getElementById("fBarcode").value = "";
       ui.formPhoto = "";
       document.getElementById("editOnlyActions").style.display = "none";
     }
@@ -1743,6 +2154,22 @@ import {
       document.getElementById("fName").focus();
       return;
     }
+    const bcRaw = document.getElementById("fBarcode").value.trim();
+    if (bcRaw && !isBarcodeText(bcRaw)) {
+      toast("바코드는 영문·숫자(30자 이내)만 넣을 수 있어요");
+      document.getElementById("fBarcode").focus();
+      return;
+    }
+    const wasNew = !ui.editingId;
+    const prevItem = ui.editingId ? itemsCache.find((x) => x.id === ui.editingId) : null;
+    if (bcRaw) {
+      const dup = itemsCache.find((x) => x.id !== ui.editingId && String(x.barcode || "") === bcRaw);
+      if (dup) {
+        toast("다른 항목이 이미 쓰는 바코드 번호예요");
+        document.getElementById("fBarcode").focus();
+        return;
+      }
+    }
     const item = {
       id: ui.editingId || uid(),
       type: ui.formType,
@@ -1754,12 +2181,14 @@ import {
       deposit: Math.max(0, num(document.getElementById("fDeposit").value)),
       sale: Math.max(0, num(document.getElementById("fSale").value)),
       photo: safeImg(ui.formPhoto),
+      barcode: bcRaw || (prevItem && prevItem.barcode) || genUniqueBarcode(),
       updatedAt: Date.now()
     };
     saveItem(item);
     closeIoSheet();
     renderAll();
-    toast(ui.editingId ? "수정했어요" : "등록했어요");
+    toast(wasNew ? "등록했어요" : "수정했어요");
+    if (wasNew && item.type === "in") openLabelSheet(item.id);
   }
 
   // Manual Settlement
@@ -2087,9 +2516,1329 @@ import {
   });
   document.getElementById("btnCopyManual").addEventListener("click", () => showCopySheet("수동 정산서 텍스트", formatManualText()));
 
+  /* ============================================================
+     바코드(Code 128) 생성·렌더·해독 — 외부 라이브러리 없이 순수 JS
+     감열(SL43) 50×30mm 라벨 기준: 순수 흑/백, 정수 픽셀, 고대비
+     ============================================================ */
+  // Code 128 패턴표: 값 0~105는 막대/공백 6개 폭(합 11), 106(Stop)은 7개 폭(합 13)
+  const C128_PAT = [
+    [2, 1, 2, 2, 2, 2], [2, 2, 2, 1, 2, 2], [2, 2, 2, 2, 2, 1], [1, 2, 1, 2, 2, 3], [1, 2, 1, 3, 2, 2], [1, 3, 1, 2, 2, 2], [1, 2, 2, 2, 1, 3], [1, 2, 2, 3, 1, 2], [1, 3, 2, 2, 1, 2], [2, 2, 1, 2, 1, 3],
+    [2, 2, 1, 3, 1, 2], [2, 3, 1, 2, 1, 2], [1, 1, 2, 2, 3, 2], [1, 2, 2, 1, 3, 2], [1, 2, 2, 2, 3, 1], [1, 1, 3, 2, 2, 2], [1, 2, 3, 1, 2, 2], [1, 2, 3, 2, 2, 1], [2, 2, 3, 2, 1, 1], [2, 2, 1, 1, 3, 2],
+    [2, 2, 1, 2, 3, 1], [2, 1, 3, 2, 1, 2], [2, 2, 3, 1, 1, 2], [3, 1, 2, 1, 3, 1], [3, 1, 1, 2, 2, 2], [3, 2, 1, 1, 2, 2], [3, 2, 1, 2, 2, 1], [3, 1, 2, 2, 1, 2], [3, 2, 2, 1, 1, 2], [3, 2, 2, 2, 1, 1],
+    [2, 1, 2, 1, 2, 3], [2, 1, 2, 3, 2, 1], [2, 3, 2, 1, 2, 1], [1, 1, 1, 3, 2, 3], [1, 3, 1, 1, 2, 3], [1, 3, 1, 3, 2, 1], [1, 1, 2, 3, 1, 3], [1, 3, 2, 1, 1, 3], [1, 3, 2, 3, 1, 1], [2, 1, 1, 3, 1, 3],
+    [2, 3, 1, 1, 1, 3], [2, 3, 1, 3, 1, 1], [1, 1, 2, 1, 3, 3], [1, 1, 2, 3, 3, 1], [1, 3, 2, 1, 3, 1], [1, 1, 3, 1, 2, 3], [1, 1, 3, 3, 2, 1], [1, 3, 3, 1, 2, 1], [3, 1, 3, 1, 2, 1], [2, 1, 1, 3, 3, 1],
+    [2, 3, 1, 1, 3, 1], [2, 1, 3, 1, 1, 3], [2, 1, 3, 3, 1, 1], [2, 1, 3, 1, 3, 1], [3, 1, 1, 1, 2, 3], [3, 1, 1, 3, 2, 1], [3, 3, 1, 1, 2, 1], [3, 1, 2, 1, 1, 3], [3, 1, 2, 3, 1, 1], [3, 3, 2, 1, 1, 1],
+    [3, 1, 4, 1, 1, 1], [2, 2, 1, 4, 1, 1], [4, 3, 1, 1, 1, 1], [1, 1, 1, 2, 2, 4], [1, 1, 1, 4, 2, 2], [1, 2, 1, 1, 2, 4], [1, 2, 1, 4, 2, 1], [1, 4, 1, 1, 2, 2], [1, 4, 1, 2, 2, 1], [1, 1, 2, 2, 1, 4],
+    [1, 1, 2, 4, 1, 2], [1, 2, 2, 1, 1, 4], [1, 2, 2, 4, 1, 1], [1, 4, 2, 1, 1, 2], [1, 4, 2, 2, 1, 1], [2, 4, 1, 2, 1, 1], [2, 2, 1, 1, 1, 4], [4, 1, 3, 1, 1, 1], [2, 4, 1, 1, 1, 2], [1, 3, 4, 1, 1, 1],
+    [1, 1, 1, 2, 4, 2], [1, 2, 1, 1, 4, 2], [1, 2, 1, 2, 4, 1], [1, 1, 4, 2, 1, 2], [1, 2, 4, 1, 1, 2], [1, 2, 4, 2, 1, 1], [4, 1, 1, 2, 1, 2], [4, 2, 1, 1, 1, 2], [4, 2, 1, 2, 1, 1], [2, 1, 2, 1, 4, 1],
+    [2, 1, 4, 1, 2, 1], [4, 1, 2, 1, 2, 1], [1, 1, 1, 1, 4, 3], [1, 1, 1, 3, 4, 1], [1, 3, 1, 1, 4, 1], [1, 1, 4, 1, 1, 3], [1, 1, 4, 3, 1, 1], [4, 1, 1, 1, 1, 3], [4, 1, 1, 3, 1, 1], [1, 1, 3, 1, 4, 1],
+    [1, 1, 4, 1, 3, 1], [3, 1, 1, 1, 4, 1], [4, 1, 1, 1, 3, 1], [2, 1, 1, 4, 1, 2], [2, 1, 1, 2, 1, 4], [2, 1, 1, 2, 3, 2], [2, 3, 3, 1, 1, 1, 2]
+  ];
+  const C128_START_A = 103, C128_START_B = 104, C128_START_C = 105, C128_STOP = 106;
+
+  function isBarcodeText(s) {
+    const v = String(s == null ? "" : s).trim();
+    if (!v || v.length > 30) return false;
+    for (let i = 0; i < v.length; i++) {
+      const c = v.charCodeAt(i);
+      if (c < 32 || c > 126) return false;
+    }
+    return true;
+  }
+
+  // 문자열 → Code 128 심볼 배열(값). 숫자가 4개 이상 이어지면 Code C로 자동 전환해 짧게 만든다.
+  function code128Symbols(text) {
+    const s = String(text == null ? "" : text);
+    if (!s.length) throw new Error("바코드 번호가 비어 있어요");
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      if (c < 32 || c > 126) throw new Error("바코드는 영문·숫자만 만들 수 있어요");
+    }
+    const isD = (ch) => ch >= "0" && ch <= "9";
+    const allDigits = /^\d+$/.test(s);
+    const codes = [];
+    let mode = (allDigits && s.length >= 4 && s.length % 2 === 0) ? "C" : "B";
+    codes.push(mode === "C" ? C128_START_C : C128_START_B);
+    let i = 0;
+    while (i < s.length) {
+      if (mode === "B") {
+        let j = i;
+        while (j < s.length && isD(s[j])) j++;
+        const run = j - i;
+        if (run >= 4) {
+          if (run % 2 === 1) { codes.push(s.charCodeAt(i) - 32); i++; }
+          codes.push(99); // CODE C
+          mode = "C";
+          continue;
+        }
+        codes.push(s.charCodeAt(i) - 32);
+        i++;
+      } else {
+        if (isD(s[i]) && i + 1 < s.length && isD(s[i + 1])) {
+          codes.push(Number(s.slice(i, i + 2)));
+          i += 2;
+        } else {
+          codes.push(100); // CODE B
+          mode = "B";
+        }
+      }
+    }
+    let sum = codes[0];
+    for (let k = 1; k < codes.length; k++) sum += codes[k] * k;
+    codes.push(sum % 103);
+    codes.push(C128_STOP);
+    return codes;
+  }
+
+  // 0/1 모듈 배열(양끝 조용한 영역 10모듈 포함 = 바 폭의 10배 Quiet Zone)
+  function code128Bits(text) {
+    const syms = code128Symbols(text);
+    const runs = [];
+    for (let i = 0; i < syms.length; i++) {
+      const p = C128_PAT[syms[i]];
+      for (let k = 0; k < p.length; k++) runs.push(p[k]);
+    }
+    const QUIET = 10;
+    const bits = [];
+    for (let q = 0; q < QUIET; q++) bits.push(0);
+    let bar = 1;
+    for (let r = 0; r < runs.length; r++) {
+      for (let k = 0; k < runs[r]; k++) bits.push(bar);
+      bar ^= 1;
+    }
+    for (let q = 0; q < QUIET; q++) bits.push(0);
+    return bits;
+  }
+
+  // 여러 줄 글자 맞춤(최대 maxLines줄, 넘치면 …)
+  function fitLines(g, text, maxW, maxLines) {
+    const arr = Array.from(String(text == null ? "" : text).trim());
+    const lines = [];
+    let cur = "";
+    let idx = 0;
+    while (idx < arr.length) {
+      const ch = arr[idx];
+      if (cur && g.measureText(cur + ch).width > maxW) {
+        if (lines.length + 1 >= maxLines) break;
+        lines.push(cur);
+        cur = "";
+        continue;
+      }
+      cur += ch;
+      idx++;
+    }
+    if (idx < arr.length) {
+      let last = cur;
+      while (last && g.measureText(last + "…").width > maxW) last = last.slice(0, -1);
+      lines.push(last + "…");
+    } else if (cur) {
+      lines.push(cur);
+    }
+    return lines.length ? lines : [""];
+  }
+
+  const LABEL_PRESETS = {
+    "50x30": { key: "50x30", label: "50×30mm", chip: "50×30mm (SL43 감열)", w: 50, h: 30, grid: null },
+    "60x40": { key: "60x40", label: "60×40mm", chip: "60×40mm", w: 60, h: 40, grid: null },
+    "a4": { key: "a4", label: "A4 3×7", chip: "A4 3×7", w: 63, h: 38, grid: { cols: 3, rows: 7 } }
+  };
+  const LABEL_DPI_DEFAULT = 300;  // 화면 미리보기·인쇄용 캔버스
+  const LABEL_DPI_PNG = 203;      // SL43 감열 1:1 (50×30mm = 400×240px)
+  function labelPx(preset, dpi) {
+    const p = LABEL_PRESETS[preset] || LABEL_PRESETS["50x30"];
+    return [Math.round(p.w * dpi / 25.4), Math.round(p.h * dpi / 25.4)];
+  }
+
+  // 라벨 1장을 캔버스로 그린다.
+  // opt: { preset, dpi(203|300), showSale, code, date, binarize(기본 true) }
+  // 감열용: 순수 #000 / #FFFFFF만 사용, 바코드는 정수 픽셀 폭·스무딩 끔.
+  // 원가·입금가는 절대 그리지 않는다.
+  function renderLabelCanvas(item, opt) {
+    const o = opt || {};
+    const preset = LABEL_PRESETS[o.preset] || LABEL_PRESETS["50x30"];
+    const dpi = o.dpi === 203 ? 203 : LABEL_DPI_DEFAULT;
+    const S = dpi / 25.4; // px per mm
+    const W = Math.round(preset.w * S);
+    const H = Math.round(preset.h * S);
+    const cv = document.createElement("canvas");
+    cv.width = W;
+    cv.height = H;
+    const g = cv.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    g.fillStyle = "#FFFFFF";
+    g.fillRect(0, 0, W, H);
+
+    const code = String(o.code || item.barcode || "").trim();
+    const bits = code128Bits(code);
+    const totalMods = bits.length;
+    const fam = '"Pretendard", "Noto Sans KR", "Malgun Gothic", system-ui, -apple-system, sans-serif';
+    const mono = '"JetBrains Mono", "IBM Plex Mono", "Roboto Mono", "Droid Sans Mono", ui-monospace, Menlo, Consolas, monospace';
+    g.fillStyle = "#000000";
+    g.textBaseline = "alphabetic";
+
+    const padX = Math.round(2.0 * S);
+    const padY = Math.round(1.5 * S);
+    const maxW = W - padX * 2;
+
+    // 1) 상품명 (굵은 고딕, 최대 2줄, 넘치면 …)
+    const nameFs = Math.max(12, Math.round(3.0 * S));
+    const nameLh = Math.round(3.4 * S);
+    g.font = "700 " + nameFs + "px " + fam;
+    const nameLines = fitLines(g, item.name || "상품", maxW, 2);
+    g.textAlign = "left";
+    const y0 = padY + nameFs;
+    for (let i = 0; i < nameLines.length; i++) g.fillText(nameLines[i], padX, y0 + i * nameLh);
+    const nameH = nameLines.length * nameLh;
+
+    // 2) 하단 정보줄: 왼쪽 입고일·수량, 오른쪽 판매가(토글 시)
+    const typeTxt = item.type === "out" ? "출고" : "입고";
+    const dt = String(o.date || item.date || "");
+    const qty = Math.max(0, num(item.qty));
+    let leftTxt = "";
+    if (dt) leftTxt += dt + " " + typeTxt;
+    if (qty) leftTxt += (leftTxt ? " · " : "") + qty.toLocaleString("ko-KR") + "개";
+    const rightTxt = (o.showSale && num(item.sale) > 0) ? ("판매가 " + won(item.sale)) : "";
+
+    let metaFs = Math.max(10, Math.round(2.5 * S));
+    const metaBaseY = H - padY - Math.round(0.15 * S);
+    const gap = Math.round(0.8 * S);
+    g.font = "600 " + metaFs + "px " + fam;
+    while (metaFs > 12 && g.measureText(leftTxt).width + (rightTxt ? g.measureText(rightTxt).width + gap : 0) > maxW) {
+      metaFs -= 1;
+      g.font = "600 " + metaFs + "px " + fam;
+    }
+    g.textAlign = "left";
+    g.fillText(leftTxt, padX, metaBaseY);
+    if (rightTxt) {
+      g.textAlign = "right";
+      g.fillText(rightTxt, W - padX, metaBaseY);
+    }
+    const metaTop = metaBaseY - Math.round(metaFs * 1.02);
+
+    // 3) 바코드 숫자 (고정폭 bold, 가운데)
+    const codeBaseY = metaTop - Math.round(0.9 * S);
+    let codeFs = Math.max(12, Math.round(3.2 * S));
+    g.font = "700 " + codeFs + "px " + mono;
+    const codeW = g.measureText(code).width;
+    if (codeW > maxW) {
+      codeFs = Math.max(10, Math.floor(codeFs * maxW / codeW));
+      g.font = "700 " + codeFs + "px " + mono;
+    }
+    g.textAlign = "center";
+    g.fillText(code, W / 2, codeBaseY);
+    const codeTop = codeBaseY - Math.round(codeFs * 0.95);
+
+    // 4) Code128 막대: 남은 높이를 12~14mm 범위로 크게, 정수 픽셀 폭
+    const bcTop = padY + nameH + Math.round(0.4 * S);
+    const bcBottom = codeTop - Math.round(0.4 * S);
+    const areaH = bcBottom - bcTop;
+    const minBarH = Math.round(12 * S);
+    const maxBarH = Math.round(14 * S);
+    let barH = Math.min(maxBarH, Math.max(minBarH, areaH));
+    if (barH > areaH) barH = Math.max(1, areaH);
+    const bcY = Math.round(bcTop + (areaH - barH) / 2);
+    const mw = Math.max(1, Math.floor(maxW / totalMods));
+    const bcW = mw * totalMods;
+    const bcX = Math.round((W - bcW) / 2);
+    g.fillStyle = "#000000";
+    for (let i = 0; i < totalMods; i++) {
+      if (!bits[i]) continue;
+      let j = i;
+      while (j < totalMods && bits[j]) j++;
+      g.fillRect(bcX + i * mw, bcY, (j - i) * mw, barH);
+      i = j - 1;
+    }
+    // 감열용 1비트 순수 흑백 변환(회색 픽셀 제거). 미리보기는 binarize:false로 부드럽게.
+    if (o.binarize !== false) {
+      const id = g.getImageData(0, 0, W, H);
+      const px = id.data;
+      for (let p = 0; p < px.length; p += 4) {
+        const lum = px[p] * 0.299 + px[p + 1] * 0.587 + px[p + 2] * 0.114;
+        const v = lum < 150 ? 0 : 255;
+        px[p] = v; px[p + 1] = v; px[p + 2] = v; px[p + 3] = 255;
+      }
+      g.putImageData(id, 0, 0);
+    }
+    return cv;
+  }
+
+  // SVG용 패스(인쇄/확대용)가 필요할 때: crispEdges로 0/1 모듈을 rect로 반환
+  function code128SvgRects(text, x, y, moduleW, barH) {
+    const bits = code128Bits(text);
+    const rects = [];
+    for (let i = 0; i < bits.length; i++) {
+      if (!bits[i]) continue;
+      let j = i;
+      while (j < bits.length && bits[j]) j++;
+      rects.push({ x: x + i * moduleW, y: y, w: (j - i) * moduleW, h: barH });
+      i = j - 1;
+    }
+    return rects;
+  }
+
+  /* ============================================================
+     내장 Code 128 해독기 (사진·영상 프레임 → 문자열)
+     ============================================================ */
+  function _c128Match(runs, start, pattern, sumMods) {
+    const n = pattern.length;
+    if (start + n > runs.length) return Infinity;
+    let total = 0;
+    for (let i = 0; i < n; i++) total += runs[start + i];
+    if (total <= 0) return Infinity;
+    const ps = sumMods || 11;
+    let dev = 0;
+    for (let i = 0; i < n; i++) {
+      dev += Math.abs(runs[start + i] - (pattern[i] * total / ps));
+    }
+    return dev / total;
+  }
+
+  function _c128ValuesToText(start, data) {
+    let mode = start === C128_START_A ? "A" : start === C128_START_B ? "B" : "C";
+    let out = "";
+    let shift = false;
+    for (let i = 0; i < data.length; i++) {
+      const v = data[i];
+      const m = shift ? (mode === "A" ? "B" : "A") : mode;
+      shift = false;
+      if (m === "C") {
+        if (v < 100) { out += String(v).padStart(2, "0"); continue; }
+        if (v === 100) { mode = "B"; continue; }
+        if (v === 101) { mode = "A"; continue; }
+        if (v === 102) continue;
+        return null;
+      }
+      if (v < 96) {
+        if (m === "A") out += String.fromCharCode(v < 64 ? v + 32 : v - 64);
+        else out += String.fromCharCode(v + 32);
+      } else if (v === 98) { shift = true; }
+      else if (v === 99) { mode = "C"; }
+      else if (v === 100) { if (m === "A") mode = "B"; }
+      else if (v === 101) { if (m === "B") mode = "A"; }
+      else if (v === 102) { /* FNC1 */ }
+      else return null;
+    }
+    return out;
+  }
+
+  // 한 줄의 흑/백 런 길이 → 문자열 (실패 시 null)
+  function _c128DecodeRuns(runs) {
+    const maxOff = Math.min(2, runs.length - 20);
+    for (let off = 0; off <= maxOff; off++) {
+      const r = off ? runs.slice(off) : runs;
+      let startVal = -1;
+      let bestV = 0.25;
+      for (let s = 0; s < 3; s++) {
+        const sv = [C128_START_A, C128_START_B, C128_START_C][s];
+        const v = _c128Match(r, 0, C128_PAT[sv], 11);
+        if (v < bestV) { bestV = v; startVal = sv; }
+      }
+      if (startVal < 0) continue;
+      const values = [startVal];
+      let pos = 6;
+      let stopped = false;
+      while (pos + 6 <= r.length) {
+        const rest = r.length - pos;
+        // Stop은 맨 끝 7개 런(뒤에 잡음 런이 최대 2개)일 때만 인정한다.
+        if (rest >= 7 && rest <= 9 && _c128Match(r, pos, C128_PAT[C128_STOP], 13) < 0.30) { stopped = true; break; }
+        let bv = -1;
+        let bVar = 0.25;
+        for (let v = 0; v <= 105; v++) {
+          const d = _c128Match(r, pos, C128_PAT[v], 11);
+          if (d < bVar) { bVar = d; bv = v; }
+        }
+        if (bv < 0) break;
+        values.push(bv);
+        pos += 6;
+      }
+      if (!stopped || values.length < 3) continue;
+      const check = values[values.length - 1];
+      let sum = values[0];
+      for (let k = 1; k < values.length - 1; k++) sum += values[k] * k;
+      if (sum % 103 !== check) continue;
+      const text = _c128ValuesToText(values[0], values.slice(1, -1));
+      if (text != null) return text;
+    }
+    return null;
+  }
+
+  function _c128RunsAtRow(lum, w, y) {
+    const base = y * w;
+    let mn = 255, mx = 0;
+    for (let x = 0; x < w; x++) {
+      const l = lum[base + x];
+      if (l < mn) mn = l;
+      if (l > mx) mx = l;
+    }
+    if (mx - mn < 45) return null;
+    const thr = (mn + mx) / 2;
+    const runs = [];
+    let started = false, curBlack = false, cur = 0;
+    for (let x = 0; x < w; x++) {
+      const black = lum[base + x] < thr;
+      if (!started) { if (black) { started = true; curBlack = true; cur = 1; } continue; }
+      if (black === curBlack) cur++;
+      else { runs.push(cur); curBlack = black; cur = 1; }
+    }
+    if (started && curBlack) runs.push(cur);
+    if (runs.length < 20) return null;
+    return _c128DecodeRuns(runs);
+  }
+
+  function decodeCode128Canvas(canvas) {
+    let w = 0, h = 0, data = null;
+    try {
+      w = canvas.width; h = canvas.height;
+      if (!w || !h) return null;
+      const g = canvas.getContext("2d", { willReadFrequently: true });
+      data = g.getImageData(0, 0, w, h).data;
+    } catch (_) { return null; }
+    const lum = new Uint8Array(w * h);
+    for (let p = 0, q = 0; p < data.length; p += 4, q++) {
+      lum[q] = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000 | 0;
+    }
+    // 가운데 띠부터
+    for (let k = 1; k <= 9; k++) {
+      const y = Math.round(h * k / 10);
+      if (y < 0 || y >= h) continue;
+      const r = _c128RunsAtRow(lum, w, y);
+      if (r) return r;
+    }
+    // 전체 촘촘히
+    const step = Math.max(1, Math.round(h / 64));
+    const y0 = Math.round(h * 0.06), y1 = Math.round(h * 0.94);
+    for (let y = y0; y < y1; y += step) {
+      const r = _c128RunsAtRow(lum, w, y);
+      if (r) return r;
+    }
+    return null;
+  }
+
+  function decodeCode128Any(canvas) {
+    let r = decodeCode128Canvas(canvas);
+    if (r) return r;
+    try {
+      const c2 = document.createElement("canvas");
+      c2.width = canvas.height;
+      c2.height = canvas.width;
+      const g2 = c2.getContext("2d");
+      g2.translate(c2.width / 2, c2.height / 2);
+      g2.rotate(Math.PI / 2);
+      g2.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+      return decodeCode128Canvas(c2);
+    } catch (_) { return null; }
+  }
+
+  /* ============================================================
+     바코드 라벨 출력(SL43 감열 50×30mm · WebUSB/TSPL) · 출고 스캔
+     ============================================================ */
+  const IS_MINI_APP = false; // 미니앱은 실시간 카메라·WebUSB 대신 사진·직접입력
+
+  function allItems() { return itemsCache.slice(); }
+  function getItemById(id) { return itemsCache.find((x) => x.id === id) || null; }
+
+  function barcodeStamp() {
+    const d = new Date();
+    const yy = String(d.getFullYear()).slice(2);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    return yy + mm + dd;
+  }
+  function genBarcodeCandidate() {
+    const r = String(Math.floor(Math.random() * 1000)).padStart(3, "0");
+    return "CL" + barcodeStamp() + r;
+  }
+  function genUniqueBarcode() {
+    const used = new Set(allItems().map((x) => String(x.barcode || "")));
+    for (let k = 0; k < 40; k++) {
+      const c = genBarcodeCandidate();
+      if (!used.has(c)) return c;
+    }
+    return genBarcodeCandidate();
+  }
+  // 바코드가 없으면 하나 만들어 저장하고, 있으면 그대로 돌려준다.
+  function ensureBarcode(it) {
+    const cur = String((it && it.barcode) || "").trim();
+    if (cur && isBarcodeText(cur)) return cur;
+    const code = genUniqueBarcode();
+    const updated = Object.assign({}, it, { barcode: code });
+    saveItem(updated);
+    return code;
+  }
+  function findItemByBarcode(code) {
+    const list = allItems().filter((it) => String(it.barcode || "") === code);
+    if (!list.length) return null;
+    return list.find((it) => it.type === "in") || list[0];
+  }
+  function stockForBarcode(code) {
+    const list = allItems().filter((it) => String(it.barcode || "") === code);
+    let inQty = 0, outQty = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].type === "in") inQty += num(list[i].qty);
+      else outQty += num(list[i].qty);
+    }
+    return { inQty: inQty, outQty: outQty, remain: inQty - outQty };
+  }
+
+  /* ---------- 라벨 시트 (SL43 감열 50×30mm 기본) ---------- */
+  const labelState = { itemId: null, preset: "50x30", copies: 1, showSale: false, pngDpi: 203 };
+
+  function updateLabelPageRule() {
+    const ps = document.getElementById("labelPrintPageStyle");
+    if (!ps) return;
+    const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
+    ps.textContent = p.key === "a4" ? "@page { size: A4; margin: 0; }" : `@page { size: ${p.w}mm ${p.h}mm; margin: 0; }`;
+  }
+  function getUsbInvert() {
+    try { return localStorage.getItem("io_usb_invert") === "1"; } catch (_) { return false; }
+  }
+  function setUsbInvert(v) {
+    try { localStorage.setItem("io_usb_invert", v ? "1" : "0"); } catch (_) {}
+  }
+  function usbAvailable() {
+    return !IS_MINI_APP && typeof navigator !== "undefined" && !!navigator.usb && typeof navigator.usb.requestDevice === "function";
+  }
+  function setLabelUsbStatus(msg, cls) {
+    const el = document.getElementById("labelUsbStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "label-usb-status" + (cls ? " " + cls : "");
+  }
+  function updateLabelUsbHint() {
+    if (usbAvailable()) {
+      setLabelUsbStatus("SL43을 USB-OTG로 연결하고 버튼을 누르세요. 첫 연결 때 장치 선택 창이 뜨고, 다음부터는 바로 인쇄돼요.");
+    } else if (IS_MINI_APP) {
+      setLabelUsbStatus("USB 직접 인쇄는 안드로이드 크롬(웹앱)에서만 돼요. 여기서는 아래 [PNG 저장]으로 SL43 프린터 앱에 보내 인쇄해 주세요.", "");
+    } else {
+      setLabelUsbStatus("이 브라우저에서는 USB 직접 인쇄를 지원하지 않아요(안드로이드 크롬 필요 · 아이폰 불가). 아래 [PNG 저장]으로 SL43 프린터 앱에 보내 인쇄해 주세요.", "");
+    }
+  }
+  function openLabelSheet(itemId) {
+    const it = getItemById(itemId);
+    if (!it) { toast("상품을 찾지 못했어요"); return; }
+    labelState.itemId = itemId;
+    labelState.preset = "50x30"; // SL43 감열 50×30mm 기본
+    labelState.copies = 1;
+    labelState.showSale = false;
+    labelState.pngDpi = 203;
+    document.getElementById("labelCopies").value = "1";
+    document.getElementById("labelShowSale").checked = false;
+    document.getElementById("labelUsbInvert").checked = getUsbInvert();
+    syncLabelPresetChips();
+    syncLabelPngDpiChips();
+    const code = ensureBarcode(it);
+    document.getElementById("labelCodeInput").value = code;
+    updateLabelUsbHint();
+    refreshLabelPreview();
+    const bd = document.getElementById("labelSheetBackdrop");
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+  }
+  function closeLabelSheet() {
+    const bd = document.getElementById("labelSheetBackdrop");
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+  }
+  function syncLabelPresetChips() {
+    document.querySelectorAll("#labelPresetChips .chip").forEach((b) => {
+      b.classList.toggle("active", b.dataset.preset === labelState.preset);
+    });
+  }
+  function syncLabelPngDpiChips() {
+    const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
+    document.querySelectorAll("#labelPngDpiChips .chip").forEach((b) => {
+      const dpi = Number(b.dataset.dpi) === 300 ? 300 : 203;
+      const px = labelPx(p.key, dpi);
+      b.textContent = `${dpi}dpi · ${px[0]}×${px[1]}px`;
+      b.classList.toggle("active", dpi === labelState.pngDpi);
+    });
+  }
+  function updateLabelCopyButtons() {
+    const raw = Math.floor(num(document.getElementById("labelCopies").value) || 1);
+    const n = Math.min(210, Math.max(1, raw));
+    const t = document.getElementById("labelPrintText");
+    if (t) t.textContent = n > 1 ? `라벨 인쇄 (${n}장)` : "라벨 인쇄";
+  }
+  function refreshLabelPreview() {
+    const it = getItemById(labelState.itemId);
+    if (!it) return;
+    const code = String(it.barcode || "").trim();
+    const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
+    const pngPx = labelPx(p.key, labelState.pngDpi);
+    try {
+      const cv = renderLabelCanvas(it, { preset: labelState.preset, showSale: labelState.showSale, code: code, dpi: 300, binarize: false });
+      document.getElementById("labelPreviewImg").src = cv.toDataURL("image/png");
+      document.getElementById("labelMetaLine").textContent = `${it.name} · ${code} · ${it.type === "out" ? "출고" : "입고"} ${num(it.qty).toLocaleString("ko-KR")}개`;
+      document.getElementById("labelSizeNote").textContent = `${p.chip} · 순수 흑백 · PNG ${pngPx[0]}×${pngPx[1]}px (${labelState.pngDpi}dpi)`;
+      const qtyBtn = document.getElementById("btnLabelQtyAll");
+      if (qtyBtn) qtyBtn.textContent = `${it.type === "out" ? "출고" : "입고"} 수량 ${num(it.qty)}장`;
+      const pngT = document.getElementById("labelPngText");
+      if (pngT) pngT.textContent = `PNG 저장 · ${labelState.pngDpi}dpi`;
+    } catch (err) {
+      document.getElementById("labelMetaLine").textContent = (err && err.message) || "라벨을 그릴 수 없어요";
+    }
+    updateLabelPageRule();
+    updateLabelCopyButtons();
+  }
+  function applyLabelCode() {
+    const it = getItemById(labelState.itemId);
+    if (!it) return;
+    const raw = document.getElementById("labelCodeInput").value.trim();
+    if (!raw) { toast("바코드 번호를 입력해 주세요"); return; }
+    if (!isBarcodeText(raw)) { toast("바코드는 영문·숫자(30자 이내)만 넣을 수 있어요"); return; }
+    const dup = allItems().find((x) => x.id !== it.id && String(x.barcode || "") === raw);
+    if (dup) { toast("다른 항목이 이미 쓰는 번호예요"); return; }
+    saveItem(Object.assign({}, it, { barcode: raw }));
+    toast("바코드 번호를 저장했어요");
+    refreshLabelPreview();
+  }
+  function onLabelPrintClick() {
+    const it = getItemById(labelState.itemId);
+    if (!it) return;
+    const copies = Math.min(210, Math.max(1, Math.floor(num(document.getElementById("labelCopies").value) || 1)));
+    document.getElementById("labelCopies").value = String(copies);
+    updateLabelCopyButtons();
+    let cv;
+    try {
+      cv = renderLabelCanvas(it, { preset: labelState.preset, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: 300 });
+    } catch (err) {
+      toast((err && err.message) || "라벨을 만들 수 없어요");
+      return;
+    }
+    printLabelImage(cv.toDataURL("image/png"), labelState.preset, copies);
+  }
+  function onLabelPngClick() {
+    const it = getItemById(labelState.itemId);
+    if (!it) return;
+    let cv;
+    try {
+      cv = renderLabelCanvas(it, { preset: labelState.preset, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: labelState.pngDpi });
+    } catch (err) {
+      toast((err && err.message) || "라벨을 만들 수 없어요");
+      return;
+    }
+    const url = cv.toDataURL("image/png");
+    const safeName = String(it.name || "상품").replace(/[\\/:*?"<>|\s]+/g, "_").slice(0, 24);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `라벨_${safeName}_${it.barcode}_${cv.width}x${cv.height}.png`;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { try { a.remove(); } catch (_) {} }, 2000);
+    toast(`이미지 저장: ${cv.width}×${cv.height}px · ${labelState.pngDpi}dpi`);
+  }
+
+  let printCleanupTimer = null;
+  function cleanupPrint() {
+    document.documentElement.classList.remove("printing");
+    const area = document.getElementById("printArea");
+    if (area) { area.innerHTML = ""; area.className = ""; }
+    if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
+  }
+  function printLabelImage(dataUrl, presetKey, copies) {
+    const p = LABEL_PRESETS[presetKey] || LABEL_PRESETS["50x30"];
+    const area = document.getElementById("printArea");
+    area.innerHTML = "";
+    area.className = presetKey === "a4" ? "a4" : "";
+    const isA4 = presetKey === "a4";
+    const makeLbl = () => {
+      const box = document.createElement("div");
+      box.className = "lbl";
+      box.style.width = p.w + "mm";
+      box.style.height = p.h + "mm";
+      box.style.padding = isA4 ? "0" : "1.5mm 2mm";
+      const img = document.createElement("img");
+      img.className = "lbl-img";
+      img.alt = "";
+      img.src = dataUrl;
+      img.style.width = p.w + "mm";
+      img.style.height = p.h + "mm";
+      img.style.margin = isA4 ? "0" : "-1.5mm -2mm";
+      box.appendChild(img);
+      return box;
+    };
+    if (isA4) {
+      const per = p.grid.cols * p.grid.rows;
+      for (let i = 0; i < copies; i += per) {
+        const page = document.createElement("div");
+        page.className = "lbl-page";
+        const n = Math.min(per, copies - i);
+        for (let k = 0; k < n; k++) page.appendChild(makeLbl());
+        area.appendChild(page);
+      }
+    } else {
+      for (let i = 0; i < copies; i++) area.appendChild(makeLbl());
+    }
+    updateLabelPageRule();
+    document.documentElement.classList.add("printing");
+    const imgs = Array.from(area.querySelectorAll("img"));
+    Promise.all(imgs.map((im) => (im.decode ? im.decode().catch(() => {}) : Promise.resolve()))).then(() => {
+      setTimeout(() => {
+        if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
+        try {
+          window.print();
+        } catch (_) {
+          cleanupPrint();
+          toast("이 환경에서는 인쇄 창을 열 수 없어요. ‘PNG 저장’을 써 주세요");
+          return;
+        }
+        printCleanupTimer = setTimeout(cleanupPrint, 5000);
+      }, 80);
+    });
+  }
+
+  /* ---------- SL43 WebUSB + TSPL 직접 인쇄 (203dpi · 50×30mm = 400×240 dots) ---------- */
+  const usbState = { device: null };
+
+  // 400×240 캔버스 → TSPL BITMAP 1bit 데이터 (50 bytes/row × 240 rows = 12000 bytes)
+  // TSPL 표준: 0 = 검정(burn), 1 = 흰색(blank). 반전 옵션 시 반대로.
+  function canvasToTsplBitmap(canvas, invert) {
+    const w = canvas.width, h = canvas.height;
+    if (w !== 400 || h !== 240) throw new Error("SL43 비트맵은 400×240(203dpi 50×30mm)만 지원해요");
+    const g = canvas.getContext("2d", { willReadFrequently: true });
+    const d = g.getImageData(0, 0, w, h).data;
+    const rowBytes = w / 8; // 50 bytes
+    const out = new Uint8Array(rowBytes * h);
+    let o = 0;
+    for (let y = 0; y < h; y++) {
+      for (let bx = 0; bx < rowBytes; bx++) {
+        let byte = 0;
+        for (let bit = 0; bit < 8; bit++) {
+          const i = (y * w + bx * 8 + bit) * 4;
+          const lum = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+          const black = lum < 128;
+          const set = invert ? black : !black;
+          if (set) byte |= (0x80 >> bit);
+        }
+        out[o++] = byte;
+      }
+    }
+    return out;
+  }
+  function buildTsplCommand(copies, bitmap) {
+    const enc = new TextEncoder();
+    const head = enc.encode("SIZE 50 mm, 30 mm\r\nGAP 2 mm, 0 mm\r\nDIRECTION 1\r\nCLS\r\nBITMAP 0,0,50,240,0,");
+    const tail = enc.encode(`\r\nPRINT ${Math.max(1, Math.floor(copies))},1\r\n`);
+    const all = new Uint8Array(head.length + bitmap.length + tail.length);
+    all.set(head, 0);
+    all.set(bitmap, head.length);
+    all.set(tail, head.length + bitmap.length);
+    return all;
+  }
+  async function sendBytesChunked(device, endpointNumber, bytes, chunkSize) {
+    const size = chunkSize || 4096;
+    for (let off = 0; off < bytes.length; off += size) {
+      const part = bytes.subarray(off, Math.min(bytes.length, off + size));
+      const res = await device.transferOut(endpointNumber, part);
+      if (res && res.status && res.status !== "ok") throw new Error("usb_transfer_" + res.status);
+    }
+  }
+  function findBulkOut(device) {
+    const cfg = device.configuration;
+    if (!cfg) return null;
+    for (let i = 0; i < cfg.interfaces.length; i++) {
+      const itf = cfg.interfaces[i];
+      for (let a = 0; a < itf.alternates.length; a++) {
+        const alt = itf.alternates[a];
+        for (let e = 0; e < alt.endpoints.length; e++) {
+          const ep = alt.endpoints[e];
+          if (ep.direction === "out" && ep.type === "bulk") {
+            return { interfaceNumber: itf.interfaceNumber, alternateSetting: alt.alternateSetting, endpointNumber: ep.endpointNumber };
+          }
+        }
+      }
+    }
+    return null;
+  }
+  function usbDeviceLabel(device) {
+    if (!device) return "USB 프린터";
+    if (device.productName) return device.productName;
+    const v = "0x" + String(device.vendorId || 0).toString(16).padStart(4, "0");
+    const p2 = "0x" + String(device.productId || 0).toString(16).padStart(4, "0");
+    return `USB 장치 ${v}:${p2}`;
+  }
+  async function acquireUsbPrinter() {
+    let device = usbState.device;
+    if (!device) {
+      try {
+        const granted = await navigator.usb.getDevices();
+        if (granted && granted.length) device = granted[0];
+      } catch (_) {}
+    }
+    if (!device) {
+      try {
+        device = await navigator.usb.requestDevice({ filters: [] });
+      } catch (err) {
+        if (err && err.name === "NotFoundError") {
+          setLabelUsbStatus("프린터 선택을 취소했어요. SL43을 USB-OTG로 연결한 뒤 다시 눌러 주세요.", "err");
+          return null;
+        }
+        throw err;
+      }
+    }
+    usbState.device = device;
+    return device;
+  }
+  async function onLabelUsbClick() {
+    const it = getItemById(labelState.itemId);
+    if (!it) return;
+    if (IS_MINI_APP) {
+      setLabelUsbStatus("피클 미니앱에서는 USB 직접 인쇄가 막혀 있어요. 안드로이드 크롬에서 웹앱(commercelink79.github.io/clink-io)을 열어 쓰시거나, 아래 [PNG 저장]으로 SL43 프린터 앱에 보내 인쇄해 주세요.", "err");
+      return;
+    }
+    if (!usbAvailable()) {
+      setLabelUsbStatus("이 브라우저에서는 USB 직접 인쇄를 지원하지 않아요(안드로이드 크롬 필요 · 아이폰 불가). 아래 [PNG 저장]으로 SL43 프린터 앱에 보내 인쇄해 주세요.", "err");
+      return;
+    }
+    if (!window.isSecureContext) {
+      setLabelUsbStatus("USB 직접 인쇄는 https 주소에서만 돼요. https://commercelink79.github.io/clink-io/ 로 열어 주세요.", "err");
+      return;
+    }
+    const copies = Math.min(210, Math.max(1, Math.floor(num(document.getElementById("labelCopies").value) || 1)));
+    document.getElementById("labelCopies").value = String(copies);
+    updateLabelCopyButtons();
+    let canvas203;
+    try {
+      // SL43은 50×30mm 감열 203dpi → 용지 선택과 관계없이 항상 50×30 · 400×240으로 출력
+      canvas203 = renderLabelCanvas(it, { preset: "50x30", showSale: labelState.showSale, code: String(it.barcode || ""), dpi: 203 });
+    } catch (err) {
+      setLabelUsbStatus((err && err.message) || "라벨을 만들 수 없어요", "err");
+      return;
+    }
+    const invert = !!document.getElementById("labelUsbInvert").checked;
+    setUsbInvert(invert);
+    let bitmap;
+    try { bitmap = canvasToTsplBitmap(canvas203, invert); } catch (err) { setLabelUsbStatus(err.message, "err"); return; }
+    const cmd = buildTsplCommand(copies, bitmap);
+    const btn = document.getElementById("btnLabelUsb");
+    btn.disabled = true;
+    setLabelUsbStatus("SL43에 연결하는 중…");
+    let device = null, claimed = false, ifaceNum = -1;
+    try {
+      device = await acquireUsbPrinter();
+      if (!device) return;
+      if (!device.opened) await device.open();
+      if (!device.configuration) await device.selectConfiguration(1);
+      const target = findBulkOut(device);
+      if (!target) {
+        setLabelUsbStatus("이 USB 장치에서 프린터 출력 포트(벌크 OUT)를 찾지 못했어요. SL43이 맞는지, 케이블이 데이터용인지 확인해 주세요. (대신 [PNG 저장] 가능)", "err");
+        try { await device.close(); } catch (_) {}
+        return;
+      }
+      if (target.alternateSetting) { try { await device.selectAlternateInterface(target.interfaceNumber, target.alternateSetting); } catch (_) {} }
+      try {
+        await device.claimInterface(target.interfaceNumber);
+      } catch (_) {
+        const ce = new Error("claim_failed");
+        ce.name = "ClaimFailed";
+        throw ce;
+      }
+      claimed = true;
+      ifaceNum = target.interfaceNumber;
+      await sendBytesChunked(device, target.endpointNumber, cmd, 4096);
+      setLabelUsbStatus(`SL43(${usbDeviceLabel(device)})로 ${copies}장 인쇄 명령을 보냈어요. 용지가 나오는지 확인해 주세요.`, "ok");
+      toast(`SL43 인쇄 ${copies}장 전송 완료`);
+    } catch (err) {
+      const name = (err && err.name) || "";
+      const msg = (err && err.message) || "";
+      if (name === "NotFoundError" || name === "NetworkError") usbState.device = null;
+      let human = "USB 인쇄에 실패했어요. OTG 케이블과 프린터 전원을 확인한 뒤 다시 시도해 주세요.";
+      if (name === "NotFoundError") human = "프린터 선택을 취소했어요. SL43을 USB-OTG로 연결한 뒤 다시 눌러 주세요.";
+      else if (name === "ClaimFailed" || msg.indexOf("claim") >= 0) human = "다른 앱(프린터 앱 등)이나 안드로이드 시스템이 SL43을 쓰고 있어 연결하지 못했어요. 그 앱을 닫고 다시 시도해 주세요.";
+      else if (name === "SecurityError" || name === "NotAllowedError") human = "USB 권한이 거부됐어요. 크롬 주소창의 사이트 설정에서 USB를 허용해 주세요.";
+      else if (name === "InvalidStateError") human = "다른 앱·다른 탭이 SL43을 쓰고 있어요. 그 앱을 닫고 다시 시도해 주세요.";
+      else if (name === "NetworkError") human = "SL43과 연결이 끊겼어요. OTG 케이블을 다시 꽂고 프린터 전원을 확인해 주세요.";
+      else if (name === "NotSupportedError") human = "이 브라우저는 USB 직접 인쇄를 지원하지 않아요. 안드로이드 크롬에서 사용해 주세요.";
+      else if (name === "ConstraintError") human = "USB 장치를 열 수 없어요. OTG 케이블을 뺐다 다시 꽂아 주세요.";
+      setLabelUsbStatus(human + " (대신 [PNG 저장]으로 SL43 프린터 앱에 보내 인쇄할 수 있어요)", "err");
+      toast("SL43 USB 인쇄 실패 — PNG 저장으로 대체 가능");
+    } finally {
+      if (device) {
+        try { if (claimed) await device.releaseInterface(ifaceNum); } catch (_) {}
+        try { await device.close(); } catch (_) {}
+      }
+      btn.disabled = false;
+    }
+  }
+
+  /* ---------- 출고 스캔 시트 ---------- */
+  const scanState = {
+    lines: [], lastCode: "", lastAt: 0, beep: true, audioCtx: null,
+    stream: null, timer: null, zxControls: null, zxReader: null, detector: null,
+    engine: null, running: false, busy: false, workCanvas: null, photoBusy: false
+  };
+  const SCAN_DEFAULT_PARTNER = "바코드 출고";
+
+  function setScanStatus(msg, cls) {
+    const el = document.getElementById("scanStatus");
+    if (!el) return;
+    el.textContent = msg;
+    el.className = "scan-status" + (cls ? " " + cls : "");
+  }
+  function openScanSheet() {
+    scanState.lines = [];
+    scanState.lastCode = "";
+    scanState.lastAt = 0;
+    const inp = document.getElementById("scanInput");
+    if (inp) inp.value = "";
+    const partnerEl = document.getElementById("scanPartner");
+    if (partnerEl && !partnerEl.value.trim()) partnerEl.value = SCAN_DEFAULT_PARTNER;
+    renderScanList();
+    const bd = document.getElementById("scanSheetBackdrop");
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    if (IS_MINI_APP) {
+      document.getElementById("scanView").classList.remove("on");
+      document.getElementById("btnScanRetry").style.display = "none";
+      setScanStatus("이 앱에서는 실시간 카메라가 막혀 있어요. ‘사진으로 찍기’로 바코드를 찍거나 아래에 번호를 입력해 주세요. (USB·블루투스 스캐너는 입력칸에서 Enter로 바로 인식돼요)", "warn");
+    } else {
+      startScanCamera();
+    }
+  }
+  function closeScanSheet() {
+    stopScanCamera();
+    const bd = document.getElementById("scanSheetBackdrop");
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+  }
+  function stopScanCamera() {
+    scanState.running = false;
+    if (scanState.timer) { clearInterval(scanState.timer); scanState.timer = null; }
+    if (scanState.zxControls) { try { scanState.zxControls.stop(); } catch (_) {} scanState.zxControls = null; }
+    if (scanState.zxReader) { try { if (scanState.zxReader.reset) scanState.zxReader.reset(); } catch (_) {} scanState.zxReader = null; }
+    scanState.detector = null;
+    scanState.engine = null;
+    scanState.busy = false;
+    if (scanState.stream) {
+      try { scanState.stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
+      scanState.stream = null;
+    }
+    const video = document.getElementById("scanVideo");
+    if (video) { try { video.pause(); } catch (_) {} video.srcObject = null; }
+    const view = document.getElementById("scanView");
+    if (view) view.classList.remove("on");
+  }
+  async function startScanCamera() {
+    const view = document.getElementById("scanView");
+    const video = document.getElementById("scanVideo");
+    const retryBtn = document.getElementById("btnScanRetry");
+    retryBtn.style.display = "none";
+    stopScanCamera();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      view.classList.remove("on");
+      setScanStatus("이 브라우저에서는 실시간 카메라를 열 수 없어요. ‘사진으로 찍기’나 아래 번호 입력을 써 주세요.", "warn");
+      return;
+    }
+    setScanStatus("카메라를 준비하고 있어요…");
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      if (!document.getElementById("scanSheetBackdrop").classList.contains("open")) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      scanState.stream = stream;
+      video.srcObject = stream;
+      video.muted = true;
+      video.playsInline = true;
+      try { await video.play(); } catch (_) {}
+      view.classList.add("on");
+      scanState.running = true;
+      await startDecoding(video);
+    } catch (err) {
+      view.classList.remove("on");
+      scanState.running = false;
+      const name = (err && err.name) || "";
+      let msg = "카메라를 열지 못했어요. ‘사진으로 찍기’나 아래 번호 입력을 써 주세요.";
+      if (name === "NotAllowedError" || name === "SecurityError") msg = "카메라 권한이 꺼져 있어요. 주소창의 사이트 설정에서 카메라를 허용한 뒤 ‘카메라 다시 켜기’를 눌러 주세요. 사진 찍기·번호 입력도 돼요.";
+      else if (name === "NotFoundError" || name === "OverconstrainedError") msg = "후면 카메라를 찾지 못했어요. ‘사진으로 찍기’나 번호 입력을 써 주세요.";
+      setScanStatus(msg, "warn");
+      retryBtn.style.display = "inline-flex";
+    }
+  }
+  let zxingPromise = null;
+  function loadZxing() {
+    if (window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) return Promise.resolve(window.ZXingBrowser);
+    if (IS_MINI_APP) return Promise.resolve(null);
+    if (zxingPromise) return zxingPromise;
+    const urls = [
+      "https://cdn.jsdelivr.net/npm/@zxing/browser@0.2.1/umd/zxing-browser.min.js",
+      "https://unpkg.com/@zxing/browser@0.2.1/umd/zxing-browser.min.js"
+    ];
+    zxingPromise = new Promise((resolve) => {
+      let idx = 0;
+      const next = () => {
+        if (idx >= urls.length) { zxingPromise = null; resolve(null); return; }
+        const s = document.createElement("script");
+        let done = false;
+        const finish = (ok) => {
+          if (done) return;
+          done = true;
+          if (ok && window.ZXingBrowser && window.ZXingBrowser.BrowserMultiFormatReader) resolve(window.ZXingBrowser);
+          else { try { s.remove(); } catch (_) {} next(); }
+        };
+        s.src = urls[idx++];
+        s.async = true;
+        s.onload = () => finish(true);
+        s.onerror = () => finish(false);
+        setTimeout(() => finish(false), 9000);
+        document.head.appendChild(s);
+      };
+      next();
+    });
+    return zxingPromise;
+  }
+  async function startDecoding(video) {
+    const detectorApi = window.BarcodeDetector;
+    if (typeof detectorApi === "function") {
+      try {
+        const wanted = ["code_128", "ean_13", "ean_8", "qr_code", "code_39", "upc_a", "itf"];
+        let formats = wanted;
+        if (typeof detectorApi.getSupportedFormats === "function") {
+          const sup = await detectorApi.getSupportedFormats();
+          formats = wanted.filter((f) => sup.indexOf(f) >= 0);
+        }
+        if (formats.length) {
+          const det = new detectorApi({ formats: formats });
+          scanState.detector = det;
+          scanState.engine = "native";
+          setScanStatus("바코드를 카메라에 비춰 주세요 · 자동으로 인식돼요");
+          scanState.timer = setInterval(async () => {
+            if (!scanState.running || scanState.busy) return;
+            scanState.busy = true;
+            try {
+              const res = await det.detect(video);
+              if (res && res.length && res[0].rawValue) onScanDetected(res[0].rawValue);
+            } catch (_) {} finally { scanState.busy = false; }
+          }, 180);
+          return;
+        }
+      } catch (_) {}
+    }
+    if (!IS_MINI_APP) {
+      const Z = await loadZxing();
+      if (Z && Z.BrowserMultiFormatReader && scanState.running) {
+        try {
+          const reader = new Z.BrowserMultiFormatReader(undefined, { delayBetweenScanAttempts: 140, delayBetweenScanSuccess: 400 });
+          const BF = Z.BarcodeFormat || {};
+          const fmts = [BF.CODE_128, BF.EAN_13, BF.EAN_8, BF.CODE_39, BF.QR_CODE, BF.ITF].filter((v) => typeof v === "number");
+          if (fmts.length) { try { reader.possibleFormats = fmts; } catch (_) {} }
+          scanState.zxReader = reader;
+          scanState.engine = "zxing";
+          setScanStatus("바코드를 카메라에 비춰 주세요 · 자동으로 인식돼요");
+          const controls = await reader.decodeFromStream(scanState.stream, video, (result) => {
+            if (result && result.getText) onScanDetected(result.getText());
+          });
+          if (scanState.engine === "zxing" && scanState.running) scanState.zxControls = controls;
+          else { try { controls.stop(); } catch (_) {} }
+          return;
+        } catch (_) {}
+      }
+    }
+    if (!scanState.running) return;
+    scanState.engine = "local";
+    setScanStatus("바코드를 카메라에 비춰 주세요");
+    scanState.timer = setInterval(() => {
+      if (!scanState.running || scanState.busy || !video.videoWidth) return;
+      scanState.busy = true;
+      try {
+        const cv = grabVideoFrame(video, 720);
+        const txt = cv ? decodeCode128Canvas(cv) : null;
+        if (txt) onScanDetected(txt);
+      } catch (_) {} finally { scanState.busy = false; }
+    }, 170);
+  }
+  function grabVideoFrame(video, maxW) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return null;
+    const cv = scanState.workCanvas || (scanState.workCanvas = document.createElement("canvas"));
+    const scale = Math.min(1, maxW / vw);
+    cv.width = Math.max(1, Math.round(vw * scale));
+    cv.height = Math.max(1, Math.round(vh * scale));
+    const g = cv.getContext("2d", { willReadFrequently: true });
+    g.drawImage(video, 0, 0, cv.width, cv.height);
+    return cv;
+  }
+  function loadImageElement(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { resolve(img); setTimeout(() => URL.revokeObjectURL(url), 1000); };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("img")); };
+      img.src = url;
+    });
+  }
+  async function handleScanPhotoFile(file) {
+    if (!file || scanState.photoBusy) return;
+    scanState.photoBusy = true;
+    setScanStatus("사진에서 바코드를 찾는 중…");
+    try {
+      const img = await loadImageElement(file);
+      const cv = scanState.workCanvas || (scanState.workCanvas = document.createElement("canvas"));
+      const maxDim = 1400;
+      const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+      cv.width = Math.max(1, Math.round(img.width * s));
+      cv.height = Math.max(1, Math.round(img.height * s));
+      const g = cv.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, cv.width, cv.height);
+      let text = "";
+      const detectorApi = window.BarcodeDetector;
+      if (typeof detectorApi === "function") {
+        try {
+          const wanted = ["code_128", "ean_13", "ean_8", "qr_code", "code_39", "upc_a", "itf"];
+          let formats = wanted;
+          if (typeof detectorApi.getSupportedFormats === "function") {
+            const sup = await detectorApi.getSupportedFormats();
+            formats = wanted.filter((f) => sup.indexOf(f) >= 0);
+          }
+          if (formats.length) {
+            const det = new detectorApi({ formats: formats });
+            const res = await det.detect(cv);
+            if (res && res.length && res[0].rawValue) text = res[0].rawValue;
+          }
+        } catch (_) {}
+      }
+      if (!text) text = decodeCode128Any(cv) || "";
+      if (text) {
+        onScanDetected(text, true);
+        setScanStatus(`인식됐어요: ${text}`);
+      } else {
+        setScanStatus("사진에서 바코드를 찾지 못했어요. 바코드가 크게·반듯하게 보이도록 다시 찍어 보세요.", "warn");
+      }
+    } catch (_) {
+      setScanStatus("사진을 읽지 못했어요. 다시 시도해 주세요.", "warn");
+    } finally {
+      scanState.photoBusy = false;
+    }
+  }
+  function onScanDetected(raw, force) {
+    const code = String(raw == null ? "" : raw).trim();
+    if (!code) return;
+    const now = Date.now();
+    // 카메라 연속 감지 쿨다운(1.2초). 사진 촬영(force)과 직접 입력은 매번 반영.
+    if (!force && code === scanState.lastCode && now - scanState.lastAt < 1200) return;
+    scanState.lastCode = code;
+    scanState.lastAt = now;
+    addScannedCode(code);
+  }
+  function addScannedCode(code) {
+    const item = findItemByBarcode(code);
+    if (!item) {
+      feedback(false);
+      setScanStatus(`등록되지 않은 바코드예요: ${code}`, "err");
+      toast(`등록되지 않은 바코드예요: ${code}`);
+      return;
+    }
+    let line = null;
+    for (let i = 0; i < scanState.lines.length; i++) if (scanState.lines[i].code === code) line = scanState.lines[i];
+    if (line) line.qty += 1;
+    else scanState.lines.push({ code: code, itemId: item.id, qty: 1 });
+    feedback(true);
+    setScanStatus(`+1 · ${item.name}`);
+    renderScanList();
+  }
+  // 하단 입력칸: 직접 입력 + USB-OTG/블루투스 바코드 스캐너(키보드 엔터) 모두 여기로 들어온다.
+  function submitScanInput() {
+    const inp = document.getElementById("scanInput");
+    const v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    inp.value = "";
+    scanState.lastCode = v;
+    scanState.lastAt = Date.now();
+    addScannedCode(v);
+    try { inp.focus(); } catch (_) {}
+  }
+  function feedback(ok) {
+    try { if (navigator.vibrate) navigator.vibrate(ok ? 80 : [60, 60, 60]); } catch (_) {}
+    if (ok) beep(1480, 0.07);
+    else beep(260, 0.22);
+  }
+  function beep(freq, dur) {
+    if (!scanState.beep) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      if (!scanState.audioCtx) scanState.audioCtx = new AC();
+      const ctx = scanState.audioCtx;
+      if (ctx.state === "suspended") { try { ctx.resume(); } catch (_) {} }
+      const o = ctx.createOscillator();
+      const gn = ctx.createGain();
+      o.type = "square";
+      o.frequency.value = freq;
+      gn.gain.value = 0.05;
+      o.connect(gn);
+      gn.connect(ctx.destination);
+      o.start();
+      o.stop(ctx.currentTime + dur);
+    } catch (_) {}
+  }
+  function renderScanList() {
+    const wrap = document.getElementById("scanList");
+    if (!wrap) return;
+    let totalQty = 0;
+    for (let i = 0; i < scanState.lines.length; i++) totalQty += scanState.lines[i].qty;
+    const confirmBtn = document.getElementById("btnScanConfirm");
+    confirmBtn.textContent = totalQty ? `출고 확정 (${totalQty}개)` : "출고 확정";
+    if (!scanState.lines.length) {
+      wrap.innerHTML = `<div class="scan-empty">아직 찍힌 상품이 없어요.<br>바코드를 비추거나 번호를 입력하면 여기에 쌓여요.</div>`;
+      return;
+    }
+    wrap.innerHTML = scanState.lines.map((l, idx) => {
+      const it = getItemById(l.itemId) || findItemByBarcode(l.code) || { name: "(삭제된 상품)" };
+      const st = stockForBarcode(l.code);
+      const remainTxt = st.inQty > 0 ? `남은 재고 ${st.remain.toLocaleString("ko-KR")}개` : "입고 기록 없음";
+      const over = st.inQty > 0 && l.qty > st.remain;
+      return `
+        <div class="scan-item" data-idx="${idx}">
+          <div class="scan-item-main">
+            <div class="scan-item-name">${esc(it.name || "")}</div>
+            <div class="scan-item-meta">${esc(l.code)} · ${esc(remainTxt)}</div>
+            ${over ? `<div class="scan-item-meta warn">재고보다 ${(l.qty - st.remain).toLocaleString("ko-KR")}개 많아요</div>` : ""}
+          </div>
+          <div class="qty-stepper">
+            <button type="button" data-act="dec" aria-label="수량 줄이기">−</button>
+            <span class="qnum">${l.qty}</span>
+            <button type="button" data-act="inc" aria-label="수량 늘리기">+</button>
+          </div>
+          <button type="button" class="btn btn-sm btn-ghost" data-act="del" aria-label="목록에서 빼기" style="min-height:36px;padding:0 8px;">×</button>
+        </div>`;
+    }).join("");
+    wrap.querySelectorAll(".scan-item").forEach((el) => {
+      const idx = Number(el.dataset.idx);
+      el.querySelectorAll("button[data-act]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const line = scanState.lines[idx];
+          if (!line) return;
+          if (b.dataset.act === "inc") line.qty += 1;
+          else if (b.dataset.act === "dec") line.qty = Math.max(1, line.qty - 1);
+          else if (b.dataset.act === "del") scanState.lines.splice(idx, 1);
+          renderScanList();
+        });
+      });
+    });
+  }
+  function confirmScanOut() {
+    const lines = scanState.lines.filter((l) => l.qty > 0);
+    if (!lines.length) { toast("먼저 바코드를 찍어 주세요"); return; }
+    const partnerEl = document.getElementById("scanPartner");
+    const partner = String(partnerEl.value || "").trim() || SCAN_DEFAULT_PARTNER;
+    const today = todayStr();
+    let created = 0, total = 0;
+    lines.forEach((l, idx) => {
+      const src = getItemById(l.itemId) || findItemByBarcode(l.code);
+      if (!src) return;
+      const rec = {
+        id: uid(),
+        type: "out",
+        date: today,
+        outDate: today,
+        qty: l.qty,
+        name: src.name,
+        partner: partner,
+        cost: num(src.cost),
+        deposit: num(src.deposit),
+        sale: num(src.sale),
+        photo: "",
+        barcode: l.code,
+        sourceId: src.id,
+        scanned: true,
+        updatedAt: Date.now() + idx
+      };
+      saveItem(rec);
+      created++;
+      total += l.qty;
+    });
+    if (!created) { toast("출고할 상품을 찾지 못했어요"); return; }
+    stopScanCamera();
+    closeScanSheet();
+    renderAll();
+    toast(`출고 ${created}건 · ${total}개를 반영했어요`);
+  }
+
+  function wireBarcodeFeatures() {
+    document.getElementById("btnCloseLabelSheet").addEventListener("click", closeLabelSheet);
+    document.getElementById("labelSheetBackdrop").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeLabelSheet();
+    });
+    document.querySelectorAll("#labelPresetChips .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        labelState.preset = b.dataset.preset;
+        syncLabelPresetChips();
+        syncLabelPngDpiChips();
+        refreshLabelPreview();
+      });
+    });
+    document.querySelectorAll("#labelPngDpiChips .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        labelState.pngDpi = Number(b.dataset.dpi) === 300 ? 300 : 203;
+        syncLabelPngDpiChips();
+        refreshLabelPreview();
+      });
+    });
+    document.getElementById("labelCopies").addEventListener("input", updateLabelCopyButtons);
+    document.getElementById("btnLabelQtyAll").addEventListener("click", () => {
+      const it = getItemById(labelState.itemId);
+      if (!it) return;
+      const q = Math.min(210, Math.max(1, Math.floor(num(it.qty)) || 1));
+      document.getElementById("labelCopies").value = String(q);
+      updateLabelCopyButtons();
+    });
+    document.getElementById("labelShowSale").addEventListener("change", (e) => {
+      labelState.showSale = !!e.target.checked;
+      refreshLabelPreview();
+    });
+    document.getElementById("labelUsbInvert").addEventListener("change", (e) => {
+      setUsbInvert(!!e.target.checked);
+    });
+    document.getElementById("btnLabelApplyCode").addEventListener("click", applyLabelCode);
+    document.getElementById("labelCodeInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); applyLabelCode(); }
+    });
+    document.getElementById("btnLabelPrint").addEventListener("click", onLabelPrintClick);
+    document.getElementById("btnLabelPng").addEventListener("click", onLabelPngClick);
+    document.getElementById("btnLabelUsb").addEventListener("click", onLabelUsbClick);
+
+    document.getElementById("btnOpenScan").addEventListener("click", openScanSheet);
+    document.getElementById("btnCloseScanSheet").addEventListener("click", closeScanSheet);
+    document.getElementById("scanSheetBackdrop").addEventListener("click", (e) => {
+      if (e.target === e.currentTarget) closeScanSheet();
+    });
+    document.getElementById("btnScanAdd").addEventListener("click", submitScanInput);
+    document.getElementById("scanInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") { e.preventDefault(); submitScanInput(); }
+    });
+    document.getElementById("scanPhotoInput").addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (f) handleScanPhotoFile(f);
+    });
+    document.getElementById("btnScanBeep").addEventListener("click", () => {
+      scanState.beep = !scanState.beep;
+      document.getElementById("btnScanBeep").textContent = scanState.beep ? "🔊 소리 켜짐" : "🔇 소리 꺼짐";
+      if (scanState.beep) beep(1480, 0.05);
+    });
+    document.getElementById("btnScanRetry").addEventListener("click", () => { if (!IS_MINI_APP) startScanCamera(); });
+    document.getElementById("btnScanConfirm").addEventListener("click", confirmScanOut);
+    document.getElementById("btnScanClear").addEventListener("click", () => {
+      scanState.lines = [];
+      renderScanList();
+      setScanStatus(IS_MINI_APP ? "목록을 비웠어요." : "목록을 비웠어요. 바코드를 비춰 주세요.");
+    });
+    window.addEventListener("afterprint", cleanupPrint);
+    const regen = document.getElementById("btnRegenBarcode");
+    if (regen) regen.addEventListener("click", () => {
+      document.getElementById("fBarcode").value = genUniqueBarcode();
+      toast("새 바코드 번호를 만들었어요");
+    });
+  }
+
   // Init (form is ready before login; data renders after sign-in)
   resetManualForm();
   renderAll();
+  wireBarcodeFeatures();
 
   // ---------- Admin Login Gate & realtime sync ----------
   const elGate = document.getElementById("authGate");
