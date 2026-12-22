@@ -1201,10 +1201,26 @@
   .item-wh-badge { display: inline-block; margin-right: 4px; padding: 1px 6px; border-radius: 6px; background: var(--blue-bg); color: var(--blue); font-size: 11px; font-weight: 800; vertical-align: 1px; white-space: nowrap; }
   .sum-wh-label { display: inline-block; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgb(255 255 255 / .16); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
   .wh-notice { background: var(--amber-bg); color: var(--amber); font-size: 12px; font-weight: 600; line-height: 1.5; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; }
-  .wh-sheet-list { display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; padding-right: 2px; }
-  .wh-card { background: var(--fill); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+  .wh-sheet-list { display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
+  .wh-card { background: var(--fill); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
   .wh-card-head { display: flex; align-items: center; gap: 6px; }
   .wh-card-head .input { flex: 1; min-width: 0; min-height: 38px; padding: 6px 10px; font-weight: 700; }
+  /* v11 창고 이름 입력칸 — 카드 위에서도 흰 배경·테두리로 또렷하게 보이게 */
+  .wh-name-label { flex: 0 0 auto; font-size: 12px; font-weight: 700; color: var(--quiet); white-space: nowrap; }
+  .wh-card-head .wh-name-input, .wh-add-row .wh-name-input {
+    flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px;
+    background: #FFFFFF; color: #111214; border: 1.5px solid #D1D5DB; border-radius: 10px;
+    font-weight: 700; box-shadow: none;
+  }
+  .wh-card-head .wh-name-input::placeholder, .wh-add-row .wh-name-input::placeholder { color: #7B818A; font-weight: 600; }
+  .wh-card-head .wh-name-input:focus, .wh-add-row .wh-name-input:focus {
+    border-color: #111214; box-shadow: 0 0 0 2px rgb(17 18 20 / .16);
+  }
+  .wh-card-head .wh-name-save { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
+  .wh-new-box { margin-bottom: 10px; }
+  .wh-new-box .wh-name-label { display: block; margin-bottom: 4px; }
+  .wh-new-box .wh-add-row { margin-top: 0; }
+  .wh-add-row .btn { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
   .wh-card-meta { font-size: 12px; color: var(--quiet); font-weight: 600; }
   .wh-admin-chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .wh-admin-chip { display: inline-flex; align-items: center; gap: 4px; background: var(--card); border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; font-weight: 700; max-width: 100%; }
@@ -1842,8 +1858,8 @@
 
     <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
       <input type="checkbox" id="labelShowMargin" style="width:20px; height:20px; accent-color:var(--key);">
-      <span style="font-size:13px; font-weight:600;">마진율 표시</span>
-      <span class="caption" style="margin-left:auto; text-align:right;">(판매가−입금가)÷판매가 자동 계산</span>
+      <span style="font-size:13px; font-weight:600;">소비자가 표시</span>
+      <span class="caption" style="margin-left:auto; text-align:right;">판매가 × 5 자동 계산</span>
     </label>
     <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
       <input type="checkbox" id="labelShowSale" style="width:20px; height:20px; accent-color:var(--key);">
@@ -1976,11 +1992,14 @@
       </button>
     </div>
     <div class="wh-notice" id="whNotice">새 관리자 이메일은 추가 후 Firebase 콘솔(Authentication → 사용자 추가)에 같은 이메일·비밀번호로 1회 등록해야 로그인할 수 있어요.</div>
-    <div class="wh-sheet-list" id="whAdminList"></div>
-    <div class="wh-add-row">
-      <input type="text" class="input" id="whNewName" placeholder="새 창고 이름 (예: 4창고)" maxlength="20" autocomplete="off">
-      <button type="button" class="btn btn-key" id="btnAddWarehouse">+ 창고 추가</button>
+    <div class="wh-new-box">
+      <label class="wh-name-label" for="whNewName">새 창고 추가</label>
+      <div class="wh-add-row">
+        <input type="text" class="input wh-name-input" id="whNewName" placeholder="새 창고 이름 입력 (예: 4창고)" maxlength="20" autocomplete="off">
+        <button type="button" class="btn btn-key" id="btnAddWarehouse">+ 추가</button>
+      </div>
     </div>
+    <div class="wh-sheet-list" id="whAdminList"></div>
   </div>
 </div>
 
@@ -3443,7 +3462,7 @@ import {
   }
 
   // 라벨 1장을 캔버스로 그린다.
-  // opt: { preset, dpi(203|300), showMargin(기본 true), showSale(기본 true), code, date, binarize(기본 true) }
+  // opt: { preset, dpi(203|300), showMargin(소비자가 표시, 기본 true), showSale(기본 true), code, date, binarize(기본 true) }
   // 감열용: 순수 #000 / #FFFFFF만 사용, 바코드는 정수 픽셀 폭·스무딩 끔.
   // 원가·입금가는 절대 그리지 않는다.
   function renderLabelCanvas(item, opt) {
@@ -3499,15 +3518,13 @@ import {
       g.textBaseline = "alphabetic";
     }
 
-    // 2) 하단 정보줄(v10): 왼쪽 마진율(자동 계산), 오른쪽 판매가(토글 시)
+    // 2) 하단 정보줄(v11): 왼쪽 소비자가(판매가 × 5 자동 계산), 오른쪽 판매가(토글 시)
     //    입고일·입고 수량과 원가·입금가 금액은 라벨에 그리지 않는다.
-    //    마진율 = (판매가 − 입금가) ÷ 판매가 × 100 (셀러 수익률과 같은 공식 · 소수 1자리)
+    //    소비자가 = Math.round(판매가 × 5) — 판매가가 0이면 표시하지 않고 '-'만 남긴다.
     const saleNum = num(item.sale);
-    const depositNum = num(item.deposit);
     let leftTxt = "";
     if (o.showMargin !== false) {
-      const marginRate = (saleNum > 0 && depositNum > 0) ? ((saleNum - depositNum) / saleNum) * 100 : NaN;
-      leftTxt = "마진율 " + (Number.isFinite(marginRate) ? marginRate.toFixed(1) + "%" : "-");
+      leftTxt = "소비자가 " + (saleNum > 0 ? won(Math.round(saleNum * 5)) : "-");
     }
     // 판매가 기본 표시(o.showSale !== false). 원가·입금가는 어떤 경우에도 그리지 않는다.
     const rightTxt = (o.showSale !== false && saleNum > 0) ? ("판매가 " + won(saleNum)) : "";
@@ -3886,7 +3903,7 @@ import {
     labelState.itemId = itemId;
     labelState.preset = "50x30"; // SL43 감열 50×30mm 기본
     labelState.copies = 1;
-    labelState.showMargin = true; // 마진율 표시 기본 ON (끄고 싶을 때만 체크 해제)
+    labelState.showMargin = true; // 소비자가 표시 기본 ON (끄고 싶을 때만 체크 해제)
     labelState.showSale = true; // 판매가 표시 기본 ON (끄고 싶을 때만 체크 해제)
     labelState.pngDpi = 203;
     labelState.draftName = it.name || "";
@@ -6044,8 +6061,9 @@ import {
       return `
       <div class="wh-card" data-wh-card="${esc(w.id)}">
         <div class="wh-card-head">
-          <input type="text" class="input" data-wh-name="${esc(w.id)}" value="${esc(w.name || "")}" maxlength="20" aria-label="창고 이름">
-          <button type="button" class="btn btn-sm" data-wh-rename="${esc(w.id)}">이름 변경</button>
+          <label class="wh-name-label" for="wh-name-${esc(w.id)}">창고 이름</label>
+          <input type="text" class="input wh-name-input" id="wh-name-${esc(w.id)}" data-wh-name="${esc(w.id)}" value="${esc(w.name || "")}" maxlength="20" placeholder="창고 이름 입력" aria-label="창고 이름">
+          <button type="button" class="btn btn-sm btn-key wh-name-save" data-wh-rename="${esc(w.id)}">저장</button>
         </div>
         <div class="wh-card-meta">${isDefault ? "기본 창고 · " : ""}상품 ${itemCount.toLocaleString("ko-KR")}건 · 관리자 ${admins.length}명</div>
         <div class="wh-admin-chips">${adminsHtml}</div>
@@ -6073,6 +6091,12 @@ import {
       saveWarehouseDoc({ ...w, name: nm });
       renderWarehouseAdminSheet();
       toast(`창고 이름을 「${nm}」로 바꿨어요`);
+    }));
+    list.querySelectorAll("[data-wh-name]").forEach((inp) => inp.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
+      const btn = list.querySelector(`[data-wh-rename="${q(inp.dataset.whName)}"]`);
+      if (btn) btn.click();
     }));
     list.querySelectorAll("[data-wh-add-admin]").forEach((b) => b.addEventListener("click", () => {
       if (!requireSuper()) return;
@@ -6161,7 +6185,7 @@ import {
     const btnAdd = document.getElementById("btnAddWarehouse");
     if (btnAdd) btnAdd.addEventListener("click", addWarehouseFromSheet);
     const inpNew = document.getElementById("whNewName");
-    if (inpNew) inpNew.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addWarehouseFromSheet(); } });
+    if (inpNew) inpNew.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); addWarehouseFromSheet(); } });
     const btnSwitch = document.getElementById("btnScanWhSwitch");
     if (btnSwitch) btnSwitch.addEventListener("click", switchWhFromScan);
   }
