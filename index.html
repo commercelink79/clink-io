@@ -1290,6 +1290,19 @@
   .out-scan-status.err { color: var(--red); }
   .out-scan-status.warn { color: var(--amber); }
 
+  /* v16 입고 등록 · 타업체 바코드 사진 스캔 */
+  .in-barcode-scan-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+  .in-barcode-scan-row[hidden] { display: none; }
+  .in-barcode-scan-row .btn { flex: 1 1 auto; min-height: 40px; border-radius: 10px; font-weight: 700; }
+  .in-barcode-status { min-height: 18px; font-size: 12px; font-weight: 700; color: var(--green); line-height: 1.4; word-break: keep-all; margin-top: 4px; }
+  .in-barcode-status:empty { display: none; }
+  .in-barcode-status.err { color: var(--red); }
+  .in-barcode-status.warn { color: var(--amber); }
+  .in-barcode-found { margin-top: 6px; background: var(--blue-bg); border: 1.5px solid rgb(29 91 214 / .30); border-radius: 12px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; justify-content: space-between; }
+  .in-barcode-found[hidden] { display: none; }
+  .in-barcode-found-text { font-size: 12.5px; font-weight: 700; color: var(--text); line-height: 1.4; word-break: keep-all; }
+  .in-barcode-found .btn { flex: 0 0 auto; min-height: 36px; }
+
   /* v12 스캔 시트 · USB/블루투스 스캐너 안내 줄 */
   .scan-usb-row {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
@@ -1517,9 +1530,9 @@
           <input type="date" class="input" id="stTo">
         </label>
         <label class="field" style="margin-bottom:0;">
-          <span class="field-label">거래처</span>
+          <span class="field-label">거래처 / 셀러</span>
           <select class="input" id="stPartner">
-            <option value="">전체 거래처</option>
+            <option value="">전체 거래처/셀러</option>
           </select>
         </label>
       </div>
@@ -1752,13 +1765,25 @@
       <input type="text" class="input" id="fPartner" placeholder="예: 동대문 거래처, 옵션 메모">
     </label>
 
-    <label class="field">
-      <span class="field-label">바코드 번호 (Code128 · 비워 두면 자동 생성)</span>
+    <div class="field" id="fBarcodeField">
+      <span class="field-label">바코드 번호 (Code128 · 타업체 EAN 등도 · 비워 두면 자동 생성)</span>
       <div style="display:flex; gap:6px;">
-        <input type="text" class="input" id="fBarcode" maxlength="30" placeholder="예: CL261221483" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;">
+        <input type="text" class="input" id="fBarcode" maxlength="30" placeholder="예: CL261221483 · 타업체 바코드" autocapitalize="characters" autocomplete="off" spellcheck="false" style="flex:1; min-width:0;">
         <button type="button" class="btn" id="btnRegenBarcode">새 번호</button>
       </div>
-    </label>
+      <!-- v16: 입고 등록 — 타업체 바코드 사진으로 읽기 (상품 대표 사진과 별개 · #fPhotoPrev 는 바뀌지 않는다) -->
+      <div class="in-barcode-scan-row" id="inBarcodeScanRow" hidden>
+        <input type="file" id="fInBarcodePhoto" accept="image/*" capture="environment" style="display:none;" aria-label="입고 바코드 사진 찍기">
+        <input type="file" id="fInBarcodeAlbum" accept="image/*" style="display:none;" aria-label="입고 바코드 앨범에서 선택">
+        <button type="button" class="btn btn-sm btn-key" id="btnInBarcodePhoto">📷 바코드 사진 찍기</button>
+        <button type="button" class="btn btn-sm" id="btnInBarcodeAlbum" style="background:var(--card);">앨범</button>
+      </div>
+      <div class="in-barcode-status" id="inBarcodeStatus" role="status" aria-live="polite"></div>
+      <div class="in-barcode-found" id="inBarcodeFound" hidden>
+        <span class="in-barcode-found-text" id="inBarcodeFoundText"></span>
+        <button type="button" class="btn btn-sm btn-key" id="btnInBarcodeLoad">불러오기</button>
+      </div>
+    </div>
 
     <div class="grid-3">
       <label class="field">
@@ -2019,10 +2044,18 @@
 
     <div class="scan-list" id="scanList"></div>
 
-    <label class="field" style="margin-bottom: 4px;">
-      <span class="field-label">거래처 / 메모 (선택)</span>
-      <input type="text" class="input" id="scanPartner" placeholder="예: 커머스링크 방송" value="바코드 출고">
-    </label>
+    <div class="grid-2 scan-party-row" style="margin-bottom: 4px;">
+      <label class="field" style="margin-bottom:0;">
+        <span class="field-label">거래처명</span>
+        <input type="text" class="input" id="scanPartner" list="scanPartnerList" placeholder="예: 커머스링크" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field" style="margin-bottom:0;">
+        <span class="field-label">셀러명</span>
+        <input type="text" class="input" id="scanSeller" list="scanSellerList" placeholder="예: 신은경" autocomplete="off" spellcheck="false">
+      </label>
+    </div>
+    <datalist id="scanPartnerList"></datalist>
+    <datalist id="scanSellerList"></datalist>
 
     <div class="actions-row">
       <button type="button" class="btn btn-key" id="btnScanConfirm">출고 확정</button>
@@ -2570,6 +2603,7 @@ import {
     refreshManualWarehouseSelect();
     renderManualBankBox();
     refreshBarcodeListIfOpen();
+    refreshScanPartyLists();
   }
 
   // 수동정산 폼의 창고 드롭다운을 현재 허용 창고 목록과 맞춘다(값은 가능한 유지).
@@ -2590,7 +2624,7 @@ import {
     const filtered = items.filter((it) => {
       if (ui.ioFilter !== "all" && it.type !== ui.ioFilter) return false;
       if (q) {
-        const hay = `${it.name || ""} ${it.size || ""} ${it.partner || ""} ${it.date || ""} ${it.barcode || ""}`.toLowerCase();
+        const hay = `${it.name || ""} ${it.size || ""} ${it.partner || ""} ${it.seller || ""} ${it.date || ""} ${it.barcode || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -2634,7 +2668,9 @@ import {
         ? `<span class="item-wh-badge">${esc(warehouseName(whIdOf(it)))}</span>`
         : "";
       const metaParts = [it.date || "-", `${c.qty.toLocaleString("ko-KR")}개`];
-      if (it.partner) metaParts.push(it.partner);
+      // v16: 출고 기록에 셀러명이 있으면 `거래처명 · 셀러명`으로 함께 표시한다.
+      const partyParts = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean);
+      if (partyParts.length) metaParts.push(partyParts.join(" · "));
       metaParts.push(`원가 ${won(it.cost)} · 입금 ${won(it.deposit)}`);
       const thumb = safeImg(it.photo);
       const thumbHtml = thumb
@@ -2793,24 +2829,25 @@ import {
     const curWh = activeWh() || "wh1";
     const curWhName = warehouseName(curWh);
     const partnerSel = document.getElementById("stPartner");
-    const curPartner = partnerSel.value;
-    const partners = [...new Set(outItems.map((x) => x.partner).filter(Boolean))].sort();
-    partnerSel.innerHTML = `<option value="">전체 거래처</option>` + partners.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
-    if (partners.includes(curPartner)) partnerSel.value = curPartner;
+    const curParty = partnerSel.value;
+    // v16: 거래처명·셀러명을 한 드롭다운에서 함께 고른다(partner 또는 seller 값으로 필터).
+    const partyValues = [...new Set(outItems.flatMap((x) => [String(x.partner || "").trim(), String(x.seller || "").trim()]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    partnerSel.innerHTML = `<option value="">전체 거래처/셀러</option>` + partyValues.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    if (partyValues.includes(curParty)) partnerSel.value = curParty;
 
     const from = document.getElementById("stFrom").value;
     const to = document.getElementById("stTo").value;
-    const partner = partnerSel.value;
+    const partyFilter = partnerSel.value;
 
     const filtered = outItems.filter((it) => {
       if (from && String(it.date || "") < from) return false;
       if (to && String(it.date || "") > to) return false;
-      if (partner && it.partner !== partner) return false;
+      if (partyFilter && String(it.partner || "").trim() !== partyFilter && String(it.seller || "").trim() !== partyFilter) return false;
       return true;
     });
 
     const periodText = from || to ? `${from || "처음"} ~ ${to || "오늘"}` : "전체 기간";
-    document.getElementById("stMeta").textContent = `창고: ${curWhName} · 기간: ${periodText}${partner ? " · 거래처: " + partner : ""} · 발행일: ${todayStr()}`;
+    document.getElementById("stMeta").textContent = `창고: ${curWhName} · 기간: ${periodText}${partyFilter ? " · 거래처/셀러: " + partyFilter : ""} · 발행일: ${todayStr()}`;
     document.getElementById("stBadge").textContent = `출고 ${filtered.length}건`;
 
     // v13: 정산서(셀러·거래처 공유 문서)에는 공급 측 단가·수익 정보를 표시하지 않는다.
@@ -2820,9 +2857,11 @@ import {
       const c = calcItemTotals(it);
       tQty += c.qty; tDep += c.deposit; tSale += c.sale;
       const whTag = curWh === "all" ? ` · ${esc(warehouseName(whIdOf(it)))}` : "";
+      // v16: 셀러명이 있으면 행 메타 줄에 `· 셀러명`을 함께 표시한다.
+      const partyMeta = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
       return `
         <tr>
-          <td><strong>${esc(it.name)}${it.size ? ` <span class="caption">(${esc(it.size)})</span>` : ""}</strong><div class="caption">${esc(it.date || "-")}${it.partner ? " · " + esc(it.partner) : ""}${whTag}</div></td>
+          <td><strong>${esc(it.name)}${it.size ? ` <span class="caption">(${esc(it.size)})</span>` : ""}</strong><div class="caption">${esc(it.date || "-")}${partyMeta ? " · " + esc(partyMeta) : ""}${whTag}</div></td>
           <td>${c.qty.toLocaleString("ko-KR")}</td>
           <td>${won(c.deposit)}</td>
           <td>${won(c.sale)}</td>
@@ -2855,12 +2894,12 @@ import {
     // CSV link
     if (lastCsvAutoUrl) URL.revokeObjectURL(lastCsvAutoUrl);
     const csvRows = [
-      ["날짜", "거래처", "창고", "상품명", "사이즈", "수량", "입금가(단가)", "판매가(단가)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률"],
+      ["날짜", "거래처", "창고", "상품명", "사이즈", "수량", "입금가(단가)", "판매가(단가)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률", "셀러"],
       ...filtered.map((it) => {
         const c = calcItemTotals(it);
-        return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, c.sellerProfit, fmtRate(c.sellerProfit, c.sale)];
+        return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, c.sellerProfit, fmtRate(c.sellerProfit, c.sale), String(it.seller || "")];
       }),
-      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, tSeller, fmtRate(tSeller, tSale)],
+      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, tSeller, fmtRate(tSeller, tSale), ""],
       ...(bankEntries.length
         ? (curWh === "all"
             ? bankEntries.map((e) => ["입금 계좌", `${e.whName}: ${e.text}`])
@@ -2875,13 +2914,17 @@ import {
     // Store copy text generator
     csvBtn.dataset.copy = [
       `[창고: ${curWhName}]`,
-      `[출고 정산서] ${periodText}${partner ? " / " + partner : ""}`,
+      `[출고 정산서] ${periodText}${partyFilter ? " / " + partyFilter : ""}`,
       `발행일: ${todayStr()} · 출고 ${filtered.length}건 (${tQty}개)`,
       "",
       ...filtered.map((it, i) => {
         const c = calcItemTotals(it);
         const whTag = curWh === "all" ? ` | 창고 ${warehouseName(whIdOf(it))}` : "";
-        return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입금가 ${won(c.deposit)} | 판매가 ${won(c.sale)} | 셀러 수익 ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.sale)})`;
+        // v16: 셀러명이 있으면 복사 텍스트에도 거래처명·셀러명을 붙인다(셀러명이 없으면 기존 문구 그대로).
+        const sellerTxt = String(it.seller || "").trim();
+        const partyTxt = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
+        const partySuffix = sellerTxt ? ` | 거래처/셀러 ${partyTxt}` : "";
+        return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입금가 ${won(c.deposit)} | 판매가 ${won(c.sale)} | 셀러 수익 ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.sale)})${partySuffix}`;
       }),
       "",
       `총 입금가: ${won(tDep)}`,
@@ -2943,6 +2986,7 @@ import {
     const outInp = document.getElementById("outScanInput");
     if (outInp) outInp.value = "";
     setOutScanStatus("", "");
+    resetInBarcodeState();
     document.getElementById("ioSheetBackdrop").classList.add("open");
     document.getElementById("ioSheetBackdrop").setAttribute("aria-hidden", "false");
     if (ui.formType === "out" && !ui.editingId) setTimeout(() => { try { document.getElementById("outScanInput").focus(); } catch (_) {} }, 80);
@@ -2958,6 +3002,7 @@ import {
       b.classList.toggle("active", b.dataset.val === ui.formType);
     });
     syncOutScanBox();
+    syncInBarcodeBox();
   }
 
   /* ---------- v12 출고 등록 시트 · 스캐너 바코드 불러오기 ----------
@@ -3082,6 +3127,143 @@ import {
     return true;
   }
 
+  /* ---------- v16: 입고 등록 · 타업체 바코드 사진 스캔 ----------
+     · #fInBarcodePhoto(capture=environment) / #fInBarcodeAlbum 로 찍은 사진에서 바코드 번호를 읽어 #fBarcode 에 넣는다.
+     · 상품 대표 사진(#fPhotoPrev / ui.formPhoto)과는 완전히 분리되어 바코드 사진을 찍어도 상품 사진은 덮어쓰지 않는다.
+     · 이미 등록된 같은 바코드 상품(접근 가능 창고 범위)이 있으면 “기존 등록 상품 발견” 배너 + [불러오기] 1탭 재입고.
+     · 권한 없는 창고 상품은 존재 여부조차 알리지 않는다(v9 격리). */
+  const inBcState = { busy: false, code: "", foundId: null, restockOf: null, restockCode: "" };
+  const IN_BC_FAIL_MSG = "바코드를 읽지 못했어요. 정면에서 밝게 다시 찍거나 번호를 직접 입력해 주세요";
+  function setInBarcodeStatus(msg, cls) {
+    const el = document.getElementById("inBarcodeStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "in-barcode-status" + (cls ? " " + cls : "");
+  }
+  function hideInBarcodeFound() {
+    inBcState.foundId = null;
+    const box = document.getElementById("inBarcodeFound");
+    if (box) box.hidden = true;
+    const t = document.getElementById("inBarcodeFoundText");
+    if (t) t.textContent = "";
+  }
+  function resetInBarcodeState() {
+    inBcState.busy = false;
+    inBcState.code = "";
+    inBcState.restockOf = null;
+    inBcState.restockCode = "";
+    hideInBarcodeFound();
+    setInBarcodeStatus("", "");
+  }
+  function syncInBarcodeBox() {
+    const row = document.getElementById("inBarcodeScanRow");
+    if (!row) return;
+    const show = ui.formType === "in" && !ui.editingId;
+    row.hidden = !show;
+    if (!show) { hideInBarcodeFound(); setInBarcodeStatus("", ""); }
+  }
+  // 접근 가능한 창고 범위에서만 같은 바코드의 상품을 찾는다(v9 격리).
+  function inBarcodeFindExisting(code) {
+    const norm = String(code || "").trim().toUpperCase();
+    if (!norm) return null;
+    const list = allItems().filter((it) => {
+      if (String(it.barcode || "").trim().toUpperCase() !== norm) return false;
+      return allowedWarehouseIds.has(whIdOf(it));
+    });
+    if (!list.length) return null;
+    const ins = list.filter((it) => it.type === "in");
+    const pick = ins.length ? ins : list.slice();
+    pick.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || ((b.updatedAt || 0) - (a.updatedAt || 0)));
+    return pick[0];
+  }
+  function inBarcodeRemain(code, whId) {
+    const norm = String(code || "").trim().toUpperCase();
+    const list = allItems().filter((it) => String(it.barcode || "").trim().toUpperCase() === norm && whIdOf(it) === whId);
+    let inQty = 0, outQty = 0;
+    for (let i = 0; i < list.length; i++) { if (list[i].type === "in") inQty += num(list[i].qty); else outQty += num(list[i].qty); }
+    return inQty - outQty;
+  }
+  function applyInBarcodeCode(code) {
+    const clean = String(code || "").trim().toUpperCase();
+    if (!clean) return;
+    const bcEl = document.getElementById("fBarcode");
+    if (bcEl) bcEl.value = clean;
+    inBcState.code = clean;
+    inBcState.restockOf = null;
+    inBcState.restockCode = "";
+    hideInBarcodeFound();
+    const found = inBarcodeFindExisting(clean);
+    if (found) {
+      const whId = whIdOf(found);
+      const remain = inBarcodeRemain(clean, whId);
+      const whNote = isSuper() && activeWh() !== "all" && activeWh() !== whId ? ` · ${warehouseName(whId)}` : "";
+      inBcState.foundId = found.id;
+      const box = document.getElementById("inBarcodeFound");
+      const t = document.getElementById("inBarcodeFoundText");
+      if (t) t.textContent = `기존 등록 상품 발견: ${found.name || "(이름 없음)"}${found.size ? " (" + found.size + ")" : ""} (재고 ${remain.toLocaleString("ko-KR")}개${whNote}) — 정보를 불러올까요?`;
+      if (box) box.hidden = false;
+      setInBarcodeStatus(`인식됐어요: ${clean}`, "");
+      toast(`바코드 인식: ${clean}`);
+    } else {
+      setInBarcodeStatus(`인식됐어요: ${clean} — 새 상품이에요. 상품명·수량·가격을 입력해 주세요.`, "");
+      toast(`바코드 인식: ${clean}`);
+    }
+  }
+  function loadInBarcodeFoundItem() {
+    const id = inBcState.foundId;
+    if (!id) return;
+    const it = getItemById(id);
+    if (!it) { hideInBarcodeFound(); return; }
+    const whId = whIdOf(it);
+    const whSel = document.getElementById("fWarehouse");
+    if (whSel && Array.prototype.some.call(whSel.options, (op) => op.value === whId)) whSel.value = whId;
+    ui.formWarehouse = whId;
+    document.getElementById("fName").value = it.name || "";
+    document.getElementById("fSize").value = it.size || "";
+    document.getElementById("fPartner").value = it.partner || "";
+    document.getElementById("fCost").value = (it.cost == null || it.cost === "") ? "" : String(it.cost);
+    document.getElementById("fDeposit").value = (it.deposit == null || it.deposit === "") ? "" : String(it.deposit);
+    document.getElementById("fSale").value = (it.sale == null || it.sale === "") ? "" : String(it.sale);
+    document.getElementById("fBarcode").value = String(it.barcode || inBcState.code || "").trim();
+    document.getElementById("fQty").value = "1";
+    const photo = safeImg(it.photo);
+    if (photo) ui.formPhoto = photo;
+    syncPhotoPreview();
+    syncFormSizeChips();
+    updateFormNameCounter();
+    updateFormPreview();
+    // 같은 상품 재입고: 불러온 뒤 저장하면 v12 중복 바코드 검사에 막히지 않고 새 입고로 기록된다.
+    inBcState.restockOf = it.id;
+    inBcState.restockCode = String(it.barcode || inBcState.code || "").trim();
+    const nameTxt = `${it.name || ""}${it.size ? " (" + it.size + ")" : ""}`;
+    hideInBarcodeFound();
+    setInBarcodeStatus(`기존 상품 정보를 불러왔어요: ${nameTxt} — 수량을 확인하고 저장해 주세요`, "");
+    toast(`불러왔어요 · ${nameTxt}`);
+  }
+  async function handleInBarcodePhotoFile(file) {
+    if (!file || inBcState.busy) return;
+    inBcState.busy = true;
+    setInBarcodeStatus("바코드 사진에서 번호를 읽는 중…", "");
+    try {
+      const text = await decodeBarcodeFromImage(file);
+      if (text) {
+        applyInBarcodeCode(text);
+      } else {
+        setInBarcodeStatus(IN_BC_FAIL_MSG, "warn");
+        toast(IN_BC_FAIL_MSG);
+        const bcEl = document.getElementById("fBarcode");
+        if (bcEl) { try { bcEl.focus(); } catch (_) {} }
+      }
+    } catch (_) {
+      setInBarcodeStatus(IN_BC_FAIL_MSG, "warn");
+      toast(IN_BC_FAIL_MSG);
+      const bcEl = document.getElementById("fBarcode");
+      if (bcEl) { try { bcEl.focus(); } catch (_) {} }
+    } finally {
+      inBcState.busy = false;
+    }
+  }
+
   function updateFormPreview() {
     const qty = Math.max(0, num(document.getElementById("fQty").value));
     const cost = num(document.getElementById("fCost").value) * qty;
@@ -3118,7 +3300,9 @@ import {
     // v12: 출고 레코드는 입고 상품과 같은 바코드를 쓴다(연속 스캔 출고와 동일) — 중복 바코드 검사는 입고 등록에만
     if (bcRaw && ui.formType !== "out") {
       const dup = itemsCache.find((x) => x.id !== ui.editingId && allowedWarehouseIds.has(whIdOf(x)) && String(x.barcode || "") === bcRaw);
-      if (dup) {
+      // v16: 기존 상품을 [불러오기]로 불러온 같은 바코드 재입고는 허용한다(그 외 중복은 기존처럼 막는다).
+      const restockSame = !!(dup && inBcState.restockOf && dup.id === inBcState.restockOf && String(dup.barcode || "") === bcRaw);
+      if (dup && !restockSame) {
         toast("다른 항목이 이미 쓰는 바코드 번호예요");
         document.getElementById("fBarcode").focus();
         return;
@@ -3143,6 +3327,8 @@ import {
       name,
       size: document.getElementById("fSize").value.trim(),
       partner: document.getElementById("fPartner").value.trim(),
+      // v16: 수정할 때 기존 셀러명은 보존한다(폼에는 셀러 칸이 없음).
+      seller: String((prevItem && prevItem.seller) || ""),
       cost: Math.max(0, num(document.getElementById("fCost").value)),
       deposit: Math.max(0, num(document.getElementById("fDeposit").value)),
       sale: Math.max(0, num(document.getElementById("fSale").value)),
@@ -3152,6 +3338,7 @@ import {
     };
     saveItem(item);
     closeIoSheet();
+    resetInBarcodeState();
     renderAll();
     toast(wasNew ? "등록했어요" : "수정했어요");
     if (wasNew && item.type === "in") openLabelSheet(item.id);
@@ -4087,6 +4274,180 @@ import {
       g2.rotate(Math.PI / 2);
       g2.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
       return decodeCode128Canvas(c2);
+    } catch (_) { return null; }
+  }
+
+  /* ============================================================
+     v16 내장 EAN-13 / EAN-8 / UPC-A 해독기 (타업체 바코드 사진용)
+     흑/백 런 길이 → 7비트 코드 → 체크디짓까지 통과한 것만 돌려준다.
+     ============================================================ */
+  const EAN_L = ["0001101","0011001","0010011","0111101","0100011","0110001","0101111","0111011","0110111","0001011"];
+  const EAN_G = ["0100111","0110011","0011011","0100001","0011101","0111001","0000101","0010001","0001001","0010111"];
+  const EAN_R = ["1110010","1100110","1101100","1000010","1011100","1001110","1010000","1000100","1001000","1110100"];
+  const EAN13_PARITY = ["LLLLLL","LLGLGG","LLGGLG","LLGGGL","LGLLGG","LGGLLG","LGGGLL","LGLGLG","LGLGGL","LGGLGL"];
+
+  function _eanBitsFromRuns(runs, modules) {
+    let total = 0;
+    for (let i = 0; i < runs.length; i++) total += runs[i];
+    if (total <= 0) return null;
+    const unit = total / modules;
+    const lens = runs.map((r) => Math.max(1, Math.round(r / unit)));
+    let sum = 0;
+    for (let i = 0; i < lens.length; i++) sum += lens[i];
+    let diff = modules - sum;
+    let guard = 0;
+    while (diff !== 0 && guard++ < 64) {
+      let idx = -1, best = 0;
+      for (let i = 0; i < lens.length; i++) {
+        if (diff < 0 && lens[i] <= 1) continue;
+        if (lens[i] > best) { best = lens[i]; idx = i; }
+      }
+      if (idx < 0) break;
+      lens[idx] += diff > 0 ? 1 : -1;
+      diff += diff > 0 ? -1 : 1;
+    }
+    if (diff !== 0) return null;
+    let bits = "";
+    let black = true;
+    for (let i = 0; i < lens.length; i++) {
+      for (let k = 0; k < lens[i]; k++) bits += black ? "1" : "0";
+      black = !black;
+    }
+    return bits;
+  }
+  function _eanCheck13(d12) {
+    let sum = 0;
+    for (let i = 0; i < 12; i++) {
+      const d = d12.charCodeAt(i) - 48;
+      if (d < 0 || d > 9) return -1;
+      sum += d * (i % 2 === 0 ? 1 : 3);
+    }
+    return (10 - (sum % 10)) % 10;
+  }
+  function _eanCheck8(d7) {
+    let sum = 0;
+    for (let i = 0; i < 7; i++) {
+      const d = d7.charCodeAt(i) - 48;
+      if (d < 0 || d > 9) return -1;
+      sum += d * (i % 2 === 0 ? 3 : 1);
+    }
+    return (10 - (sum % 10)) % 10;
+  }
+  function _eanDecodeBits(bits, len) {
+    if (len === 13) {
+      if (bits.length !== 95) return null;
+      if (bits.slice(0, 3) !== "101" || bits.slice(45, 50) !== "01010" || bits.slice(92, 95) !== "101") return null;
+      let left = "", parity = "";
+      for (let i = 0; i < 6; i++) {
+        const chunk = bits.slice(3 + i * 7, 10 + i * 7);
+        const li = EAN_L.indexOf(chunk), gi = EAN_G.indexOf(chunk);
+        if (li < 0 && gi < 0) return null;
+        if (li >= 0) { left += String(li); parity += "L"; } else { left += String(gi); parity += "G"; }
+      }
+      const first = EAN13_PARITY.indexOf(parity);
+      if (first < 0) return null;
+      let right = "";
+      for (let i = 0; i < 6; i++) {
+        const chunk = bits.slice(50 + i * 7, 57 + i * 7);
+        const ri = EAN_R.indexOf(chunk);
+        if (ri < 0) return null;
+        right += String(ri);
+      }
+      const all = String(first) + left + right;
+      if (_eanCheck13(all.slice(0, 12)) !== (all.charCodeAt(12) - 48)) return null;
+      // 선두가 0이면 UPC-A(12자리)로 돌려준다.
+      return first === 0 ? all.slice(1) : all;
+    }
+    if (len === 8) {
+      if (bits.length !== 67) return null;
+      if (bits.slice(0, 3) !== "101" || bits.slice(31, 36) !== "01010" || bits.slice(64, 67) !== "101") return null;
+      let left = "", right = "";
+      for (let i = 0; i < 4; i++) {
+        const li = EAN_L.indexOf(bits.slice(3 + i * 7, 10 + i * 7));
+        if (li < 0) return null;
+        left += String(li);
+      }
+      for (let i = 0; i < 4; i++) {
+        const ri = EAN_R.indexOf(bits.slice(36 + i * 7, 43 + i * 7));
+        if (ri < 0) return null;
+        right += String(ri);
+      }
+      const all = left + right;
+      if (_eanCheck8(all.slice(0, 7)) !== (all.charCodeAt(7) - 48)) return null;
+      return all;
+    }
+    return null;
+  }
+  function _eanDecodeRuns(runs) {
+    if (runs.length === 59) { const b = _eanBitsFromRuns(runs, 95); return b ? _eanDecodeBits(b, 13) : null; }
+    if (runs.length === 43) { const b = _eanBitsFromRuns(runs, 67); return b ? _eanDecodeBits(b, 8) : null; }
+    return null;
+  }
+  function _eanRunsAtRow(lum, w, y) {
+    const base = y * w;
+    let mn = 255, mx = 0;
+    for (let x = 0; x < w; x++) {
+      const l = lum[base + x];
+      if (l < mn) mn = l;
+      if (l > mx) mx = l;
+    }
+    if (mx - mn < 45) return null;
+    const thr = (mn + mx) / 2;
+    const runs = [];
+    let started = false, curBlack = false, cur = 0;
+    for (let x = 0; x < w; x++) {
+      const black = lum[base + x] < thr;
+      if (!started) { if (black) { started = true; curBlack = true; cur = 1; } continue; }
+      if (black === curBlack) cur++;
+      else { runs.push(cur); curBlack = black; cur = 1; }
+    }
+    if (started && curBlack) runs.push(cur);
+    if (runs.length === 59 || runs.length === 43) return _eanDecodeRuns(runs);
+    // 양 끝 잡음 런(최대 2개) 허용
+    for (let a = 0; a <= 2; a++) {
+      for (let b = 0; b <= 2; b++) {
+        if (!a && !b) continue;
+        const sub = runs.slice(a, runs.length - b);
+        if (sub.length === 59 || sub.length === 43) { const t = _eanDecodeRuns(sub); if (t) return t; }
+      }
+    }
+    return null;
+  }
+  function decodeEanCanvas(canvas) {
+    let w = 0, h = 0, data = null;
+    try {
+      w = canvas.width; h = canvas.height;
+      if (!w || !h) return null;
+      data = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+    } catch (_) { return null; }
+    const lum = new Uint8Array(w * h);
+    for (let p = 0, q = 0; p < data.length; p += 4, q++) lum[q] = (data[p] * 299 + data[p + 1] * 587 + data[p + 2] * 114) / 1000 | 0;
+    for (let k = 1; k <= 9; k++) {
+      const y = Math.round(h * k / 10);
+      if (y < 0 || y >= h) continue;
+      const r = _eanRunsAtRow(lum, w, y);
+      if (r) return r;
+    }
+    const step = Math.max(1, Math.round(h / 64));
+    const y0 = Math.round(h * 0.06), y1 = Math.round(h * 0.94);
+    for (let y = y0; y < y1; y += step) {
+      const r = _eanRunsAtRow(lum, w, y);
+      if (r) return r;
+    }
+    return null;
+  }
+  function decodeEanAny(canvas) {
+    let r = decodeEanCanvas(canvas);
+    if (r) return r;
+    try {
+      const c2 = document.createElement("canvas");
+      c2.width = canvas.height;
+      c2.height = canvas.width;
+      const g2 = c2.getContext("2d");
+      g2.translate(c2.width / 2, c2.height / 2);
+      g2.rotate(Math.PI / 2);
+      g2.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+      return decodeEanCanvas(c2);
     } catch (_) { return null; }
   }
 
@@ -5118,6 +5479,24 @@ import {
   };
   const SCAN_DEFAULT_PARTNER = "바코드 출고";
 
+  // v16: 거래처명·셀러명 입력칸의 datalist 후보 — 현재 권한으로 볼 수 있는 창고 범위(inWarehouseScope)의
+  // 저장된 partner·seller 고유값만 채운다(v9 창고 격리 유지: 권한 밖 창고 값은 절대 넣지 않는다).
+  function refreshScanPartyLists() {
+    const partners = new Set();
+    const sellers = new Set();
+    for (const it of itemsCache) {
+      if (!inWarehouseScope(it)) continue;
+      const p = String(it.partner || "").trim();
+      const s = String(it.seller || "").trim();
+      if (p) partners.add(p);
+      if (s) sellers.add(s);
+    }
+    const pList = document.getElementById("scanPartnerList");
+    if (pList) pList.innerHTML = [...partners].sort((a, b) => a.localeCompare(b, "ko")).map((v) => `<option value="${esc(v)}"></option>`).join("");
+    const sList = document.getElementById("scanSellerList");
+    if (sList) sList.innerHTML = [...sellers].sort((a, b) => a.localeCompare(b, "ko")).map((v) => `<option value="${esc(v)}"></option>`).join("");
+  }
+
   function setScanStatus(msg, cls) {
     const el = document.getElementById("scanStatus");
     if (!el) return;
@@ -5133,8 +5512,8 @@ import {
     closeScanManual();
     const inp = document.getElementById("scanInput");
     if (inp) inp.value = "";
-    const partnerEl = document.getElementById("scanPartner");
-    if (partnerEl && !partnerEl.value.trim()) partnerEl.value = SCAN_DEFAULT_PARTNER;
+    // v16: 거래처명·셀러명은 기본값을 강제로 채우지 않고 마지막 입력값을 유지한다.
+    refreshScanPartyLists();
     renderScanList();
     const bd = document.getElementById("scanSheetBackdrop");
     bd.classList.add("open");
@@ -5335,7 +5714,7 @@ import {
     const detectorApi = window.BarcodeDetector;
     if (typeof detectorApi !== "function") return null;
     try {
-      const wanted = ["code_128", "ean_13", "ean_8", "qr_code", "code_39", "upc_a", "itf"];
+      const wanted = ["code_128", "ean_13", "ean_8", "upc_a", "upc_e", "code_39", "itf", "codabar", "qr_code"];
       let formats = wanted;
       if (typeof detectorApi.getSupportedFormats === "function") {
         const sup = await detectorApi.getSupportedFormats();
@@ -5535,70 +5914,7 @@ import {
     scanState.photoBusy = true;
     setScanStatus("사진에서 바코드를 찾는 중…");
     try {
-      const img = await loadImageElement(file);
-      const full = document.createElement("canvas");
-      const maxDim = 1600;
-      const s = Math.min(1, maxDim / Math.max(img.width, img.height));
-      full.width = Math.max(1, Math.round(img.width * s));
-      full.height = Math.max(1, Math.round(img.height * s));
-      const g = full.getContext("2d", { willReadFrequently: true });
-      g.drawImage(img, 0, 0, full.width, full.height);
-
-      // 중앙 크롭(82%×55%)과 대비 강화본 — 카메라 스캔 루프와 같은 전처리
-      const roiCv = cropCanvasRegion(full, SCAN_ROI);
-      const enhRoi = enhanceBarcodeCanvas(roiCv, document.createElement("canvas"));
-      const enhFull = enhanceBarcodeCanvas(full, document.createElement("canvas"));
-      const detCandidates = [full, roiCv, enhRoi, enhFull].filter(Boolean);
-      const zxCandidates = [full, roiCv, enhRoi].filter(Boolean);
-      const localCandidates = [enhRoi, roiCv, enhFull, full].filter(Boolean);
-      let text = "";
-
-      // 1) BarcodeDetector(AI) — 전체·크롭·강화 크롭 모두 시도
-      const det = await makeBarcodeDetector();
-      if (det) {
-        for (const c of detCandidates) {
-          try {
-            const res = await det.detect(c);
-            if (res && res.length && res[0].rawValue) { text = res[0].rawValue; break; }
-          } catch (_) {}
-        }
-      }
-
-      // 2) ZXing — 지원 시 TRY_HARDER로 크롭까지 재시도(오프라인 대비 2.5초 제한)
-      if (!text && !IS_MINI_APP) {
-        const Z = await Promise.race([
-          loadZxing(),
-          new Promise((resolve) => setTimeout(() => resolve(null), 2500))
-        ]);
-        if (Z && Z.BrowserMultiFormatReader) {
-          try {
-            const BF = Z.BarcodeFormat || {};
-            const fmts = [BF.CODE_128, BF.EAN_13, BF.EAN_8, BF.CODE_39, BF.QR_CODE, BF.ITF].filter((v) => typeof v === "number");
-            const hints = new Map();
-            if (Z.DecodeHintType) {
-              if (fmts.length) hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, fmts);
-              hints.set(Z.DecodeHintType.TRY_HARDER, true);
-            }
-            const reader = new Z.BrowserMultiFormatReader(hints.size ? hints : undefined, { delayBetweenScanAttempts: 120 });
-            for (const c of zxCandidates) {
-              try {
-                const result = await reader.decodeFromCanvas(c);
-                if (result && result.getText) { text = result.getText(); break; }
-              } catch (_) {}
-            }
-            try { if (reader.reset) reader.reset(); } catch (_) {}
-          } catch (_) {}
-        }
-      }
-
-      // 3) 내장 Code128 해독기 — 대비 강화 크롭 → 크롭 → 전체(90° 회전 포함)
-      if (!text) {
-        for (const c of localCandidates) {
-          const t = decodeCode128Any(c);
-          if (t) { text = t; break; }
-        }
-      }
-
+      const text = await decodeBarcodeFromImage(file);
       if (text) {
         onScanDetected(text, true);
         setScanStatus(`인식됐어요: ${text}`);
@@ -5612,6 +5928,86 @@ import {
     } finally {
       scanState.photoBusy = false;
     }
+  }
+
+  /* ============================================================
+     v16 공용 바코드 사진 해독 (출고 스캔 시트 + 입고 등록 타업체 바코드)
+     input: File | Blob | HTMLImageElement | HTMLCanvasElement
+     1) BarcodeDetector(AI, 다중 포맷) 2) ZXing(가능 시) 3) 내장 Code128/EAN-13/EAN-8/UPC-A
+     ============================================================ */
+  async function decodeBarcodeFromImage(input) {
+    let full = null;
+    if (input && typeof HTMLCanvasElement !== "undefined" && input instanceof HTMLCanvasElement) {
+      full = input;
+    } else {
+      let img = input;
+      if (!(typeof HTMLImageElement !== "undefined" && input instanceof HTMLImageElement)) {
+        img = await loadImageElement(input);
+      }
+      full = document.createElement("canvas");
+      const maxDim = 1600;
+      const s = Math.min(1, maxDim / Math.max(img.width, img.height));
+      full.width = Math.max(1, Math.round(img.width * s));
+      full.height = Math.max(1, Math.round(img.height * s));
+      const g = full.getContext("2d", { willReadFrequently: true });
+      g.drawImage(img, 0, 0, full.width, full.height);
+    }
+
+    // 중앙 크롭(82%×55%)과 대비 강화본 — 카메라 스캔 루프와 같은 전처리
+    const roiCv = cropCanvasRegion(full, SCAN_ROI);
+    const enhRoi = enhanceBarcodeCanvas(roiCv, document.createElement("canvas"));
+    const enhFull = enhanceBarcodeCanvas(full, document.createElement("canvas"));
+    const detCandidates = [full, roiCv, enhRoi, enhFull].filter(Boolean);
+    const zxCandidates = [full, roiCv, enhRoi].filter(Boolean);
+    const localCandidates = [enhRoi, roiCv, enhFull, full].filter(Boolean);
+    let text = "";
+
+    // 1) BarcodeDetector(AI) — 전체·크롭·강화 크롭 모두 시도
+    const det = await makeBarcodeDetector();
+    if (det) {
+      for (const c of detCandidates) {
+        try {
+          const res = await det.detect(c);
+          if (res && res.length && res[0].rawValue) { text = res[0].rawValue; break; }
+        } catch (_) {}
+      }
+    }
+
+    // 2) ZXing — 지원 시 TRY_HARDER로 크롭까지 재시도(오프라인 대비 2.5초 제한)
+    if (!text && !IS_MINI_APP) {
+      const Z = await Promise.race([
+        loadZxing(),
+        new Promise((resolve) => setTimeout(() => resolve(null), 2500))
+      ]);
+      if (Z && Z.BrowserMultiFormatReader) {
+        try {
+          const BF = Z.BarcodeFormat || {};
+          const fmts = [BF.CODE_128, BF.EAN_13, BF.EAN_8, BF.CODE_39, BF.QR_CODE, BF.ITF, BF.UPC_A, BF.UPC_E, BF.CODABAR].filter((v) => typeof v === "number");
+          const hints = new Map();
+          if (Z.DecodeHintType) {
+            if (fmts.length) hints.set(Z.DecodeHintType.POSSIBLE_FORMATS, fmts);
+            hints.set(Z.DecodeHintType.TRY_HARDER, true);
+          }
+          const reader = new Z.BrowserMultiFormatReader(hints.size ? hints : undefined, { delayBetweenScanAttempts: 120 });
+          for (const c of zxCandidates) {
+            try {
+              const result = await reader.decodeFromCanvas(c);
+              if (result && result.getText) { text = result.getText(); break; }
+            } catch (_) {}
+          }
+          try { if (reader.reset) reader.reset(); } catch (_) {}
+        } catch (_) {}
+      }
+    }
+
+    // 3) 내장 해독기 — Code128 / EAN-13 / EAN-8 / UPC-A (대비 강화 크롭 → 크롭 → 전체, 90° 회전 포함)
+    if (!text) {
+      for (const c of localCandidates) {
+        const t = decodeCode128Any(c) || decodeEanAny(c);
+        if (t) { text = t; break; }
+      }
+    }
+    return String(text || "").trim();
   }
   function onScanDetected(raw, force) {
     const code = String(raw == null ? "" : raw).trim();
@@ -5743,7 +6139,11 @@ import {
     const lines = scanState.lines.filter((l) => l.qty > 0);
     if (!lines.length) { toast("먼저 바코드를 찍어 주세요"); return; }
     const partnerEl = document.getElementById("scanPartner");
-    const partner = String(partnerEl.value || "").trim() || SCAN_DEFAULT_PARTNER;
+    const sellerEl = document.getElementById("scanSeller");
+    const typedPartner = String((partnerEl && partnerEl.value) || "").trim();
+    const seller = String((sellerEl && sellerEl.value) || "").trim();
+    // v16: 거래처명·셀러명 둘 다 비었을 때만 기존 기본값("바코드 출고")으로 폴백한다.
+    const partner = typedPartner || (seller ? "" : SCAN_DEFAULT_PARTNER);
     const today = todayStr();
     let created = 0, total = 0;
     lines.forEach((l, idx) => {
@@ -5759,6 +6159,7 @@ import {
         name: src.name,
         size: src.size || "",
         partner: partner,
+        seller: seller,
         cost: num(src.cost),
         deposit: num(src.deposit),
         sale: num(src.sale),
@@ -5776,7 +6177,9 @@ import {
     stopScanCamera();
     closeScanSheet();
     renderAll();
-    toast(`출고 ${created}건 · ${total}개를 반영했어요`);
+    // v16: 입력한 거래처명·셀러명을 출고 완료 토스트에 표시 (예: 커머스링크 · 신은경 — 2건 출고 완료)
+    const partyLabel = [partner, seller].filter(Boolean).join(" · ");
+    toast(`${partyLabel ? partyLabel + " — " : ""}${created}건 출고 완료`);
   }
 
   /* ---------- 스캔 실패 대비 직접 입력 폴백 (v2) ----------
@@ -6008,6 +6411,11 @@ import {
     document.getElementById("btnScanConfirm").addEventListener("click", confirmScanOut);
     document.getElementById("btnScanClear").addEventListener("click", () => {
       scanState.lines = [];
+      // v16: 비우기 버튼은 거래처명·셀러명 입력칸도 함께 초기화한다(연속 출고 시에는 유지).
+      const pEl = document.getElementById("scanPartner");
+      const sEl = document.getElementById("scanSeller");
+      if (pEl) pEl.value = "";
+      if (sEl) sEl.value = "";
       renderScanList();
       setScanStatus(IS_MINI_APP ? "목록을 비웠어요." : "목록을 비웠어요. 바코드를 비춰 주세요.");
     });
@@ -6025,7 +6433,32 @@ import {
     const regen = document.getElementById("btnRegenBarcode");
     if (regen) regen.addEventListener("click", () => {
       document.getElementById("fBarcode").value = genUniqueBarcode();
+      inBcState.restockOf = null;
+      inBcState.restockCode = "";
+      hideInBarcodeFound();
       toast("새 바코드 번호를 만들었어요");
+    });
+    // v16 입고 등록 · 타업체 바코드 사진 스캔
+    const btnInBcPhoto = document.getElementById("btnInBarcodePhoto");
+    if (btnInBcPhoto) btnInBcPhoto.addEventListener("click", () => { document.getElementById("fInBarcodePhoto").click(); });
+    const btnInBcAlbum = document.getElementById("btnInBarcodeAlbum");
+    if (btnInBcAlbum) btnInBcAlbum.addEventListener("click", () => { document.getElementById("fInBarcodeAlbum").click(); });
+    ["fInBarcodePhoto", "fInBarcodeAlbum"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (file) await handleInBarcodePhotoFile(file);
+      });
+    });
+    const btnInBcLoad = document.getElementById("btnInBarcodeLoad");
+    if (btnInBcLoad) btnInBcLoad.addEventListener("click", loadInBarcodeFoundItem);
+    const fbarcodeEl = document.getElementById("fBarcode");
+    if (fbarcodeEl) fbarcodeEl.addEventListener("input", () => {
+      const v = String(fbarcodeEl.value || "").trim().toUpperCase();
+      if (inBcState.code && v !== String(inBcState.code).toUpperCase()) hideInBarcodeFound();
+      if (inBcState.restockOf && v !== String(inBcState.restockCode || "").toUpperCase()) { inBcState.restockOf = null; inBcState.restockCode = ""; }
     });
     // 바코드 목록 · 바로 인쇄 (v4)
     const btnOpenBcList = document.getElementById("btnOpenBarcodeList");
