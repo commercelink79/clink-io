@@ -1238,6 +1238,39 @@
   .scan-wh-warn { background: var(--amber-bg); color: var(--amber); border-radius: 12px; padding: 9px 10px; margin-bottom: 8px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
   .scan-wh-warn .btn { min-height: 34px; background: var(--card); color: var(--text); }
 
+  /* ===== v12 출고 등록 시트 · 스캐너 바코드 불러오기 ===== */
+  .out-scan-box {
+    background: var(--blue-bg);
+    border: 1.5px solid rgb(29 91 214 / .30);
+    border-radius: 14px;
+    padding: 10px 10px 8px;
+    margin-bottom: 12px;
+  }
+  .out-scan-box[hidden] { display: none; }
+  .out-scan-head { display: flex; flex-direction: column; gap: 1px; margin-bottom: 8px; }
+  .out-scan-title { font-size: 13.5px; font-weight: 800; color: var(--blue); line-height: 1.35; }
+  .out-scan-sub { font-size: 11.5px; font-weight: 600; color: var(--quiet); }
+  .out-scan-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .out-scan-row .input { flex: 1; min-width: 0; min-height: 44px; background: var(--card); color: var(--text); }
+  .out-scan-row .btn { flex: 0 0 auto; min-height: 44px; padding: 0 14px; border-radius: 10px; font-weight: 700; }
+  .out-scan-cam { width: 100%; min-height: 40px; background: var(--card); color: var(--text); border-radius: 10px; font-weight: 700; margin-bottom: 4px; }
+  .out-scan-status { min-height: 18px; font-size: 12px; font-weight: 700; color: var(--green); line-height: 1.4; word-break: keep-all; }
+  .out-scan-status:empty { display: none; }
+  .out-scan-status.err { color: var(--red); }
+  .out-scan-status.warn { color: var(--amber); }
+
+  /* v12 스캔 시트 · USB/블루투스 스캐너 안내 줄 */
+  .scan-usb-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    margin-bottom: 6px; flex-wrap: wrap;
+  }
+  .scan-usb-hint {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 12px; font-weight: 800; color: var(--blue);
+    background: var(--blue-bg); border-radius: 999px; padding: 5px 10px; line-height: 1.35;
+  }
+  .scan-usb-row .btn { flex: 0 0 auto; min-height: 38px; border-radius: 10px; font-weight: 700; }
+
 </style>
 <style id="labelPrintPageStyle"></style>
 </head>
@@ -1609,6 +1642,20 @@
       <select class="input" id="fWarehouse"></select>
     </label>
 
+    <!-- v12 출고 스캐너 바코드 불러오기 (출고 신규 등록일 때만 표시) -->
+    <div class="out-scan-box" id="outScanBox" hidden>
+      <div class="out-scan-head">
+        <span class="out-scan-title">바코드 스캔으로 출고 상품 불러오기</span>
+        <span class="out-scan-sub">USB·블루투스 스캐너로 찍거나 카메라로 스캔</span>
+      </div>
+      <div class="out-scan-row">
+        <input type="text" class="input" id="outScanInput" placeholder="스캐너로 찍거나 바코드 입력 후 Enter" enterkeyhint="done" autocomplete="off" autocapitalize="characters" spellcheck="false">
+        <button type="button" class="btn btn-key" id="btnOutScanLookup">조회</button>
+      </div>
+      <button type="button" class="btn btn-sm out-scan-cam" id="btnOutScanCamera">📷 카메라로 바코드 스캔</button>
+      <div class="out-scan-status" id="outScanStatus" role="status" aria-live="polite"></div>
+    </div>
+
     <div class="grid-2">
       <label class="field">
         <span class="field-label">날짜</span>
@@ -1923,6 +1970,11 @@
       <button type="button" class="btn btn-sm" id="btnScanBeep">🔊 소리 켜짐</button>
       <button type="button" class="btn btn-sm" id="btnScanTorch" style="display:none;">🔦 플래시</button>
       <button type="button" class="btn btn-sm btn-ghost" id="btnScanRetry" style="display:none;">카메라 다시 켜기</button>
+    </div>
+
+    <div class="scan-usb-row">
+      <span class="scan-usb-hint" id="scanUsbHint">USB·블루투스 스캐너 준비됨 (찍고 Enter)</span>
+      <button type="button" class="btn btn-sm btn-key" id="btnScanScanner">🔫 스캐너 입력</button>
     </div>
 
     <div class="scan-input-row">
@@ -2764,8 +2816,12 @@ import {
     updateFormPreview();
     syncFormSizeChips();
     updateFormNameCounter();
+    const outInp = document.getElementById("outScanInput");
+    if (outInp) outInp.value = "";
+    setOutScanStatus("", "");
     document.getElementById("ioSheetBackdrop").classList.add("open");
     document.getElementById("ioSheetBackdrop").setAttribute("aria-hidden", "false");
+    if (ui.formType === "out" && !ui.editingId) setTimeout(() => { try { document.getElementById("outScanInput").focus(); } catch (_) {} }, 80);
   }
 
   function closeIoSheet() {
@@ -2777,6 +2833,129 @@ import {
     document.querySelectorAll("#fTypeSeg button").forEach((b) => {
       b.classList.toggle("active", b.dataset.val === ui.formType);
     });
+    syncOutScanBox();
+  }
+
+  /* ---------- v12 출고 등록 시트 · 스캐너 바코드 불러오기 ----------
+     - 출고(out) 신규 등록일 때만 #outScanBox 표시(입고·수정 시 숨김)
+     - 일반 창고 관리자: allowedWarehouseIds 밖 바코드는 상품명·가격·창고명 없이 "접근 권한이 없는 바코드입니다"만
+     - 총괄 관리자: 현재 창고와 다른 창고 상품이면 "이 상품은 [N창고] 소속입니다" 경고 + 해당 창고로 자동 맞춤 */
+  function setOutScanStatus(msg, cls) {
+    const el = document.getElementById("outScanStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "out-scan-status" + (cls ? " " + cls : "");
+  }
+  function syncOutScanBox() {
+    const box = document.getElementById("outScanBox");
+    if (!box) return;
+    const show = ui.formType === "out" && !ui.editingId;
+    box.hidden = !show;
+    if (!show) setOutScanStatus("", "");
+  }
+  function stockForBarcodeInWh(code, whId) {
+    const norm = String(code || "").trim().toUpperCase();
+    const list = allItems().filter((it) => String(it.barcode || "").trim().toUpperCase() === norm && whIdOf(it) === whId);
+    let inQty = 0, outQty = 0;
+    for (let i = 0; i < list.length; i++) {
+      if (list[i].type === "in") inQty += num(list[i].qty);
+      else outQty += num(list[i].qty);
+    }
+    return { inQty: inQty, outQty: outQty, remain: inQty - outQty };
+  }
+  function outScanFindInbound(rawCode) {
+    const code = String(rawCode || "").trim();
+    if (!code) return { ok: false, reason: "empty" };
+    const norm = code.toUpperCase();
+    const list = allItems().filter((it) => String(it.barcode || "").trim().toUpperCase() === norm);
+    if (!list.length) return { ok: false, reason: "unknown", code: code };
+    // 권한 없는 창고 상품만 있으면 존재 여부조차 알리지 않는다.
+    const allowed = list.filter((it) => allowedWarehouseIds.has(whIdOf(it)));
+    if (!allowed.length) return { ok: false, reason: "unauthorized" };
+    const ins = allowed.filter((it) => it.type === "in");
+    if (!ins.length) return { ok: false, reason: "no_inbound" };
+    // 최신 입고 1건 기준, 빈 값은 같은 바코드의 다른 입고 기록에서 보완(바코드 목록과 같은 규칙)
+    ins.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")) || (b.updatedAt || 0) - (a.updatedAt || 0));
+    const base = Object.assign({}, ins[0]);
+    const pick = (key, has) => {
+      if (has(base[key])) return;
+      const alt = ins.find((x) => has(x[key]));
+      if (alt) base[key] = alt[key];
+    };
+    pick("name", (v) => String(v || "").trim().length > 0);
+    pick("size", (v) => String(v || "").trim().length > 0);
+    pick("cost", (v) => num(v) > 0);
+    pick("deposit", (v) => num(v) > 0);
+    pick("sale", (v) => num(v) > 0);
+    pick("photo", (v) => !!safeImg(v));
+    const iw = whIdOf(base);
+    const otherWh = isSuper() && activeWh() !== "all" && activeWh() !== iw;
+    return { ok: true, item: base, code: String(base.barcode || code).trim(), targetWh: iw, otherWh: otherWh };
+  }
+  function handleOutScan(rawCode, opts) {
+    const o = opts || {};
+    const source = o.source === "fBarcode" ? "fBarcode" : "outScanInput";
+    const inpId = source === "fBarcode" ? "fBarcode" : "outScanInput";
+    const inp = document.getElementById(inpId);
+    const raw = String(rawCode == null ? (inp ? inp.value : "") : rawCode).trim();
+    if (!raw) {
+      if (inp) { try { inp.focus(); } catch (_) {} }
+      return false;
+    }
+    const res = outScanFindInbound(raw);
+    if (!res.ok) {
+      feedback(false);
+      if (res.reason === "unauthorized") setOutScanStatus("접근 권한이 없는 바코드입니다", "err");
+      else if (res.reason === "unknown") setOutScanStatus(`등록되지 않은 바코드예요: ${res.code}`, "err");
+      else if (res.reason === "no_inbound") setOutScanStatus("입고 기록이 없는 바코드예요 · 입고 등록한 상품만 불러올 수 있어요", "err");
+      else setOutScanStatus("바코드를 입력해 주세요", "err");
+      if (source === "outScanInput" && inp) { inp.value = ""; try { inp.focus(); } catch (_) {} }
+      return false;
+    }
+    const it = res.item;
+    const whId = res.targetWh;
+    const whSel = document.getElementById("fWarehouse");
+    if (whSel && Array.prototype.some.call(whSel.options, (op) => op.value === whId)) whSel.value = whId;
+    ui.formWarehouse = whId;
+    const st = stockForBarcodeInWh(res.code, whId);
+    const label = `${it.name || "(이름 없음)"}${it.size ? " (" + it.size + ")" : ""}`;
+    const whNote = res.otherWh ? `이 상품은 [${warehouseName(whId)}] 소속입니다 — 창고를 맞췄어요 · ` : "";
+    const bcEl = document.getElementById("fBarcode");
+    const curBc = String((bcEl && bcEl.value) || "").trim().toUpperCase();
+    const sameAsForm = ui.formType === "out" && !ui.editingId && curBc === String(res.code).toUpperCase() && !!String(document.getElementById("fName").value || "").trim();
+    if (sameAsForm) {
+      const qtyEl = document.getElementById("fQty");
+      const nextQty = Math.max(1, Math.floor(num(qtyEl.value) || 0) + 1);
+      qtyEl.value = String(nextQty);
+      updateFormPreview();
+      feedback(true);
+      if (nextQty > st.remain) setOutScanStatus(`⚠️ ${whNote}${label} · 수량 ${nextQty}개 — 남은 재고 ${st.remain}개보다 ${nextQty - st.remain}개 많아요`, "warn");
+      else setOutScanStatus(`✅ ${whNote}${label} · 수량 ${nextQty}개 · 남은 재고 ${st.remain}개`, whNote ? "warn" : "");
+      toast(`+1 · ${label} (수량 ${nextQty}개)`);
+    } else {
+      document.getElementById("fName").value = it.name || "";
+      document.getElementById("fSize").value = it.size || "";
+      document.getElementById("fCost").value = (it.cost == null || it.cost === "") ? "" : String(it.cost);
+      document.getElementById("fDeposit").value = (it.deposit == null || it.deposit === "") ? "" : String(it.deposit);
+      document.getElementById("fSale").value = (it.sale == null || it.sale === "") ? "" : String(it.sale);
+      document.getElementById("fQty").value = "1";
+      if (bcEl) bcEl.value = res.code;
+      ui.formPhoto = safeImg(it.photo);
+      syncPhotoPreview();
+      syncFormSizeChips();
+      updateFormNameCounter();
+      updateFormPreview();
+      feedback(true);
+      if (st.remain <= 0) setOutScanStatus(`⚠️ ${whNote}${label} · 남은 재고 ${st.remain}개 (재고 없음)`, "warn");
+      else setOutScanStatus(`✅ ${whNote}${label} · 남은 재고 ${st.remain}개`, whNote ? "warn" : "");
+      toast(`불러왔어요 · ${label}`);
+    }
+    if (source === "outScanInput") {
+      if (inp) { inp.value = ""; try { inp.focus(); } catch (_) {} }
+    } else if (bcEl) {
+      try { bcEl.focus(); bcEl.select(); } catch (_) {}
+    }
+    return true;
   }
 
   function updateFormPreview() {
@@ -2812,7 +2991,8 @@ import {
     }
     const wasNew = !ui.editingId;
     const prevItem = ui.editingId ? itemsCache.find((x) => x.id === ui.editingId) : null;
-    if (bcRaw) {
+    // v12: 출고 레코드는 입고 상품과 같은 바코드를 쓴다(연속 스캔 출고와 동일) — 중복 바코드 검사는 입고 등록에만
+    if (bcRaw && ui.formType !== "out") {
       const dup = itemsCache.find((x) => x.id !== ui.editingId && allowedWarehouseIds.has(whIdOf(x)) && String(x.barcode || "") === bcRaw);
       if (dup) {
         toast("다른 항목이 이미 쓰는 바코드 번호예요");
@@ -3055,7 +3235,31 @@ import {
   });
 
   document.querySelectorAll("#fTypeSeg button").forEach((b) => {
-    b.addEventListener("click", () => { ui.formType = b.dataset.val; syncTypeSeg(); });
+    b.addEventListener("click", () => {
+      ui.formType = b.dataset.val;
+      syncTypeSeg();
+      if (ui.formType === "out" && !ui.editingId) setTimeout(() => { try { document.getElementById("outScanInput").focus(); } catch (_) {} }, 40);
+    });
+  });
+  // v12 출고 등록 시트 · 스캐너 바코드 찍기 (Enter 는 폼 제출로 넘기지 않는다)
+  document.getElementById("btnOutScanLookup").addEventListener("click", () => { handleOutScan(null, { source: "outScanInput" }); });
+  document.getElementById("outScanInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.keyCode === 13) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleOutScan(null, { source: "outScanInput" });
+    }
+  });
+  document.getElementById("btnOutScanCamera").addEventListener("click", () => {
+    closeIoSheet();
+    openScanSheet();
+  });
+  document.getElementById("fBarcode").addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.keyCode !== 13) return;
+    if (ui.formType !== "out" || ui.editingId) return;
+    e.preventDefault();
+    e.stopPropagation();
+    handleOutScan(null, { source: "fBarcode" });
   });
   ["fQty", "fCost", "fDeposit", "fSale"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateFormPreview);
@@ -5651,6 +5855,13 @@ import {
     document.getElementById("btnScanAdd").addEventListener("click", submitScanInput);
     document.getElementById("scanInput").addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); submitScanInput(); }
+    });
+    const btnScanScanner = document.getElementById("btnScanScanner");
+    if (btnScanScanner) btnScanScanner.addEventListener("click", () => {
+      const inp = document.getElementById("scanInput");
+      if (!inp) return;
+      try { inp.focus(); inp.select(); } catch (_) {}
+      toast("스캐너 입력 준비됨 · 바코드를 찍고 Enter를 누르세요");
     });
     document.getElementById("scanPhotoInput").addEventListener("change", (e) => {
       const f = e.target.files && e.target.files[0];
