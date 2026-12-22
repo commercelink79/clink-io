@@ -1841,6 +1841,11 @@
     </div>
 
     <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
+      <input type="checkbox" id="labelShowMargin" style="width:20px; height:20px; accent-color:var(--key);">
+      <span style="font-size:13px; font-weight:600;">마진율 표시</span>
+      <span class="caption" style="margin-left:auto; text-align:right;">(판매가−입금가)÷판매가 자동 계산</span>
+    </label>
+    <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
       <input type="checkbox" id="labelShowSale" style="width:20px; height:20px; accent-color:var(--key);">
       <span style="font-size:13px; font-weight:600;">판매가 표시</span>
       <span class="caption" style="margin-left:auto; text-align:right;">원가·입금가는 표시 안 함</span>
@@ -3438,7 +3443,7 @@ import {
   }
 
   // 라벨 1장을 캔버스로 그린다.
-  // opt: { preset, dpi(203|300), showSale, code, date, binarize(기본 true) }
+  // opt: { preset, dpi(203|300), showMargin(기본 true), showSale(기본 true), code, date, binarize(기본 true) }
   // 감열용: 순수 #000 / #FFFFFF만 사용, 바코드는 정수 픽셀 폭·스무딩 끔.
   // 원가·입금가는 절대 그리지 않는다.
   function renderLabelCanvas(item, opt) {
@@ -3494,15 +3499,17 @@ import {
       g.textBaseline = "alphabetic";
     }
 
-    // 2) 하단 정보줄: 왼쪽 입고일·수량, 오른쪽 판매가(토글 시)
-    const typeTxt = item.type === "out" ? "출고" : "입고";
-    const dt = String(o.date || item.date || "");
-    const qty = Math.max(0, num(item.qty));
-    let leftTxt = "";
-    if (dt) leftTxt += dt + " " + typeTxt;
-    if (qty) leftTxt += (leftTxt ? " · " : "") + qty.toLocaleString("ko-KR") + "개";
-    // 판매가 기본 표시(o.showSale !== false). 원가·입금가는 어떤 경우에도 그리지 않는다.
+    // 2) 하단 정보줄(v10): 왼쪽 마진율(자동 계산), 오른쪽 판매가(토글 시)
+    //    입고일·입고 수량과 원가·입금가 금액은 라벨에 그리지 않는다.
+    //    마진율 = (판매가 − 입금가) ÷ 판매가 × 100 (셀러 수익률과 같은 공식 · 소수 1자리)
     const saleNum = num(item.sale);
+    const depositNum = num(item.deposit);
+    let leftTxt = "";
+    if (o.showMargin !== false) {
+      const marginRate = (saleNum > 0 && depositNum > 0) ? ((saleNum - depositNum) / saleNum) * 100 : NaN;
+      leftTxt = "마진율 " + (Number.isFinite(marginRate) ? marginRate.toFixed(1) + "%" : "-");
+    }
+    // 판매가 기본 표시(o.showSale !== false). 원가·입금가는 어떤 경우에도 그리지 않는다.
     const rightTxt = (o.showSale !== false && saleNum > 0) ? ("판매가 " + won(saleNum)) : "";
 
     let metaFs = Math.max(10, Math.round(2.5 * S));
@@ -3840,7 +3847,7 @@ import {
   }
 
   /* ---------- 라벨 시트 (SL43 감열 50×30mm 기본) ---------- */
-  const labelState = { itemId: null, preset: "50x30", copies: 1, showSale: true, pngDpi: 203, draftName: "", draftSize: "", saveTimer: null };
+  const labelState = { itemId: null, preset: "50x30", copies: 1, showMargin: true, showSale: true, pngDpi: 203, draftName: "", draftSize: "", saveTimer: null };
 
   function updateLabelPageRule(presetKey) {
     const ps = document.getElementById("labelPrintPageStyle");
@@ -3879,11 +3886,13 @@ import {
     labelState.itemId = itemId;
     labelState.preset = "50x30"; // SL43 감열 50×30mm 기본
     labelState.copies = 1;
+    labelState.showMargin = true; // 마진율 표시 기본 ON (끄고 싶을 때만 체크 해제)
     labelState.showSale = true; // 판매가 표시 기본 ON (끄고 싶을 때만 체크 해제)
     labelState.pngDpi = 203;
     labelState.draftName = it.name || "";
     labelState.draftSize = it.size || "";
     document.getElementById("labelCopies").value = "1";
+    document.getElementById("labelShowMargin").checked = true;
     document.getElementById("labelShowSale").checked = true;
     document.getElementById("labelUsbInvert").checked = getUsbInvert();
     document.getElementById("labelNameInput").value = labelState.draftName;
@@ -4001,7 +4010,7 @@ import {
     const p = LABEL_PRESETS[labelState.preset] || LABEL_PRESETS["50x30"];
     const pngPx = labelPx(p.key, labelState.pngDpi);
     try {
-      const cv = renderLabelCanvas(it, { preset: labelState.preset, showSale: labelState.showSale, code: code, dpi: 300, binarize: false });
+      const cv = renderLabelCanvas(it, { preset: labelState.preset, showMargin: labelState.showMargin, showSale: labelState.showSale, code: code, dpi: 300, binarize: false });
       document.getElementById("labelPreviewImg").src = cv.toDataURL("image/png");
       document.getElementById("labelMetaLine").textContent = `${it.name} · ${code} · ${it.type === "out" ? "출고" : "입고"} ${num(it.qty).toLocaleString("ko-KR")}개`;
       document.getElementById("labelSizeNote").textContent = `${p.chip} · 순수 흑백 · PNG ${pngPx[0]}×${pngPx[1]}px (${labelState.pngDpi}dpi)`;
@@ -4035,7 +4044,7 @@ import {
     updateLabelCopyButtons();
     let cv;
     try {
-      cv = renderLabelCanvas(it, { preset: labelState.preset, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: 300 });
+      cv = renderLabelCanvas(it, { preset: labelState.preset, showMargin: labelState.showMargin, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: 300 });
     } catch (err) {
       toast((err && err.message) || "라벨을 만들 수 없어요");
       return;
@@ -4047,7 +4056,7 @@ import {
     if (!it) return;
     let cv;
     try {
-      cv = renderLabelCanvas(it, { preset: labelState.preset, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: labelState.pngDpi });
+      cv = renderLabelCanvas(it, { preset: labelState.preset, showMargin: labelState.showMargin, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: labelState.pngDpi });
     } catch (err) {
       toast((err && err.message) || "라벨을 만들 수 없어요");
       return;
@@ -4258,7 +4267,7 @@ import {
     let canvas203;
     try {
       // SL43은 50×30mm 감열 203dpi → 용지 선택과 관계없이 항상 50×30 · 400×240으로 출력
-      canvas203 = renderLabelCanvas(it, { preset: "50x30", showSale: labelState.showSale, code: String(it.barcode || ""), dpi: 203 });
+      canvas203 = renderLabelCanvas(it, { preset: "50x30", showMargin: labelState.showMargin, showSale: labelState.showSale, code: String(it.barcode || ""), dpi: 203 });
     } catch (err) {
       setLabelUsbStatus((err && err.message) || "라벨을 만들 수 없어요", "err");
       return;
@@ -4361,6 +4370,7 @@ import {
       pick("size", (v) => String(v || "").trim().length > 0);
       pick("partner", (v) => String(v || "").trim().length > 0);
       pick("sale", (v) => num(v) > 0);
+      pick("deposit", (v) => num(v) > 0);
       const st = stockForBarcode(rec.code);
       rows.push({
         code: rec.code,
@@ -4369,6 +4379,7 @@ import {
         name: String(base.name || "상품"),
         size: String(base.size || ""),
         sale: num(base.sale),
+        deposit: num(base.deposit),
         partner: String(base.partner || ""),
         date: String(base.date || ""),
         updatedAt: base.updatedAt || 0,
@@ -4545,7 +4556,7 @@ import {
   }
   function bcListItemForRow(r) {
     const live = getItemById(r.itemId);
-    return Object.assign({}, live || r.item, { name: r.name, size: r.size, sale: r.sale });
+    return Object.assign({}, live || r.item, { name: r.name, size: r.size, sale: r.sale, deposit: r.deposit });
   }
   function bcListOpenSheet(code) {
     const r = bcListState.rows.find((x) => x.code === code);
@@ -4562,7 +4573,7 @@ import {
     const copies = bcListQty(code);
     let cv;
     try {
-      cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: code, dpi: 300 });
+      cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showMargin: true, showSale: true, code: code, dpi: 300 });
     } catch (err) {
       toast((err && err.message) || "라벨을 만들 수 없어요");
       return;
@@ -4580,7 +4591,7 @@ import {
     try {
       for (const r of sel) {
         const copies = normalizeCopies(bcListQty(r.code), 99);
-        const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: r.code, dpi: 300 });
+        const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showMargin: true, showSale: true, code: r.code, dpi: 300 });
         jobs.push({ copies: copies, dataUrl: cv.toDataURL("image/png") });
       }
     } catch (err) {
@@ -4676,7 +4687,7 @@ import {
       cmds = [];
       for (const r of sel) {
         const copies = bcListQty(r.code);
-        const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showSale: true, code: r.code, dpi: 203 });
+        const cv = renderLabelCanvas(bcListItemForRow(r), { preset: "50x30", showMargin: true, showSale: true, code: r.code, dpi: 203 });
         const bitmap = canvasToTsplBitmap(cv, invert);
         cmds.push({ r: r, copies: copies, frame: buildTsplLabelFrame(bitmap, true) });
       }
@@ -5567,6 +5578,10 @@ import {
       const q = Math.min(210, Math.max(1, Math.floor(num(it.qty)) || 1));
       document.getElementById("labelCopies").value = String(q);
       updateLabelCopyButtons();
+    });
+    document.getElementById("labelShowMargin").addEventListener("change", (e) => {
+      labelState.showMargin = !!e.target.checked;
+      refreshLabelPreview();
     });
     document.getElementById("labelShowSale").addEventListener("change", (e) => {
       labelState.showSale = !!e.target.checked;
