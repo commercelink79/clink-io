@@ -625,7 +625,7 @@
   table.st-table {
     width: 100%;
     border-collapse: collapse;
-    min-width: 620px;
+    min-width: 320px;
     font-size: 13px;
   }
   .st-table th {
@@ -1553,9 +1553,8 @@
             <tr>
               <th>상품명 / 일자</th>
               <th>수량</th>
-              <th>입금가 합계</th>
-              <th>판매가 합계</th>
-              <th>셀러 수익(률)</th>
+              <th>입</th>
+              <th>판</th>
             </tr>
           </thead>
           <tbody id="stTbody"></tbody>
@@ -3017,7 +3016,6 @@ import {
           <td>${c.qty.toLocaleString("ko-KR")}</td>
           <td>${won(c.deposit)}</td>
           <td>${won(c.sale)}</td>
-          <td class="${c.sellerProfit >= 0 ? "pos" : "neg"}">${won(c.sellerProfit)}<div class="caption" style="color:inherit;">${fmtRate(c.sellerProfit, c.sale)}</div></td>
         </tr>`;
     }).join("");
 
@@ -3029,9 +3027,8 @@ import {
           <td>${tQty.toLocaleString("ko-KR")}</td>
           <td>${won(tDep)}</td>
           <td>${won(tSale)}</td>
-          <td class="${tSeller >= 0 ? "pos" : "neg"}">${won(tSeller)}<div class="caption" style="color:inherit;">${fmtRate(tSeller, tSale)}</div></td>
         </tr>`
-      : `<tr><td colspan="5" style="text-align:center; padding:26px 8px; color:var(--quiet);">해당 조건의 출고 내역이 없어요.</td></tr>`;
+      : `<tr><td colspan="4" style="text-align:center; padding:26px 8px; color:var(--quiet);">해당 조건의 출고 내역이 없어요.</td></tr>`;
 
     document.getElementById("stSumDep").textContent = won(tDep);
     document.getElementById("stSumSale").textContent = won(tSale);
@@ -3046,12 +3043,12 @@ import {
     // CSV link
     if (lastCsvAutoUrl) URL.revokeObjectURL(lastCsvAutoUrl);
     const csvRows = [
-      ["날짜", "거래처", "창고", "상품명", "사이즈", "수량", "입금가(단가)", "판매가(단가)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률", "셀러"],
+      ["날짜", "거래처", "창고", "상품명", "사이즈", "수량", "입(단가)", "판(단가)", "입", "판", "셀러"],
       ...filtered.map((it) => {
         const c = calcItemTotals(it);
-        return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, c.sellerProfit, fmtRate(c.sellerProfit, c.sale), String(it.seller || "")];
+        return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, String(it.seller || "")];
       }),
-      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, tSeller, fmtRate(tSeller, tSale), ""],
+      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, ""],
       ...(bankEntries.length
         ? (curWh === "all"
             ? bankEntries.map((e) => ["입금 계좌", `${e.whName}: ${e.text}`])
@@ -3076,7 +3073,8 @@ import {
         const sellerTxt = String(it.seller || "").trim();
         const partyTxt = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
         const partySuffix = sellerTxt ? ` | 거래처/셀러 ${partyTxt}` : "";
-        return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입금가 ${won(c.deposit)} | 판매가 ${won(c.sale)} | 셀러 수익 ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.sale)})${partySuffix}`;
+        // v18: 품목 줄에서 셀러 수익(률)을 빼고 입금가·판매가를 입·판으로 줄인다.
+        return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입 ${won(c.deposit)} | 판 ${won(c.sale)}${partySuffix}`;
       }),
       "",
       `총 입금가: ${won(tDep)}`,
@@ -3523,11 +3521,11 @@ import {
           <input type="text" class="input ml-name" placeholder="상품명" value="${esc(ln.name)}" style="flex:1;">
           ${ui.manualLines.length > 1 ? `<button type="button" class="btn btn-sm btn-ghost ml-del" aria-label="항목 삭제"><svg class="glyph" style="width:18px;height:18px;" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg></button>` : ""}
         </div>
-        <div class="grid-2" style="margin-bottom:8px;">
+        <div class="grid-3" style="margin-bottom:0;">
           <label class="field" style="margin:0;"><span class="field-label">수량</span><input type="number" class="input ml-qty" inputmode="numeric" min="1" value="${esc(ln.qty)}"></label>
-          <label class="field" style="margin:0;"><span class="field-label">입금가(개당)</span><input type="number" class="input ml-dep" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.deposit)}"></label>
+          <label class="field" style="margin:0;"><span class="field-label">입</span><input type="number" class="input ml-dep" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.deposit)}"></label>
+          <label class="field" style="margin:0;"><span class="field-label">판</span><input type="number" class="input ml-sale" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.sale)}"></label>
         </div>
-        <label class="field" style="margin:0;"><span class="field-label">판매가(개당)</span><input type="number" class="input ml-sale" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.sale)}"></label>
       </div>`).join("");
 
     wrap.querySelectorAll(".manual-line").forEach((el) => {
@@ -3580,16 +3578,15 @@ import {
     const csvRows = [
       ["정산서", title, "정산일", document.getElementById("mDate").value || todayStr(), "업체명", document.getElementById("mPartner").value.trim(), "셀러명", document.getElementById("mSeller").value.trim()],
       [],
-      ["상품명", "수량", "입금가(개당)", "판매가(개당)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률"],
+      ["상품명", "수량", "입(개당)", "판(개당)", "입", "판"],
       ...ui.manualLines.map((ln) => {
         const q = Math.max(0, num(ln.qty));
         const ld = num(ln.deposit) * q, ls = num(ln.sale) * q;
-        const lse = ls - ld;
-        return [ln.name || "", q, num(ln.deposit), num(ln.sale), ld, ls, lse, fmtRate(lse, ls)];
+        return [ln.name || "", q, num(ln.deposit), num(ln.sale), ld, ls];
       }),
-      ["합계", tQty, "", "", tDep, tSale, Math.round(sellerProfit), fmtRate(sellerProfit, tSale)],
-      ["공제(수수료+기타)", "", "", "", "", "", "", Math.round(deduct)],
-      ["최종 정산입금예정액", "", "", "", "", "", "", Math.round(settle)],
+      ["합계", tQty, "", "", tDep, tSale],
+      ["공제(수수료+기타)", "", "", "", "", Math.round(deduct)],
+      ["최종 정산입금예정액", "", "", "", "", Math.round(settle)],
       ...(bankText ? [["입금 계좌", bankText]] : [])
     ];
     lastCsvManualUrl = makeCsvHref(csvRows);
@@ -3614,8 +3611,8 @@ import {
       ...ui.manualLines.filter((l) => l.name || num(l.sale) || num(l.deposit)).map((l, i) => {
         const q = Math.max(0, num(l.qty));
         const ld = num(l.deposit) * q, ls = num(l.sale) * q;
-        const lse = ls - ld;
-        return `${i + 1}. ${l.name || "항목"} (${q}개) | 입금가 ${won(ld)} | 판매가 ${won(ls)} | 셀러 수익 ${won(lse)} (셀러 수익률 ${fmtRate(lse, ls)})`;
+        // v18: 품목 줄에서 셀러 수익(률)을 빼고 입금가·판매가를 입·판으로 줄인다.
+        return `${i + 1}. ${l.name || "항목"} (${q}개) | 입 ${won(ld)} | 판 ${won(ls)}`;
       }),
       "",
       `총 입금가: ${won(c.tDep)}`,
