@@ -1238,6 +1238,32 @@
   .scan-wh-warn { background: var(--amber-bg); color: var(--amber); border-radius: 12px; padding: 9px 10px; margin-bottom: 8px; font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; justify-content: space-between; flex-wrap: wrap; }
   .scan-wh-warn .btn { min-height: 34px; background: var(--card); color: var(--text); }
 
+  /* ===== v14 창고 입금 계좌 입력 · 정산서 계좌 안내 ===== */
+  .wh-bank-box { display: flex; flex-direction: column; gap: 5px; padding: 8px; background: var(--card); border-radius: 12px; }
+  .wh-bank-box[hidden] { display: none; }
+  .wh-bank-title { font-size: 11.5px; font-weight: 800; color: var(--quiet); }
+  .wh-bank-row { display: grid; grid-template-columns: 1fr 1fr 1.55fr; gap: 6px; }
+  .wh-bank-input {
+    width: 100%; min-width: 0; min-height: 42px; padding: 6px 8px;
+    background: #FFFFFF; color: #111214; border: 1.5px solid #D1D5DB; border-radius: 10px;
+    font-weight: 700; font-size: 12.5px; box-shadow: none;
+  }
+  .wh-bank-input::placeholder { color: #7B818A; font-weight: 600; font-size: 11.5px; }
+  .wh-bank-input:focus { border-color: #111214; box-shadow: 0 0 0 2px rgb(17 18 20 / .16); outline: none; }
+  .wh-bank-toggle { margin-right: auto; min-height: 34px; }
+  .wh-bank-summary { font-size: 12px; font-weight: 700; color: var(--blue); line-height: 1.4; word-break: break-all; }
+  .bank-info-box {
+    margin-top: 10px; padding: 10px 12px; border-radius: 14px;
+    background: var(--blue-bg); border: 1.5px solid rgb(29 91 214 / .32);
+  }
+  .bank-info-box[hidden] { display: none; }
+  .bank-info-title { font-size: 12px; font-weight: 800; color: var(--blue); margin-bottom: 4px; }
+  .bank-info-line { font-size: 14.5px; font-weight: 800; color: var(--text); line-height: 1.5; word-break: break-all; }
+  .bank-info-line + .bank-info-line { margin-top: 2px; }
+  .bank-info-line .bank-wh { color: var(--blue); font-weight: 800; }
+  .bank-info-empty { font-size: 12px; font-weight: 600; color: var(--quiet); line-height: 1.45; }
+  .item-bank { font-size: 12px; font-weight: 700; color: var(--blue); margin-top: 3px; word-break: break-all; }
+
   /* ===== v12 출고 등록 시트 · 스캐너 바코드 불러오기 ===== */
   .out-scan-box {
     background: var(--blue-bg);
@@ -1524,6 +1550,11 @@
         <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="stSumSellerProfit" class="pos">0원 (0.0%)</strong></div>
       </div>
 
+      <div class="bank-info-box" id="stBankBox" hidden>
+        <div class="bank-info-title">입금 계좌 안내</div>
+        <div id="stBankLines"></div>
+      </div>
+
       <div class="actions-row">
         <button type="button" class="btn btn-key" id="btnCopyAutoSt">
           <svg class="glyph" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
@@ -1596,6 +1627,11 @@
           <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="mrSellerProfit" class="pos">0원 (0.0%)</strong></div>
           <div class="kv-row"><span>수수료 · 기타 공제</span><strong id="mrDeduct">0원</strong></div>
           <div class="kv-row"><span>최종 정산 입금예정액 (입금가 − 공제)</span><strong id="mrSettle">0원</strong></div>
+        </div>
+
+        <div class="bank-info-box" id="mBankBox" hidden>
+          <div class="bank-info-title">입금 계좌 안내</div>
+          <div id="mBankLines"></div>
         </div>
 
         <div class="actions-row">
@@ -2104,9 +2140,9 @@ import {
   // 총괄 관리자(하드코딩 기본값 — 이 두 계정은 절대 잠기지 않는다)
   const SUPER_ADMINS = ["alwayssiho@gmail.com", "alwayslove79@naver.com"];
   const DEFAULT_WAREHOUSES = [
-    { id: "wh1", name: "1창고", order: 1, note: "", admins: [] },
-    { id: "wh2", name: "2창고", order: 2, note: "", admins: [] },
-    { id: "wh3", name: "3창고", order: 3, note: "", admins: [] }
+    { id: "wh1", name: "1창고", order: 1, note: "", bank: "", accountNo: "", accountHolder: "", admins: [] },
+    { id: "wh2", name: "2창고", order: 2, note: "", bank: "", accountNo: "", accountHolder: "", admins: [] },
+    { id: "wh3", name: "3창고", order: 3, note: "", bank: "", accountNo: "", accountHolder: "", admins: [] }
   ];
   let itemsCache = [];
   let manualsCache = [];
@@ -2121,6 +2157,7 @@ import {
   let warehousesFallback = false;
   let seededDefaults = false;
   let whAdminPendingDelete = null;
+  let whBankOpen = new Set(); // 입금 계좌 입력칸 펼침 상태
 
   const todayStr = () => {
     const d = new Date();
@@ -2221,6 +2258,7 @@ import {
     formWarehouse: null,
     editingManualId: null,
     manualLines: [],
+    manualBankSnapshot: null, // 저장된 정산서에서 불러온 계좌 스냅샷(null이면 현재 창고 계좌 사용)
     warehouseId: null // 현재 선택 창고("all"은 총괄 관리자만). localStorage에 저장하지 않는다
   };
   const safeImg = (s) => (typeof s === "string" && s.startsWith("data:image/")) ? s : "";
@@ -2295,6 +2333,79 @@ import {
     return { qty, cost, deposit, sale, vendorProfit, sellerProfit };
   }
 
+  /* ---------- v14 창고 입금 계좌 · 정산서 계좌 안내 ---------- */
+  function formatWhBankText(w) {
+    if (!w) return "";
+    const bank = String(w.bank || "").trim();
+    const accountNo = String(w.accountNo || "").trim();
+    const holder = String(w.accountHolder || "").trim();
+    const head = [bank, accountNo].filter(Boolean).join(" ");
+    if (head && holder) return `${head} (예금주: ${holder})`;
+    if (head) return head;
+    if (holder) return `예금주: ${holder}`;
+    return "";
+  }
+  function bankMissingNotice() {
+    // 웹 총괄 관리자만 입력 위치를 안내한다(일반 창고 관리자는 "입금 계좌 미등록"만).
+    const canEdit = typeof isSuper === "function" ? isSuper() : true;
+    return canEdit ? "입금 계좌 미등록 (⚙ 창고·관리자에서 입력)" : "입금 계좌 미등록";
+  }
+  function renderBankInfoBox(boxId, linesId, entries, opts) {
+    const box = document.getElementById(boxId);
+    const linesEl = document.getElementById(linesId);
+    if (!box || !linesEl) return;
+    const o = opts || {};
+    if (o.hidden) { box.hidden = true; linesEl.innerHTML = ""; return; }
+    box.hidden = false;
+    if (!entries || !entries.length) {
+      linesEl.innerHTML = `<div class="bank-info-empty">${esc(bankMissingNotice())}</div>`;
+      return;
+    }
+    linesEl.innerHTML = entries.map((e) => {
+      if (e.whName) return `<div class="bank-info-line"><span class="bank-wh">${esc(e.whName)}</span>: ${esc(e.text)}</div>`;
+      return `<div class="bank-info-line">${esc(e.text)}</div>`;
+    }).join("");
+  }
+  // 현재 선택 창고(또는 전체일 때 필터된 출고 건의 창고들) 중 등록된 입금 계좌 목록
+  function autoSettlementBankEntries(curWh, filtered) {
+    if (curWh && curWh !== "all") {
+      const w = getWarehouse(curWh);
+      const text = formatWhBankText(w);
+      return text ? [{ whName: "", text: text }] : [];
+    }
+    const found = new Map();
+    for (const it of filtered) {
+      const id = whIdOf(it);
+      if (found.has(id)) continue;
+      const w = getWarehouse(id);
+      const text = formatWhBankText(w);
+      found.set(id, text ? { whId: id, whName: String((w && w.name) || id), text: text } : null);
+    }
+    return sortedWarehouses().filter((w) => found.has(w.id) && found.get(w.id)).map((w) => found.get(w.id));
+  }
+  function manualSelectedWhId() {
+    const sel = document.getElementById("mWarehouse");
+    const id = sel ? sel.value : "";
+    if (!id) return "";
+    if (typeof allowedWarehouseIds !== "undefined" && allowedWarehouseIds && !allowedWarehouseIds.has(id)) return "";
+    return getWarehouse(id) ? id : "";
+  }
+  function currentManualBankText() {
+    if (ui.manualBankSnapshot !== null && ui.manualBankSnapshot !== undefined) return String(ui.manualBankSnapshot);
+    return formatWhBankText(getWarehouse(manualSelectedWhId()));
+  }
+  function renderManualBankBox() {
+    const text = currentManualBankText();
+    renderBankInfoBox("mBankBox", "mBankLines", text ? [{ whName: "", text: text }] : []);
+    return text;
+  }
+  function manualDocBankText(d) {
+    if (!d) return "";
+    if (Object.prototype.hasOwnProperty.call(d, "bankAccountText")) return String(d.bankAccountText || "");
+    return formatWhBankText(getWarehouse(whIdOf(d)));
+  }
+
+
   /* ============================================================
      v9 창고별 관리 · 창고별 관리자 격리
      ============================================================ */
@@ -2352,6 +2463,7 @@ import {
     renderWarehouseBar();
     renderAll();
     fillWarehouseSelect(document.getElementById("mWarehouse"), null);
+    renderManualBankBox();
     return true;
   }
   // 모든 데이터 조회의 단일 관문: 허용 창고에 없으면 무조건 제외하고 현재 선택 창고만 남긴다.
@@ -2446,6 +2558,7 @@ import {
     renderAutoSettlement(items);
     renderManualSaved();
     refreshManualWarehouseSelect();
+    renderManualBankBox();
     refreshBarcodeListIfOpen();
   }
 
@@ -2725,6 +2838,10 @@ import {
     spS.textContent = `${won(tSeller)} (${fmtRate(tSeller, tSale)})`;
     spS.className = tSeller >= 0 ? "pos" : "neg";
 
+    // v14: 입금 계좌 안내 (선택 창고 또는 전체 출고 건이 속한 창고의 등록 계좌)
+    const bankEntries = autoSettlementBankEntries(curWh, filtered);
+    renderBankInfoBox("stBankBox", "stBankLines", bankEntries, { hidden: curWh === "all" && filtered.length === 0 });
+
     // CSV link
     if (lastCsvAutoUrl) URL.revokeObjectURL(lastCsvAutoUrl);
     const csvRows = [
@@ -2733,7 +2850,12 @@ import {
         const c = calcItemTotals(it);
         return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, c.sellerProfit, fmtRate(c.sellerProfit, c.sale)];
       }),
-      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, tSeller, fmtRate(tSeller, tSale)]
+      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, tSeller, fmtRate(tSeller, tSale)],
+      ...(bankEntries.length
+        ? (curWh === "all"
+            ? bankEntries.map((e) => ["입금 계좌", `${e.whName}: ${e.text}`])
+            : [["입금 계좌", bankEntries[0].text]])
+        : [])
     ];
     lastCsvAutoUrl = makeCsvHref(csvRows);
     const csvBtn = document.getElementById("btnCsvAutoSt");
@@ -2754,7 +2876,12 @@ import {
       "",
       `총 입금가: ${won(tDep)}`,
       `총 판매가: ${won(tSale)}`,
-      `총 셀러 수익: ${won(tSeller)} (셀러 수익률 ${fmtRate(tSeller, tSale)})`
+      `총 셀러 수익: ${won(tSeller)} (셀러 수익률 ${fmtRate(tSeller, tSale)})`,
+      ...(bankEntries.length
+        ? (curWh === "all"
+            ? ["", "입금 계좌:", ...bankEntries.map((e) => `${e.whName}: ${e.text}`)]
+            : ["", `입금 계좌: ${bankEntries[0].text}`])
+        : [])
     ].join("\n");
   }
 
@@ -3023,6 +3150,7 @@ import {
   // Manual Settlement
   function resetManualForm() {
     ui.editingManualId = null;
+    ui.manualBankSnapshot = null;
     document.getElementById("mTitle").value = "";
     document.getElementById("mDate").value = todayStr();
     document.getElementById("mPartner").value = "";
@@ -3092,6 +3220,9 @@ import {
     mst.textContent = won(settle);
     mst.className = settle >= 0 ? "pos" : "neg";
 
+    // v14: 선택 창고(또는 불러온 정산서 스냅샷)의 입금 계좌 안내
+    const bankText = renderManualBankBox();
+
     if (lastCsvManualUrl) URL.revokeObjectURL(lastCsvManualUrl);
     const title = document.getElementById("mTitle").value.trim() || `수동정산서_${document.getElementById("mDate").value || todayStr()}`;
     const csvRows = [
@@ -3106,14 +3237,15 @@ import {
       }),
       ["합계", tQty, "", "", tDep, tSale, Math.round(sellerProfit), fmtRate(sellerProfit, tSale)],
       ["공제(수수료+기타)", "", "", "", "", "", "", Math.round(deduct)],
-      ["최종 정산입금예정액", "", "", "", "", "", "", Math.round(settle)]
+      ["최종 정산입금예정액", "", "", "", "", "", "", Math.round(settle)],
+      ...(bankText ? [["입금 계좌", bankText]] : [])
     ];
     lastCsvManualUrl = makeCsvHref(csvRows);
     const csvEl = document.getElementById("btnCsvManual");
     csvEl.href = lastCsvManualUrl;
     csvEl.download = `${title.replace(/[\\\\/:*?"<>|]/g, "_")}.csv`;
 
-    return { tQty, tDep, tSale, sellerProfit, feePct, extra, deduct, settle };
+    return { tQty, tDep, tSale, sellerProfit, feePct, extra, deduct, settle, bankText };
   }
 
   function formatManualText() {
@@ -3138,6 +3270,7 @@ import {
       `총 셀러 수익: ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.tSale)})`,
       `수수료·공제: ${won(c.deduct)}`,
       `최종 입금예정액: ${won(c.settle)}`,
+      ...(c.bankText ? [`입금 계좌: ${c.bankText}`] : []),
       memo ? `\n메모: ${memo}` : ""
     ].filter(Boolean).join("\n");
   }
@@ -3152,12 +3285,14 @@ import {
     }
     wrap.innerHTML = docs.map((d) => {
       const ds = d.sellerProfit != null ? num(d.sellerProfit) : (num(d.totalSale) - num(d.totalDeposit));
+      const bankText = manualDocBankText(d);
       return `
       <div class="item-row" style="cursor:default;">
         <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
           <div class="item-name">${esc(d.title || "수동 정산서")}</div>
           <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""} · ${(d.lines || []).length}항목</div>
           <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (${fmtRate(ds, num(d.totalSale))})</span></div>
+          ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
         </button>
         <button type="button" class="btn btn-sm btn-ghost" data-del-manual="${esc(d.id)}" aria-label="삭제">
           <svg class="glyph" style="width:18px;height:18px;" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
@@ -3170,6 +3305,7 @@ import {
         const d = getManuals().find((x) => x.id === btn.dataset.load);
         if (!d) return;
         ui.editingManualId = d.id;
+        ui.manualBankSnapshot = Object.prototype.hasOwnProperty.call(d, "bankAccountText") ? String(d.bankAccountText || "") : null;
         document.getElementById("mTitle").value = d.title || "";
         document.getElementById("mDate").value = d.date || todayStr();
         document.getElementById("mPartner").value = d.partner || "";
@@ -3378,6 +3514,13 @@ import {
   ["mTitle", "mDate", "mPartner", "mFeePct", "mExtraDeduct", "mMemo"].forEach((id) => {
     document.getElementById(id).addEventListener("input", calcManualTotals);
   });
+  (function () {
+    const mWhSel = document.getElementById("mWarehouse");
+    if (mWhSel) mWhSel.addEventListener("change", () => {
+      ui.manualBankSnapshot = null;
+      calcManualTotals();
+    });
+  })();
   document.getElementById("btnAddManualLine").addEventListener("click", () => {
     ui.manualLines.push({ id: uid(), name: "", qty: 1, deposit: "", sale: "" });
     renderManualLines();
@@ -3396,6 +3539,8 @@ import {
     const doc = {
       id: ui.editingManualId || uid(),
       warehouseId: mWh,
+      warehouseName: warehouseName(mWh),
+      bankAccountText: c.bankText || "",
       title: document.getElementById("mTitle").value.trim() || `${document.getElementById("mDate").value || todayStr()} 정산서`,
       date: document.getElementById("mDate").value || todayStr(),
       partner: document.getElementById("mPartner").value.trim(),
@@ -6156,6 +6301,7 @@ import {
   function openWarehouseAdminSheet() {
     if (!requireSuper()) return;
     whAdminPendingDelete = null;
+    whBankOpen.clear();
     renderWarehouseAdminSheet();
     const bd = document.getElementById("whAdminBackdrop");
     if (!bd) return;
@@ -6203,6 +6349,9 @@ import {
       name: String(w.name || "").trim() || w.id,
       order: num(w.order) || ((sortedWarehouses().reduce((m, x) => Math.max(m, num(x.order)), 0)) + 1),
       note: String(w.note || ""),
+      bank: String(w.bank || "").trim(),
+      accountNo: String(w.accountNo || "").trim(),
+      accountHolder: String(w.accountHolder || "").trim(),
       admins: Array.from(new Set((w.admins || []).map(normEmail).filter(Boolean))),
       createdAt: num(w.createdAt) || now,
       updatedAt: now
@@ -6235,6 +6384,8 @@ import {
       const itemCount = itemsCache.filter((it) => whIdOf(it) === w.id).length;
       const admins = (w.admins || []).map(normEmail).filter(Boolean);
       const isDefault = w.id === "wh1";
+      const bankText = formatWhBankText(w);
+      const bankOpen = whBankOpen.has(w.id);
       const adminsHtml = admins.length
         ? admins.map((e) => `<span class="wh-admin-chip"><span>${esc(e)}</span><button type="button" class="wh-copy" data-wh-copy="${esc(e)}">복사</button><button type="button" data-wh-rm-admin="${esc(e)}" data-wh-id="${esc(w.id)}" aria-label="관리자 삭제">×</button></span>`).join("")
         : `<span class="wh-admin-none">등록된 창고 관리자가 없어요 (총괄 관리자만 봐요)</span>`;
@@ -6248,6 +6399,15 @@ import {
           <input type="text" class="input wh-name-input" id="wh-name-${esc(w.id)}" data-wh-name="${esc(w.id)}" value="${esc(w.name || "")}" maxlength="20" placeholder="창고 이름 입력" aria-label="창고 이름">
           <button type="button" class="btn btn-sm btn-key wh-name-save" data-wh-rename="${esc(w.id)}">저장</button>
         </div>
+        <div class="wh-bank-box" data-wh-bank-box="${esc(w.id)}"${bankOpen ? "" : " hidden"}>
+          <div class="wh-bank-title">입금 계좌 정보</div>
+          <div class="wh-bank-row">
+            <input type="text" class="wh-bank-input" data-wh-bank="${esc(w.id)}" value="${esc(w.bank || "")}" placeholder="예: 국민은행" aria-label="은행명" maxlength="20" autocomplete="off">
+            <input type="text" class="wh-bank-input" data-wh-holder="${esc(w.id)}" value="${esc(w.accountHolder || "")}" placeholder="예: 홍길동" aria-label="예금주" maxlength="20" autocomplete="off">
+            <input type="text" class="wh-bank-input" data-wh-account="${esc(w.id)}" value="${esc(w.accountNo || "")}" placeholder="예: 123-456-789012" aria-label="계좌번호" inputmode="text" maxlength="40" autocomplete="off" spellcheck="false">
+          </div>
+        </div>
+        ${bankText ? `<div class="wh-bank-summary">입금 계좌: ${esc(bankText)}</div>` : ""}
         <div class="wh-card-meta">${isDefault ? "기본 창고 · " : ""}상품 ${itemCount.toLocaleString("ko-KR")}건 · 관리자 ${admins.length}명</div>
         <div class="wh-admin-chips">${adminsHtml}</div>
         <div class="wh-add-admin-row">
@@ -6256,30 +6416,51 @@ import {
         </div>
         ${delHtml}
         <div class="wh-card-foot">
+          <button type="button" class="btn btn-sm wh-bank-toggle" data-wh-bank-toggle="${esc(w.id)}" aria-expanded="${bankOpen ? "true" : "false"}">${bankOpen ? "계좌 입력 닫기" : (bankText ? "입금 계좌 수정" : "입금 계좌 입력")}</button>
           <button type="button" class="btn btn-sm btn-ghost" data-wh-del="${esc(w.id)}" ${isDefault ? "disabled" : ""}>창고 삭제</button>
         </div>
       </div>`;
     }).join("");
 
     const q = (id) => (window.CSS && CSS.escape) ? CSS.escape(id) : id.replace(/"/g, '\\"');
-    list.querySelectorAll("[data-wh-rename]").forEach((b) => b.addEventListener("click", () => {
+    const saveWhCardFromInputs = (id) => {
       if (!requireSuper()) return;
-      const id = b.dataset.whRename;
       const w = getWarehouse(id);
       if (!w) return;
       const inp = list.querySelector(`[data-wh-name="${q(id)}"]`);
       const nm = String((inp && inp.value) || "").trim();
-      if (!nm) { toast("창고 이름을 입력해 주세요"); return; }
+      if (!nm) { toast("창고 이름을 입력해 주세요"); if (inp) inp.focus(); return; }
       if (sortedWarehouses().some((x) => x.id !== id && String(x.name || "").trim() === nm)) { toast("이미 같은 이름의 창고가 있어요"); return; }
-      saveWarehouseDoc({ ...w, name: nm });
+      const valOf = (attr) => { const el = list.querySelector(`[data-${attr}="${q(id)}"]`); return el ? String(el.value || "").trim() : ""; };
+      saveWarehouseDoc({ ...w, name: nm, bank: valOf("wh-bank"), accountNo: valOf("wh-account"), accountHolder: valOf("wh-holder") });
       renderWarehouseAdminSheet();
-      toast(`창고 이름을 「${nm}」로 바꿨어요`);
-    }));
+      toast(`${warehouseName(id)} 정보를 저장했어요`);
+    };
+    list.querySelectorAll("[data-wh-rename]").forEach((b) => b.addEventListener("click", () => saveWhCardFromInputs(b.dataset.whRename)));
     list.querySelectorAll("[data-wh-name]").forEach((inp) => inp.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
       e.preventDefault();
       const btn = list.querySelector(`[data-wh-rename="${q(inp.dataset.whName)}"]`);
       if (btn) btn.click();
+    }));
+    [["wh-bank", "whBank"], ["wh-holder", "whHolder"], ["wh-account", "whAccount"]].forEach(([attr, ds]) => {
+      list.querySelectorAll(`[data-${attr}]`).forEach((inp) => inp.addEventListener("keydown", (e) => {
+        if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return;
+        e.preventDefault();
+        const btn = list.querySelector(`[data-wh-rename="${q(inp.dataset[ds])}"]`);
+        if (btn) btn.click();
+      }));
+    });
+    list.querySelectorAll("[data-wh-bank-toggle]").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.whBankToggle;
+      const box = list.querySelector(`[data-wh-bank-box="${q(id)}"]`);
+      if (!box) return;
+      const open = box.hasAttribute("hidden");
+      if (open) { whBankOpen.add(id); box.removeAttribute("hidden"); }
+      else { whBankOpen.delete(id); box.setAttribute("hidden", ""); }
+      b.textContent = open ? "계좌 입력 닫기" : (formatWhBankText(getWarehouse(id)) ? "입금 계좌 수정" : "입금 계좌 입력");
+      b.setAttribute("aria-expanded", open ? "true" : "false");
+      if (open) { const first = box.querySelector("input"); if (first) { try { first.focus(); } catch (_) {} } }
     }));
     list.querySelectorAll("[data-wh-add-admin]").forEach((b) => b.addEventListener("click", () => {
       if (!requireSuper()) return;
@@ -6351,7 +6532,8 @@ import {
     const id = "wh_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
     const maxOrder = sortedWarehouses().reduce((m, w) => Math.max(m, num(w.order)), 0);
     const now = Date.now();
-    saveWarehouseDoc({ id, name: nm, order: maxOrder + 1, note: "", admins: [], createdAt: now, updatedAt: now });
+    saveWarehouseDoc({ id, name: nm, order: maxOrder + 1, note: "", bank: "", accountNo: "", accountHolder: "", admins: [], createdAt: now, updatedAt: now });
+    whBankOpen.add(id);
     if (inp) inp.value = "";
     renderWarehouseAdminSheet();
     toast(`「${nm}」 창고를 추가했어요`);
