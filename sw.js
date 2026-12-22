@@ -2,7 +2,7 @@
    Only same-origin static shell files are cached; Firestore / Firebase Auth
    requests (other origins, including firestore.googleapis.com and
    identitytoolkit.googleapis.com) are never intercepted or cached. */
-const CACHE = "clink-io-shell-v14";
+const CACHE = "clink-io-shell-v15";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {

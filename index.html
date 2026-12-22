@@ -1201,6 +1201,9 @@
   .item-wh-badge { display: inline-block; margin-right: 4px; padding: 1px 6px; border-radius: 6px; background: var(--blue-bg); color: var(--blue); font-size: 11px; font-weight: 800; vertical-align: 1px; white-space: nowrap; }
   .sum-wh-label { display: inline-block; font-size: 12px; font-weight: 800; color: #FFFFFF; background: rgb(255 255 255 / .16); padding: 4px 10px; border-radius: 999px; white-space: nowrap; }
   .wh-notice { background: var(--amber-bg); color: var(--amber); font-size: 12px; font-weight: 600; line-height: 1.5; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; }
+  .wh-notice-title { font-weight: 800; }
+  .wh-notice-sub { margin-top: 3px; }
+  .wh-notice-link { display: inline-block; margin-top: 6px; color: var(--blue); font-weight: 800; text-decoration: underline; text-underline-offset: 2px; }
   .wh-sheet-list { display: flex; flex-direction: column; gap: 10px; padding-right: 2px; }
   .wh-card { background: var(--fill); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
   .wh-card-head { display: flex; align-items: center; gap: 6px; }
@@ -1227,6 +1230,8 @@
   .wh-admin-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .wh-admin-chip button { min-height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--quiet); font-size: 12px; font-weight: 800; cursor: pointer; border-radius: 999px; }
   .wh-admin-chip button.wh-copy { color: var(--blue); }
+  .wh-admin-chip button.wh-reset-mail { color: var(--blue); white-space: nowrap; }
+  .wh-admin-chip button.wh-reset-mail:disabled { opacity: .55; cursor: default; }
   .wh-admin-none { font-size: 12px; color: var(--faint); }
   .wh-add-admin-row { display: flex; gap: 6px; }
   .wh-add-admin-row .input { flex: 1; min-width: 0; min-height: 40px; padding: 6px 10px; font-size: 13px; }
@@ -2073,7 +2078,11 @@
         <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
-    <div class="wh-notice" id="whNotice">새 관리자 이메일은 추가 후 Firebase 콘솔(Authentication → 사용자 추가)에 같은 이메일·비밀번호로 1회 등록해야 로그인할 수 있어요.</div>
+    <div class="wh-notice" id="whNotice">
+      <div class="wh-notice-title">관리자 추가 시 비밀번호 설정 메일을 자동으로 요청해요.</div>
+      <div class="wh-notice-sub">처음 쓰는 이메일은 Firebase 콘솔(Authentication → 사용자 추가)에 1회 등록해야 실제 메일이 도착합니다.</div>
+      <a class="wh-notice-link" id="whConsoleLink" href="https://console.firebase.google.com/project/clink-io/authentication/users" target="_blank" rel="noopener">Firebase 사용자 추가 열기</a>
+    </div>
     <div class="wh-new-box">
       <label class="wh-name-label" for="whNewName">새 창고 추가</label>
       <div class="wh-add-row">
@@ -2158,6 +2167,7 @@ import {
   let seededDefaults = false;
   let whAdminPendingDelete = null;
   let whBankOpen = new Set(); // 입금 계좌 입력칸 펼침 상태
+  let whMailPending = new Set(); // v15 비밀번호 설정 메일 요청 중인 이메일
 
   const todayStr = () => {
     const d = new Date();
@@ -6371,6 +6381,39 @@ import {
     });
     return data;
   }
+  /* v15 관리자 비밀번호 설정 메일 — Firebase Auth sendPasswordResetEmail.
+     비밀번호는 입력·저장·노출하지 않고, Firebase가 보내는 설정(재설정) 메일만 요청한다. */
+  function resetMailErrorText(err) {
+    const code = (err && err.code) || "";
+    if (code === "auth/invalid-email") return "이메일 형식이 올바르지 않아요";
+    if (code === "auth/user-not-found") return "Firebase에 아직 등록되지 않은 이메일이에요 (콘솔에서 사용자 추가 후 다시 시도)";
+    if (code === "auth/missing-email") return "이메일을 입력해 주세요";
+    if (code === "auth/too-many-requests") return "시도가 너무 많아요. 잠시 후 다시 시도해 주세요";
+    if (code === "auth/network-request-failed") return "네트워크 연결을 확인해 주세요";
+    if (code === "auth/operation-not-allowed") return "이메일/비밀번호 로그인이 꺼져 있어요";
+    return code || (err && err.message) || "알 수 없는 오류";
+  }
+  async function requestAdminPasswordMail(email) {
+    const addr = normEmail(email);
+    if (!addr) return { ok: false, reason: "이메일을 입력해 주세요" };
+    try {
+      await sendPasswordResetEmail(auth, addr);
+      return { ok: true };
+    } catch (err) {
+      console.error(err);
+      return { ok: false, reason: resetMailErrorText(err) };
+    }
+  }
+  function syncResetMailButtons() {
+    const list = document.getElementById("whAdminList");
+    if (!list) return;
+    list.querySelectorAll("[data-wh-reset-mail]").forEach((b) => {
+      const em = normEmail(b.dataset.whResetMail);
+      const busy = whMailPending.has(em);
+      b.disabled = busy;
+      b.textContent = busy ? "발송 중…" : "📧 비번 메일";
+    });
+  }
   function renderWarehouseAdminSheet() {
     if (!isSuper()) return;
     const list = document.getElementById("whAdminList");
@@ -6387,7 +6430,10 @@ import {
       const bankText = formatWhBankText(w);
       const bankOpen = whBankOpen.has(w.id);
       const adminsHtml = admins.length
-        ? admins.map((e) => `<span class="wh-admin-chip"><span>${esc(e)}</span><button type="button" class="wh-copy" data-wh-copy="${esc(e)}">복사</button><button type="button" data-wh-rm-admin="${esc(e)}" data-wh-id="${esc(w.id)}" aria-label="관리자 삭제">×</button></span>`).join("")
+        ? admins.map((e) => {
+          const mailBusy = whMailPending.has(e);
+          return `<span class="wh-admin-chip"><span>${esc(e)}</span><button type="button" class="wh-copy" data-wh-copy="${esc(e)}">복사</button><button type="button" class="wh-reset-mail" data-wh-reset-mail="${esc(e)}"${mailBusy ? " disabled" : ""}>${mailBusy ? "발송 중…" : "📧 비번 메일"}</button><button type="button" data-wh-rm-admin="${esc(e)}" data-wh-id="${esc(w.id)}" aria-label="관리자 삭제">×</button></span>`;
+        }).join("")
         : `<span class="wh-admin-none">등록된 창고 관리자가 없어요 (총괄 관리자만 봐요)</span>`;
       const delHtml = whAdminPendingDelete === w.id
         ? `<div class="wh-del-confirm"><span>「${esc(w.name)}」 창고를 삭제할까요?</span><span><button type="button" class="btn btn-sm" data-wh-del-cancel="${esc(w.id)}">취소</button> <button type="button" class="btn btn-sm btn-danger" data-wh-del-confirm="${esc(w.id)}">삭제 확정</button></span></div>`
@@ -6462,7 +6508,7 @@ import {
       b.setAttribute("aria-expanded", open ? "true" : "false");
       if (open) { const first = box.querySelector("input"); if (first) { try { first.focus(); } catch (_) {} } }
     }));
-    list.querySelectorAll("[data-wh-add-admin]").forEach((b) => b.addEventListener("click", () => {
+    list.querySelectorAll("[data-wh-add-admin]").forEach((b) => b.addEventListener("click", async () => {
       if (!requireSuper()) return;
       const id = b.dataset.whAddAdmin;
       const w = getWarehouse(id);
@@ -6472,9 +6518,28 @@ import {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { toast("이메일 형식을 확인해 주세요"); if (inp) inp.focus(); return; }
       const admins = (w.admins || []).map(normEmail).filter(Boolean);
       if (admins.includes(email)) { toast("이미 등록된 창고 관리자예요"); return; }
+      if (whMailPending.has(email)) return;
+      whMailPending.add(email);
       saveWarehouseDoc({ ...w, admins: [...admins, email] });
       renderWarehouseAdminSheet();
-      toast(`${warehouseName(id)} 관리자에 ${email}을(를) 추가했어요`);
+      // v15: 관리자 추가 직후 비밀번호 설정(재설정) 메일을 자동으로 요청한다.
+      const res = await requestAdminPasswordMail(email);
+      whMailPending.delete(email);
+      syncResetMailButtons();
+      if (res.ok) toast(`${email} 추가 완료 · 비밀번호 설정 메일 발송 요청했어요`);
+      else toast(`${email} 추가 완료 · 추가는 됐지만 메일 발송 실패 (${res.reason})`);
+    }));
+    list.querySelectorAll("[data-wh-reset-mail]").forEach((b) => b.addEventListener("click", async () => {
+      if (!requireSuper()) return;
+      const email = normEmail(b.dataset.whResetMail);
+      if (!email || whMailPending.has(email)) return;
+      whMailPending.add(email);
+      syncResetMailButtons();
+      const res = await requestAdminPasswordMail(email);
+      whMailPending.delete(email);
+      syncResetMailButtons();
+      if (res.ok) toast(`${email}로 비밀번호 설정 메일 발송 요청했어요`);
+      else toast(`${email} 비밀번호 설정 메일 발송 실패 (${res.reason})`);
     }));
     list.querySelectorAll("[data-wh-rm-admin]").forEach((b) => b.addEventListener("click", () => {
       if (!requireSuper()) return;
