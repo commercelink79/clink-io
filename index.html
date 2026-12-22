@@ -1509,10 +1509,8 @@
             <tr>
               <th>상품명 / 일자</th>
               <th>수량</th>
-              <th>원가 합계</th>
               <th>입금가 합계</th>
               <th>판매가 합계</th>
-              <th>업체 수익(률)</th>
               <th>셀러 수익(률)</th>
             </tr>
           </thead>
@@ -1521,10 +1519,8 @@
       </div>
 
       <div class="preview-box" style="margin-top:14px;">
-        <div class="kv-row"><span>총 원가</span><strong id="stSumCost">0원</strong></div>
         <div class="kv-row"><span>총 입금가</span><strong id="stSumDep">0원</strong></div>
         <div class="kv-row"><span>총 판매가</span><strong id="stSumSale">0원</strong></div>
-        <div class="kv-row kv-big"><span>업체 수익 <span class="caption">(입금가 − 원가)</span></span><strong id="stSumVendorProfit" class="pos">0원 (0.0%)</strong></div>
         <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="stSumSellerProfit" class="pos">0원 (0.0%)</strong></div>
       </div>
 
@@ -1595,10 +1591,8 @@
         </label>
 
         <div class="preview-box">
-          <div class="kv-row"><span>총 원가</span><strong id="mrCost">0원</strong></div>
           <div class="kv-row"><span>총 입금가</span><strong id="mrDep">0원</strong></div>
           <div class="kv-row"><span>총 판매가</span><strong id="mrSale">0원</strong></div>
-          <div class="kv-row kv-big"><span>업체 수익 <span class="caption">(입금가 − 원가)</span></span><strong id="mrVendorProfit" class="pos">0원 (0.0%)</strong></div>
           <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="mrSellerProfit" class="pos">0원 (0.0%)</strong></div>
           <div class="kv-row"><span>수수료 · 기타 공제</span><strong id="mrDeduct">0원</strong></div>
           <div class="kv-row"><span>최종 정산 입금예정액 (입금가 − 공제)</span><strong id="mrSettle">0원</strong></div>
@@ -2696,43 +2690,37 @@ import {
     document.getElementById("stMeta").textContent = `창고: ${curWhName} · 기간: ${periodText}${partner ? " · 거래처: " + partner : ""} · 발행일: ${todayStr()}`;
     document.getElementById("stBadge").textContent = `출고 ${filtered.length}건`;
 
-    let tQty = 0, tCost = 0, tDep = 0, tSale = 0;
+    // v13: 정산서(셀러·거래처 공유 문서)에는 공급 측 단가·수익 정보를 표시하지 않는다.
+    // 입금가 / 판매가 / 셀러 수익(판매가 − 입금가) / 셀러 수익률(÷ 판매가 × 100)만 계산·표시한다.
+    let tQty = 0, tDep = 0, tSale = 0;
     const rowsHtml = filtered.map((it) => {
       const c = calcItemTotals(it);
-      tQty += c.qty; tCost += c.cost; tDep += c.deposit; tSale += c.sale;
+      tQty += c.qty; tDep += c.deposit; tSale += c.sale;
+      const whTag = curWh === "all" ? ` · ${esc(warehouseName(whIdOf(it)))}` : "";
       return `
         <tr>
-          <td><strong>${esc(it.name)}</strong><div class="caption">${esc(it.date || "-")}${it.partner ? " · " + esc(it.partner) : ""}</div></td>
+          <td><strong>${esc(it.name)}${it.size ? ` <span class="caption">(${esc(it.size)})</span>` : ""}</strong><div class="caption">${esc(it.date || "-")}${it.partner ? " · " + esc(it.partner) : ""}${whTag}</div></td>
           <td>${c.qty.toLocaleString("ko-KR")}</td>
-          <td>${won(c.cost)}</td>
           <td>${won(c.deposit)}</td>
           <td>${won(c.sale)}</td>
-          <td class="${c.vendorProfit >= 0 ? "pos" : "neg"}">${won(c.vendorProfit)}<div class="caption" style="color:inherit;">${fmtRate(c.vendorProfit, c.deposit)}</div></td>
           <td class="${c.sellerProfit >= 0 ? "pos" : "neg"}">${won(c.sellerProfit)}<div class="caption" style="color:inherit;">${fmtRate(c.sellerProfit, c.sale)}</div></td>
         </tr>`;
     }).join("");
 
-    const tVendor = tDep - tCost;
     const tSeller = tSale - tDep;
     document.getElementById("stTbody").innerHTML = filtered.length
       ? rowsHtml + `
         <tr class="sum-row">
           <td>합계</td>
           <td>${tQty.toLocaleString("ko-KR")}</td>
-          <td>${won(tCost)}</td>
           <td>${won(tDep)}</td>
           <td>${won(tSale)}</td>
-          <td class="${tVendor >= 0 ? "pos" : "neg"}">${won(tVendor)}<div class="caption" style="color:inherit;">${fmtRate(tVendor, tDep)}</div></td>
           <td class="${tSeller >= 0 ? "pos" : "neg"}">${won(tSeller)}<div class="caption" style="color:inherit;">${fmtRate(tSeller, tSale)}</div></td>
         </tr>`
-      : `<tr><td colspan="7" style="text-align:center; padding:26px 8px; color:var(--quiet);">해당 조건의 출고 내역이 없어요.</td></tr>`;
+      : `<tr><td colspan="5" style="text-align:center; padding:26px 8px; color:var(--quiet);">해당 조건의 출고 내역이 없어요.</td></tr>`;
 
-    document.getElementById("stSumCost").textContent = won(tCost);
     document.getElementById("stSumDep").textContent = won(tDep);
     document.getElementById("stSumSale").textContent = won(tSale);
-    const spV = document.getElementById("stSumVendorProfit");
-    spV.textContent = `${won(tVendor)} (${fmtRate(tVendor, tDep)})`;
-    spV.className = tVendor >= 0 ? "pos" : "neg";
     const spS = document.getElementById("stSumSellerProfit");
     spS.textContent = `${won(tSeller)} (${fmtRate(tSeller, tSale)})`;
     spS.className = tSeller >= 0 ? "pos" : "neg";
@@ -2740,12 +2728,12 @@ import {
     // CSV link
     if (lastCsvAutoUrl) URL.revokeObjectURL(lastCsvAutoUrl);
     const csvRows = [
-      ["날짜", "거래처", "상품명", "수량", "원가(단가)", "입금가(단가)", "판매가(단가)", "원가합계", "입금가합계", "판매가합계", "업체수익", "업체수익률", "셀러수익", "셀러수익률"],
+      ["날짜", "거래처", "창고", "상품명", "사이즈", "수량", "입금가(단가)", "판매가(단가)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률"],
       ...filtered.map((it) => {
         const c = calcItemTotals(it);
-        return [it.date || "", it.partner || "", it.name || "", c.qty, num(it.cost), num(it.deposit), num(it.sale), c.cost, c.deposit, c.sale, c.vendorProfit, fmtRate(c.vendorProfit, c.deposit), c.sellerProfit, fmtRate(c.sellerProfit, c.sale)];
+        return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, c.sellerProfit, fmtRate(c.sellerProfit, c.sale)];
       }),
-      ["합계", "", "", tQty, "", "", "", tCost, tDep, tSale, tVendor, fmtRate(tVendor, tDep), tSeller, fmtRate(tSeller, tSale)]
+      ["합계", "", "", "", "", tQty, "", "", tDep, tSale, tSeller, fmtRate(tSeller, tSale)]
     ];
     lastCsvAutoUrl = makeCsvHref(csvRows);
     const csvBtn = document.getElementById("btnCsvAutoSt");
@@ -2760,13 +2748,12 @@ import {
       "",
       ...filtered.map((it, i) => {
         const c = calcItemTotals(it);
-        return `${i + 1}. ${it.name} (${c.qty}개) | 원가 ${won(c.cost)} | 입금가 ${won(c.deposit)} | 판매가 ${won(c.sale)} | 업체 수익 ${won(c.vendorProfit)} (업체 수익률 ${fmtRate(c.vendorProfit, c.deposit)}) | 셀러 수익 ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.sale)})`;
+        const whTag = curWh === "all" ? ` | 창고 ${warehouseName(whIdOf(it))}` : "";
+        return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입금가 ${won(c.deposit)} | 판매가 ${won(c.sale)} | 셀러 수익 ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.sale)})`;
       }),
       "",
-      `총 원가: ${won(tCost)}`,
       `총 입금가: ${won(tDep)}`,
       `총 판매가: ${won(tSale)}`,
-      `총 업체 수익: ${won(tVendor)} (업체 수익률 ${fmtRate(tVendor, tDep)})`,
       `총 셀러 수익: ${won(tSeller)} (셀러 수익률 ${fmtRate(tSeller, tSale)})`
     ].join("\n");
   }
@@ -3042,7 +3029,7 @@ import {
     document.getElementById("mFeePct").value = "";
     document.getElementById("mExtraDeduct").value = "";
     document.getElementById("mMemo").value = "";
-    ui.manualLines = [{ id: uid(), name: "", qty: 1, cost: "", deposit: "", sale: "" }];
+    ui.manualLines = [{ id: uid(), name: "", qty: 1, deposit: "", sale: "" }];
     fillWarehouseSelect(document.getElementById("mWarehouse"), null);
     renderManualLines();
     calcManualTotals();
@@ -3058,12 +3045,9 @@ import {
         </div>
         <div class="grid-2" style="margin-bottom:8px;">
           <label class="field" style="margin:0;"><span class="field-label">수량</span><input type="number" class="input ml-qty" inputmode="numeric" min="1" value="${esc(ln.qty)}"></label>
-          <label class="field" style="margin:0;"><span class="field-label">원가(개당)</span><input type="number" class="input ml-cost" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.cost)}"></label>
-        </div>
-        <div class="grid-2">
           <label class="field" style="margin:0;"><span class="field-label">입금가(개당)</span><input type="number" class="input ml-dep" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.deposit)}"></label>
-          <label class="field" style="margin:0;"><span class="field-label">판매가(개당)</span><input type="number" class="input ml-sale" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.sale)}"></label>
         </div>
+        <label class="field" style="margin:0;"><span class="field-label">판매가(개당)</span><input type="number" class="input ml-sale" inputmode="numeric" min="0" placeholder="0" value="${esc(ln.sale)}"></label>
       </div>`).join("");
 
     wrap.querySelectorAll(".manual-line").forEach((el) => {
@@ -3071,7 +3055,6 @@ import {
       const ln = ui.manualLines[idx];
       el.querySelector(".ml-name").addEventListener("input", (e) => { ln.name = e.target.value; calcManualTotals(); });
       el.querySelector(".ml-qty").addEventListener("input", (e) => { ln.qty = e.target.value; calcManualTotals(); });
-      el.querySelector(".ml-cost").addEventListener("input", (e) => { ln.cost = e.target.value; calcManualTotals(); });
       el.querySelector(".ml-dep").addEventListener("input", (e) => { ln.deposit = e.target.value; calcManualTotals(); });
       el.querySelector(".ml-sale").addEventListener("input", (e) => { ln.sale = e.target.value; calcManualTotals(); });
       const del = el.querySelector(".ml-del");
@@ -3084,11 +3067,11 @@ import {
   }
 
   function calcManualTotals() {
-    let tQty = 0, tCost = 0, tDep = 0, tSale = 0;
+    // v13: 수동 정산서(셀러·거래처 공유 문서)에서는 공급 측 단가·수익을 계산·표시하지 않는다.
+    let tQty = 0, tDep = 0, tSale = 0;
     for (const ln of ui.manualLines) {
       const q = Math.max(0, num(ln.qty));
       tQty += q;
-      tCost += num(ln.cost) * q;
       tDep += num(ln.deposit) * q;
       tSale += num(ln.sale) * q;
     }
@@ -3097,15 +3080,10 @@ import {
     const feeAmt = tSale * (feePct / 100);
     const deduct = feeAmt + extra;
     const settle = tDep - deduct;
-    const vendorProfit = tDep - tCost;
     const sellerProfit = tSale - tDep;
 
-    document.getElementById("mrCost").textContent = won(tCost);
     document.getElementById("mrDep").textContent = won(tDep);
     document.getElementById("mrSale").textContent = won(tSale);
-    const mv = document.getElementById("mrVendorProfit");
-    mv.textContent = `${won(vendorProfit)} (${fmtRate(vendorProfit, tDep)})`;
-    mv.className = vendorProfit >= 0 ? "pos" : "neg";
     const ms = document.getElementById("mrSellerProfit");
     ms.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, tSale)})`;
     ms.className = sellerProfit >= 0 ? "pos" : "neg";
@@ -3119,23 +3097,23 @@ import {
     const csvRows = [
       ["정산서", title, "정산일", document.getElementById("mDate").value || todayStr(), "거래처", document.getElementById("mPartner").value.trim()],
       [],
-      ["상품명", "수량", "원가(개당)", "입금가(개당)", "판매가(개당)", "원가합계", "입금가합계", "판매가합계", "업체수익", "업체수익률", "셀러수익", "셀러수익률"],
+      ["상품명", "수량", "입금가(개당)", "판매가(개당)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률"],
       ...ui.manualLines.map((ln) => {
         const q = Math.max(0, num(ln.qty));
-        const lc = num(ln.cost) * q, ld = num(ln.deposit) * q, ls = num(ln.sale) * q;
-        const lv = ld - lc, lse = ls - ld;
-        return [ln.name || "", q, num(ln.cost), num(ln.deposit), num(ln.sale), lc, ld, ls, lv, fmtRate(lv, ld), lse, fmtRate(lse, ls)];
+        const ld = num(ln.deposit) * q, ls = num(ln.sale) * q;
+        const lse = ls - ld;
+        return [ln.name || "", q, num(ln.deposit), num(ln.sale), ld, ls, lse, fmtRate(lse, ls)];
       }),
-      ["합계", tQty, "", "", "", tCost, tDep, tSale, Math.round(vendorProfit), fmtRate(vendorProfit, tDep), Math.round(sellerProfit), fmtRate(sellerProfit, tSale)],
-      ["공제(수수료+기타)", "", "", "", "", "", "", "", "", "", "", Math.round(deduct)],
-      ["최종 정산입금예정액", "", "", "", "", "", "", "", "", "", "", Math.round(settle)]
+      ["합계", tQty, "", "", tDep, tSale, Math.round(sellerProfit), fmtRate(sellerProfit, tSale)],
+      ["공제(수수료+기타)", "", "", "", "", "", "", Math.round(deduct)],
+      ["최종 정산입금예정액", "", "", "", "", "", "", Math.round(settle)]
     ];
     lastCsvManualUrl = makeCsvHref(csvRows);
     const csvEl = document.getElementById("btnCsvManual");
     csvEl.href = lastCsvManualUrl;
-    csvEl.download = `${title.replace(/[\\/:*?"<>|]/g, "_")}.csv`;
+    csvEl.download = `${title.replace(/[\\\\/:*?"<>|]/g, "_")}.csv`;
 
-    return { tQty, tCost, tDep, tSale, vendorProfit, sellerProfit, feePct, extra, deduct, settle };
+    return { tQty, tDep, tSale, sellerProfit, feePct, extra, deduct, settle };
   }
 
   function formatManualText() {
@@ -3148,17 +3126,15 @@ import {
       `[${title}]`,
       `정산일: ${dt}${partner ? " · 거래처: " + partner : ""}`,
       "",
-      ...ui.manualLines.filter((l) => l.name || num(l.sale) || num(l.cost) || num(l.deposit)).map((l, i) => {
+      ...ui.manualLines.filter((l) => l.name || num(l.sale) || num(l.deposit)).map((l, i) => {
         const q = Math.max(0, num(l.qty));
-        const lc = num(l.cost) * q, ld = num(l.deposit) * q, ls = num(l.sale) * q;
-        const lv = ld - lc, lse = ls - ld;
-        return `${i + 1}. ${l.name || "항목"} (${q}개) | 원가 ${won(lc)} | 입금가 ${won(ld)} | 판매가 ${won(ls)} | 업체 수익 ${won(lv)} (업체 수익률 ${fmtRate(lv, ld)}) | 셀러 수익 ${won(lse)} (셀러 수익률 ${fmtRate(lse, ls)})`;
+        const ld = num(l.deposit) * q, ls = num(l.sale) * q;
+        const lse = ls - ld;
+        return `${i + 1}. ${l.name || "항목"} (${q}개) | 입금가 ${won(ld)} | 판매가 ${won(ls)} | 셀러 수익 ${won(lse)} (셀러 수익률 ${fmtRate(lse, ls)})`;
       }),
       "",
-      `총 원가: ${won(c.tCost)}`,
       `총 입금가: ${won(c.tDep)}`,
       `총 판매가: ${won(c.tSale)}`,
-      `총 업체 수익: ${won(c.vendorProfit)} (업체 수익률 ${fmtRate(c.vendorProfit, c.tDep)})`,
       `총 셀러 수익: ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.tSale)})`,
       `수수료·공제: ${won(c.deduct)}`,
       `최종 입금예정액: ${won(c.settle)}`,
@@ -3175,14 +3151,13 @@ import {
       return;
     }
     wrap.innerHTML = docs.map((d) => {
-      const dv = d.vendorProfit != null ? num(d.vendorProfit) : (num(d.totalDeposit) - num(d.totalCost));
       const ds = d.sellerProfit != null ? num(d.sellerProfit) : (num(d.totalSale) - num(d.totalDeposit));
       return `
       <div class="item-row" style="cursor:default;">
         <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
           <div class="item-name">${esc(d.title || "수동 정산서")}</div>
           <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""} · ${(d.lines || []).length}항목</div>
-          <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">판매 ${won(d.totalSale)} · 업체 수익 <span class="${dv >= 0 ? "pos" : "neg"}">${won(dv)} (${fmtRate(dv, num(d.totalDeposit))})</span> · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (${fmtRate(ds, num(d.totalSale))})</span></div>
+          <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (${fmtRate(ds, num(d.totalSale))})</span></div>
         </button>
         <button type="button" class="btn btn-sm btn-ghost" data-del-manual="${esc(d.id)}" aria-label="삭제">
           <svg class="glyph" style="width:18px;height:18px;" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
@@ -3201,7 +3176,7 @@ import {
         document.getElementById("mFeePct").value = d.feePct || "";
         document.getElementById("mExtraDeduct").value = d.extra || "";
         document.getElementById("mMemo").value = d.memo || "";
-        ui.manualLines = (d.lines || []).length ? d.lines : [{ id: uid(), name: "", qty: 1, cost: "", deposit: "", sale: "" }];
+        ui.manualLines = (d.lines || []).length ? d.lines : [{ id: uid(), name: "", qty: 1, deposit: "", sale: "" }];
         fillWarehouseSelect(document.getElementById("mWarehouse"), d.warehouseId || null);
         renderManualLines();
         calcManualTotals();
@@ -3404,7 +3379,7 @@ import {
     document.getElementById(id).addEventListener("input", calcManualTotals);
   });
   document.getElementById("btnAddManualLine").addEventListener("click", () => {
-    ui.manualLines.push({ id: uid(), name: "", qty: 1, cost: "", deposit: "", sale: "" });
+    ui.manualLines.push({ id: uid(), name: "", qty: 1, deposit: "", sale: "" });
     renderManualLines();
     calcManualTotals();
   });
@@ -3427,13 +3402,10 @@ import {
       feePct: document.getElementById("mFeePct").value,
       extra: document.getElementById("mExtraDeduct").value,
       memo: document.getElementById("mMemo").value.trim(),
-      lines: ui.manualLines.map((l) => ({ ...l })),
-      totalCost: c.tCost,
+      lines: ui.manualLines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, deposit: l.deposit, sale: l.sale })),
       totalDeposit: c.tDep,
       totalSale: c.tSale,
-      vendorProfit: c.vendorProfit,
       sellerProfit: c.sellerProfit,
-      profit: c.vendorProfit,
       updatedAt: Date.now()
     };
     saveManual(doc);
