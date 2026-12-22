@@ -1604,14 +1604,18 @@
           <span class="field-label">정산서 제목</span>
           <input type="text" class="input" id="mTitle" placeholder="예: 12월 21일 거래처 정산">
         </label>
+        <label class="field">
+          <span class="field-label">정산일</span>
+          <input type="date" class="input" id="mDate">
+        </label>
         <div class="grid-2">
           <label class="field">
-            <span class="field-label">정산일</span>
-            <input type="date" class="input" id="mDate">
+            <span class="field-label">업체명</span>
+            <input type="text" class="input" id="mPartner" list="scanPartnerList" placeholder="예: 커머스링크" autocomplete="off" spellcheck="false">
           </label>
           <label class="field">
-            <span class="field-label">거래처 / 담당자</span>
-            <input type="text" class="input" id="mPartner" placeholder="예: 커머스링크">
+            <span class="field-label">셀러명</span>
+            <input type="text" class="input" id="mSeller" list="scanSellerList" placeholder="예: 신은경" autocomplete="off" spellcheck="false">
           </label>
         </div>
 
@@ -2046,7 +2050,7 @@
 
     <div class="grid-2 scan-party-row" style="margin-bottom: 4px;">
       <label class="field" style="margin-bottom:0;">
-        <span class="field-label">거래처명</span>
+        <span class="field-label">업체명</span>
         <input type="text" class="input" id="scanPartner" list="scanPartnerList" placeholder="예: 커머스링크" autocomplete="off" spellcheck="false">
       </label>
       <label class="field" style="margin-bottom:0;">
@@ -2234,6 +2238,140 @@ import {
     toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
   }
 
+  /* ============================================================
+     v17 뒤로 가기 내비게이션 (History API)
+     - 시트/모달을 열면 히스토리 항목을 1개 쌓고(pushState), 뒤로 가기(popstate)에서는
+       가장 위에 열린 시트 1개만 닫는다. 겹쳐 열린 시트는 한 겹씩 차례로 닫힌다.
+     - 탭을 바꾸면 히스토리에 쌓아 뒤로 가기로 직전 탭에 돌아간다.
+     - 시트도 없고 돌아갈 탭도 없는 초기 입출고 화면에서는 가로채지 않는다
+       → 기본 뒤로 가기 동작으로 앱이 바로 닫힌다(종료 가드·토스트 없음).
+     - UI(×·배경 탭·저장 완료)로 닫으면 history.back()으로 그 항목을 소비해 유령 항목을 남기지 않는다.
+     - WebView 등에서 History API가 막혀도(SecurityError 등) try/catch로 앱 기능은 그대로 동작한다.
+     ============================================================ */
+  const NAV = {
+    ok: true,        // History API를 쓸 수 있음
+    stack: [],       // 현재 항목 위로 쌓아 둔 층 [{ kind: "sheet", id } | { kind: "tab", tab }]
+    queue: [],       // UI 닫기의 history.back() popstate가 도착하면 실행할 push 작업
+    pendingBack: 0,  // UI 닫기로 호출한 history.back()의 popstate를 기다리는 수
+    discarding: 0    // 로그아웃 정리 등으로 history.go() 한 이동의 popstate를 무시할 수
+  };
+  let navApplyingPop = false; // popstate로 시트를 닫는 중 (close 함수가 history.back()을 다시 부르지 않게)
+
+  function navLayerState(layer) {
+    if (layer.kind === "tab") return { clinkLayer: "tab", tab: layer.tab };
+    return { clinkLayer: "sheet", id: layer.id };
+  }
+  function navSameLayer(a, b) {
+    if (!a || !b || a.kind !== b.kind) return false;
+    return a.kind === "tab" ? a.tab === b.tab : a.id === b.id;
+  }
+  function navTop() { return NAV.stack.length ? NAV.stack[NAV.stack.length - 1] : null; }
+  function navAppActive() {
+    // 로그인 게이트가 앱 본문을 가리고 있으면 내비게이션 층을 만들지 않는다.
+    const root = document.getElementById("appRoot");
+    return !root || !root.hidden;
+  }
+  function navFlushQueue() {
+    if (NAV.pendingBack > 0) return;
+    while (NAV.queue.length) {
+      const item = NAV.queue.shift();
+      if (item && item.run) { try { item.run(); } catch (_) { NAV.ok = false; break; } }
+    }
+  }
+  function navEnqueuePush(layer) {
+    if (!NAV.ok || navApplyingPop || !navAppActive()) return;
+    const run = () => {
+      if (!NAV.ok) return;
+      try {
+        history.pushState(navLayerState(layer), "");
+        NAV.stack.push(layer);
+      } catch (_) { NAV.ok = false; }
+    };
+    if (NAV.pendingBack > 0) NAV.queue.push({ layer: layer, run: run });
+    else run();
+  }
+  function navPushSheet(id) {
+    if (!NAV.ok) return;
+    const top = navTop();
+    if (top && navSameLayer(top, { kind: "sheet", id: id })) return; // 이미 최상단이 같은 시트면 중복 push 금지
+    navEnqueuePush({ kind: "sheet", id: id });
+  }
+  function navPushTab(tab) {
+    navEnqueuePush({ kind: "tab", tab: tab });
+  }
+  function navReleaseSheet(id) {
+    if (!NAV.ok || navApplyingPop) return;
+    // 아직 실행되지 않은 같은 시트의 push는 취소한다.
+    NAV.queue = NAV.queue.filter((q) => !(q.layer && q.layer.kind === "sheet" && q.layer.id === id));
+    const top = navTop();
+    if (!(top && top.kind === "sheet" && top.id === id)) return;
+    NAV.stack.pop();
+    NAV.pendingBack++;
+    try {
+      history.back();
+    } catch (_) {
+      NAV.ok = false;
+      NAV.pendingBack = Math.max(0, NAV.pendingBack - 1);
+      navFlushQueue();
+    }
+  }
+  function navHandleBack(landed) {
+    if (!navAppActive()) return;
+    const top = navTop();
+    if (!top) return; // 돌아갈 시트/탭이 없으면 기본 뒤로 가기(앱 종료)에 맡긴다.
+    navApplyingPop = true;
+    try {
+      if (top.kind === "sheet") {
+        NAV.stack.pop();
+        navCloseSheetForBack(top.id);
+      } else if (top.kind === "tab") {
+        NAV.stack.pop();
+        const nextTop = navTop();
+        const tab = (landed && landed.clinkLayer === "tab" && typeof landed.tab === "string") ? landed.tab
+          : (nextTop && nextTop.kind === "tab" ? nextTop.tab : "io");
+        activateTab(tab);
+      }
+    } finally {
+      navApplyingPop = false;
+    }
+  }
+  function navCloseSheetForBack(id) {
+    switch (id) {
+      case "ioSheet": closeIoSheet(); break;
+      case "textSheet": closeCopySheet(); break;
+      case "photoModal": closePhotoModal(); break;
+      case "barcodeList": closeBarcodeList(); break;
+      case "labelSheet": closeLabelSheet(); break;
+      case "scanSheet": closeScanSheet(); break;
+      case "scanManual": closeScanManual(); break;
+      case "whAdmin": closeWarehouseAdminSheet(); break;
+    }
+  }
+  // 로그아웃 등으로 로그인 화면이 뜰 때: 쌓아 둔 층을 비우고, 쌓인 항목 수만큼 한 번에 되돌려 유령 항목을 남기지 않는다.
+  function navResetForGate() {
+    if (!NAV.ok) { NAV.stack = []; NAV.queue = []; return; }
+    const n = NAV.stack.length;
+    NAV.stack = [];
+    NAV.queue = [];
+    if (n > 0 && NAV.pendingBack === 0) {
+      NAV.discarding++;
+      try { history.go(-n); } catch (_) { NAV.discarding = Math.max(0, NAV.discarding - 1); }
+    }
+  }
+  window.addEventListener("popstate", (ev) => {
+    if (NAV.discarding > 0) {
+      NAV.discarding--;
+      navFlushQueue();
+      return;
+    }
+    if (NAV.pendingBack > 0) {
+      NAV.pendingBack--;
+      navFlushQueue();
+      return;
+    }
+    navHandleBack(ev.state);
+  });
+
   function showCopySheet(title, text) {
     document.getElementById("textSheetTitle").textContent = title || "정산서 텍스트";
     const ta = document.getElementById("plainCopyArea");
@@ -2241,11 +2379,29 @@ import {
     const bd = document.getElementById("textSheetBackdrop");
     bd.classList.add("open");
     bd.setAttribute("aria-hidden", "false");
+    navPushSheet("textSheet");
   }
   function closeCopySheet() {
     const bd = document.getElementById("textSheetBackdrop");
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("textSheet");
+  }
+
+  // v17: 상품 사진 확대 모달도 뒤로 가기로 닫히도록 open/close 한 쌍으로 묶는다.
+  function openPhotoModal(src) {
+    if (!src) return;
+    document.getElementById("photoModalImg").src = src;
+    const pm = document.getElementById("photoModal");
+    pm.classList.add("open");
+    pm.setAttribute("aria-hidden", "false");
+    navPushSheet("photoModal");
+  }
+  function closePhotoModal() {
+    const pm = document.getElementById("photoModal");
+    pm.classList.remove("open");
+    pm.setAttribute("aria-hidden", "true");
+    navReleaseSheet("photoModal");
   }
 
   function makeCsvHref(rows) {
@@ -2704,11 +2860,7 @@ import {
           e.stopPropagation();
           const it = itemsCache.find((x) => x.id === z.dataset.zoom);
           const p = safeImg(it && it.photo);
-          if (p) {
-            document.getElementById("photoModalImg").src = p;
-            document.getElementById("photoModal").classList.add("open");
-            document.getElementById("photoModal").setAttribute("aria-hidden", "false");
-          }
+          if (p) openPhotoModal(p);
           return;
         }
         const lb = e.target.closest("[data-label]");
@@ -2989,12 +3141,14 @@ import {
     resetInBarcodeState();
     document.getElementById("ioSheetBackdrop").classList.add("open");
     document.getElementById("ioSheetBackdrop").setAttribute("aria-hidden", "false");
+    navPushSheet("ioSheet");
     if (ui.formType === "out" && !ui.editingId) setTimeout(() => { try { document.getElementById("outScanInput").focus(); } catch (_) {} }, 80);
   }
 
   function closeIoSheet() {
     document.getElementById("ioSheetBackdrop").classList.remove("open");
     document.getElementById("ioSheetBackdrop").setAttribute("aria-hidden", "true");
+    navReleaseSheet("ioSheet");
   }
 
   function syncTypeSeg() {
@@ -3351,6 +3505,7 @@ import {
     document.getElementById("mTitle").value = "";
     document.getElementById("mDate").value = todayStr();
     document.getElementById("mPartner").value = "";
+    document.getElementById("mSeller").value = "";
     document.getElementById("mFeePct").value = "";
     document.getElementById("mExtraDeduct").value = "";
     document.getElementById("mMemo").value = "";
@@ -3423,7 +3578,7 @@ import {
     if (lastCsvManualUrl) URL.revokeObjectURL(lastCsvManualUrl);
     const title = document.getElementById("mTitle").value.trim() || `수동정산서_${document.getElementById("mDate").value || todayStr()}`;
     const csvRows = [
-      ["정산서", title, "정산일", document.getElementById("mDate").value || todayStr(), "거래처", document.getElementById("mPartner").value.trim()],
+      ["정산서", title, "정산일", document.getElementById("mDate").value || todayStr(), "업체명", document.getElementById("mPartner").value.trim(), "셀러명", document.getElementById("mSeller").value.trim()],
       [],
       ["상품명", "수량", "입금가(개당)", "판매가(개당)", "입금가합계", "판매가합계", "셀러수익", "셀러수익률"],
       ...ui.manualLines.map((ln) => {
@@ -3450,10 +3605,11 @@ import {
     const title = document.getElementById("mTitle").value.trim() || "수동 정산서";
     const dt = document.getElementById("mDate").value || todayStr();
     const partner = document.getElementById("mPartner").value.trim();
+    const seller = document.getElementById("mSeller").value.trim();
     const memo = document.getElementById("mMemo").value.trim();
     return [
       `[${title}]`,
-      `정산일: ${dt}${partner ? " · 거래처: " + partner : ""}`,
+      `정산일: ${dt}${partner ? " · 업체명: " + partner : ""}${seller ? " · 셀러명: " + seller : ""}`,
       "",
       ...ui.manualLines.filter((l) => l.name || num(l.sale) || num(l.deposit)).map((l, i) => {
         const q = Math.max(0, num(l.qty));
@@ -3487,7 +3643,7 @@ import {
       <div class="item-row" style="cursor:default;">
         <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
           <div class="item-name">${esc(d.title || "수동 정산서")}</div>
-          <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""} · ${(d.lines || []).length}항목</div>
+          <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목</div>
           <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (${fmtRate(ds, num(d.totalSale))})</span></div>
           ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
         </button>
@@ -3506,6 +3662,7 @@ import {
         document.getElementById("mTitle").value = d.title || "";
         document.getElementById("mDate").value = d.date || todayStr();
         document.getElementById("mPartner").value = d.partner || "";
+        document.getElementById("mSeller").value = d.seller || "";
         document.getElementById("mFeePct").value = d.feePct || "";
         document.getElementById("mExtraDeduct").value = d.extra || "";
         document.getElementById("mMemo").value = d.memo || "";
@@ -3521,18 +3678,33 @@ import {
         deleteManualKey(btn.dataset.delManual);
         if (ui.editingManualId === btn.dataset.delManual) ui.editingManualId = null;
         renderManualSaved();
+        refreshScanPartyLists();
         toast("삭제했어요");
       });
     });
   }
 
   // Wire events
+  // v17: 탭도 히스토리에 쌓아 뒤로 가기로 직전 탭에 돌아간다. 같은 탭을 다시 눌렀을 때는 중복 push하지 않는다.
+  function currentTab() {
+    const cur = document.querySelector(".tab-btn.active");
+    return (cur && cur.dataset.tab) || "io";
+  }
+  function activateTab(tab) {
+    const btn = document.querySelector('.tab-btn[data-tab="' + tab + '"]');
+    if (!btn) return;
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    const panel = document.getElementById("panel-" + btn.dataset.tab);
+    if (panel) panel.classList.add("active");
+  }
   document.querySelectorAll(".tab-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
-      document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-      document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-      btn.classList.add("active");
-      document.getElementById("panel-" + btn.dataset.tab).classList.add("active");
+      const tab = btn.dataset.tab;
+      if (tab === currentTab()) return; // 이미 보이는 탭 → 중복 push 금지
+      activateTab(tab);
+      navPushTab(tab);
     });
   });
 
@@ -3637,10 +3809,7 @@ import {
     ui.formPhoto = "";
     syncPhotoPreview();
   });
-  document.getElementById("photoModal").addEventListener("click", () => {
-    document.getElementById("photoModal").classList.remove("open");
-    document.getElementById("photoModal").setAttribute("aria-hidden", "true");
-  });
+  document.getElementById("photoModal").addEventListener("click", closePhotoModal);
 
   document.getElementById("btnToggleOut").addEventListener("click", () => {
     ui.formType = ui.formType === "out" ? "in" : "out";
@@ -3708,7 +3877,7 @@ import {
   });
 
   // Manual events
-  ["mTitle", "mDate", "mPartner", "mFeePct", "mExtraDeduct", "mMemo"].forEach((id) => {
+  ["mTitle", "mDate", "mPartner", "mSeller", "mFeePct", "mExtraDeduct", "mMemo"].forEach((id) => {
     document.getElementById(id).addEventListener("input", calcManualTotals);
   });
   (function () {
@@ -3741,6 +3910,7 @@ import {
       title: document.getElementById("mTitle").value.trim() || `${document.getElementById("mDate").value || todayStr()} 정산서`,
       date: document.getElementById("mDate").value || todayStr(),
       partner: document.getElementById("mPartner").value.trim(),
+      seller: document.getElementById("mSeller").value.trim(),
       feePct: document.getElementById("mFeePct").value,
       extra: document.getElementById("mExtraDeduct").value,
       memo: document.getElementById("mMemo").value.trim(),
@@ -3753,6 +3923,7 @@ import {
     saveManual(doc);
     ui.editingManualId = doc.id;
     renderManualSaved();
+    refreshScanPartyLists();
     toast("수동 정산서를 저장했어요");
   });
   document.getElementById("btnCopyManual").addEventListener("click", () => showCopySheet("수동 정산서 텍스트", formatManualText()));
@@ -4617,12 +4788,14 @@ import {
     const bd = document.getElementById("labelSheetBackdrop");
     bd.classList.add("open");
     bd.setAttribute("aria-hidden", "false");
+    navPushSheet("labelSheet");
   }
   function closeLabelSheet() {
     if (labelState.saveTimer) saveLabelDraft();
     const bd = document.getElementById("labelSheetBackdrop");
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("labelSheet");
   }
   function labelDraftItem(it) {
     if (!it) return it;
@@ -5360,11 +5533,13 @@ import {
     renderBarcodeList();
     const bd = document.getElementById("barcodeListBackdrop");
     if (bd) { bd.classList.add("open"); bd.setAttribute("aria-hidden", "false"); }
+    navPushSheet("barcodeList");
   }
   function closeBarcodeList() {
     bcListState.open = false;
     const bd = document.getElementById("barcodeListBackdrop");
     if (bd) { bd.classList.remove("open"); bd.setAttribute("aria-hidden", "true"); }
+    navReleaseSheet("barcodeList");
   }
   function refreshBarcodeListIfOpen() {
     if (bcListState.open) renderBarcodeList();
@@ -5479,12 +5654,12 @@ import {
   };
   const SCAN_DEFAULT_PARTNER = "바코드 출고";
 
-  // v16: 거래처명·셀러명 입력칸의 datalist 후보 — 현재 권한으로 볼 수 있는 창고 범위(inWarehouseScope)의
-  // 저장된 partner·seller 고유값만 채운다(v9 창고 격리 유지: 권한 밖 창고 값은 절대 넣지 않는다).
+  // v16→v17: 업체명·셀러명 입력칸(출고 스캔·수동 정산서)의 datalist 후보 — 현재 권한으로 볼 수 있는 창고 범위(inWarehouseScope)의
+  // 저장된 items + manual_settlements의 partner·seller 고유값만 채운다(v9 창고 격리 유지: 권한 밖 창고 값은 절대 넣지 않는다).
   function refreshScanPartyLists() {
     const partners = new Set();
     const sellers = new Set();
-    for (const it of itemsCache) {
+    for (const it of [...itemsCache, ...manualsCache]) {
       if (!inWarehouseScope(it)) continue;
       const p = String(it.partner || "").trim();
       const s = String(it.seller || "").trim();
@@ -5525,6 +5700,7 @@ import {
     } else {
       startScanCamera();
     }
+    navPushSheet("scanSheet");
   }
   function closeScanSheet() {
     stopScanCamera();
@@ -5534,6 +5710,7 @@ import {
     const bd = document.getElementById("scanSheetBackdrop");
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("scanSheet");
   }
   function stopScanCamera() {
     scanState.running = false;
@@ -6232,6 +6409,7 @@ import {
     updateScanManualConfirm();
     bd.classList.add("open");
     bd.setAttribute("aria-hidden", "false");
+    navPushSheet("scanManual");
     setTimeout(() => { try { if (codeInp) codeInp.focus(); } catch (_) {} }, 60);
   }
   function closeScanManual() {
@@ -6239,6 +6417,7 @@ import {
     if (!bd || !bd.classList.contains("open")) return;
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("scanManual");
   }
   function submitScanManualCode() {
     const inp = document.getElementById("scanManualCode");
@@ -6553,6 +6732,7 @@ import {
         });
       }
       renderManualSaved();
+      refreshScanPartyLists(); // v17: 수동 정산서(partner·seller)도 업체명/셀러명 datalist 후보에 반영
     }, (err) => {
       console.error(err);
     });
@@ -6673,6 +6853,7 @@ import {
       elReset.hidden = false;
       elSub.textContent = "관리자 계정으로 로그인해 주세요.";
       setAuthMsg("");
+      navResetForGate();
     }
   });
 
@@ -6750,6 +6931,7 @@ import {
     if (!bd) return;
     bd.classList.add("open");
     bd.setAttribute("aria-hidden", "false");
+    navPushSheet("whAdmin");
   }
   function closeWarehouseAdminSheet() {
     whAdminPendingDelete = null;
@@ -6757,6 +6939,7 @@ import {
     if (!bd) return;
     bd.classList.remove("open");
     bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("whAdmin");
   }
   async function copyTextValue(text) {
     const t = String(text == null ? "" : text);
