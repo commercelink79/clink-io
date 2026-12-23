@@ -671,6 +671,18 @@
   .empty p { margin: 4px 0 14px; font-size: 14px; }
   .empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 
+  /* v19 인앱 카메라 촬영 시트 · 입출고 폼 임시저장 배너 */
+  .photcam-backdrop .sheet { max-height: 94vh; }
+  .photcam-view { position: relative; width: 100%; background: #000; border-radius: 14px; overflow: hidden; margin-bottom: 8px; display: none; }
+  .photcam-view.on { display: block; }
+  .photcam-view video { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #000; }
+  .photcam-status { min-height: 18px; font-size: 13px; color: var(--quiet); margin-bottom: 8px; }
+  .photcam-status.warn { color: var(--red); font-weight: 700; }
+  .photcam-fallback { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+  .photcam-fallback[hidden] { display: none; }
+  .io-draft-banner { background: var(--blue-bg, #EBF1FE); color: var(--blue); font-size: 13px; font-weight: 700; padding: 9px 12px; border-radius: 12px; margin-bottom: 10px; }
+  .io-draft-banner[hidden] { display: none; }
+
   /* Bottom Sheet Modal */
   .sheet-backdrop {
     position: fixed;
@@ -1683,6 +1695,8 @@
       </button>
     </div>
 
+    <div class="io-draft-banner" id="ioDraftBanner" hidden>이전에 작성하던 내용을 복원했어요</div>
+
     <div class="seg" id="fTypeSeg">
       <button type="button" data-val="in" class="active">입고</button>
       <button type="button" data-val="out">출고</button>
@@ -1826,6 +1840,30 @@
     </div>
 
     <button type="button" class="btn btn-key btn-block" id="btnSaveIo">저장하기</button>
+  </div>
+</div>
+
+<!-- v19 In-app Camera Capture Sheet (상품 사진 · 타업체 바코드 사진 공용) -->
+<div class="sheet-backdrop photcam-backdrop" id="photoCamBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="photoCamTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="photoCamTitle">사진 촬영</h2>
+      <button type="button" class="btn btn-ghost" id="btnClosePhotoCam" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="photcam-view" id="photoCamView">
+      <video id="photoCamVideo" playsinline muted autoplay></video>
+    </div>
+    <div class="photcam-status" id="photoCamStatus" role="status" aria-live="polite"></div>
+    <div class="photcam-fallback" id="photoCamFallback" hidden>
+      <button type="button" class="btn btn-sm btn-key" id="btnPhotoCamExternal">외부 카메라로 열기</button>
+      <button type="button" class="btn btn-sm" id="btnPhotoCamAlbum" style="background:var(--card);">앨범에서 선택</button>
+    </div>
+    <div class="actions-row">
+      <button type="button" class="btn btn-key" id="btnPhotoCamShoot">📷 촬영</button>
+      <button type="button" class="btn" id="btnPhotoCamCancel">취소</button>
+    </div>
   </div>
 </div>
 
@@ -2337,6 +2375,7 @@ import {
   function navCloseSheetForBack(id) {
     switch (id) {
       case "ioSheet": closeIoSheet(); break;
+      case "photoCam": closePhotoCam(); break;
       case "textSheet": closeCopySheet(); break;
       case "photoModal": closePhotoModal(); break;
       case "barcodeList": closeBarcodeList(); break;
@@ -2460,36 +2499,131 @@ import {
     warehouseId: null // 현재 선택 창고("all"은 총괄 관리자만). localStorage에 저장하지 않는다
   };
   const safeImg = (s) => (typeof s === "string" && s.startsWith("data:image/")) ? s : "";
-  function compressImage(file) {
-    return new Promise((resolve, reject) => {
-      const reader = new FileReader();
-      reader.onerror = () => reject(new Error("read_fail"));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error("img_fail"));
-        img.onload = () => {
-          const encode = (maxDim, q) => {
-            let w = img.width, h = img.height;
-            if (Math.max(w, h) > maxDim) {
-              const s = maxDim / Math.max(w, h);
-              w = Math.round(w * s);
-              h = Math.round(h * s);
-            }
-            const c = document.createElement("canvas");
-            c.width = w; c.height = h;
-            c.getContext("2d").drawImage(img, 0, 0, w, h);
-            return c.toDataURL("image/jpeg", q);
-          };
-          let url = encode(800, 0.72);
-          if (url.length > 180000) url = encode(640, 0.62);
-          if (url.length > 180000) url = encode(480, 0.5);
-          if (url.length > 180000) url = encode(360, 0.42);
-          resolve(url);
-        };
-        img.src = reader.result;
+  /* ============================================================
+     v19 메모리 안전 이미지 처리
+     - 예전 compressImage는 FileReader.readAsDataURL로 12~50MP 원본을 Base64(원본의 1.33배)로
+       통째로 메모리에 올려 디코딩했다 → 안드로이드 저사양 WebView/Chrome에서 OOM 재실행의 원인.
+     - 이제 createImageBitmap(file, { resizeWidth, resizeHeight, resizeQuality })로 원본 전체 픽셀을
+       올리지 않고 바로 축소 비트맵을 만들고, 미지원 환경에서만 objectURL <img>로 그려 즉시 revoke 한다.
+     - 캔버스는 변환 직후 width=height=0으로 버퍼를 해제하고, 비트맵은 close()로 반환한다.
+     ============================================================ */
+  const IMG_MAX_DIM_PHOTO = 800;     // 상품 사진 긴 변 최대 800px · JPEG 0.72 (Firebase Spark 용량 정책 유지)
+  const IMG_MAX_DIM_BARCODE = 1280;  // 타업체 바코드 사진 해독용 긴 변 최대 1280px
+  const IMG_PHOTO_DATA_LIMIT = 180000;
+  function freeCanvas(c) {
+    if (!c) return;
+    try { c.width = 0; c.height = 0; } catch (_) {}
+  }
+  function scaledSize(w, h, maxDim) {
+    const s = Math.min(1, maxDim / Math.max(w || 1, h || 1));
+    return { w: Math.max(1, Math.round((w || 1) * s)), h: Math.max(1, Math.round((h || 1) * s)) };
+  }
+  // JPEG/PNG 헤더만 읽어 원본 해상도를 구한다(전체 디코딩 없이 createImageBitmap resize 크기를 계산).
+  async function readImageSizeFromHeader(file) {
+    try {
+      if (!file || typeof file.slice !== "function") return null;
+      const buf = await file.slice(0, 262144).arrayBuffer();
+      const u8 = new Uint8Array(buf);
+      const dv = new DataView(buf);
+      if (u8.length >= 24 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4E && u8[3] === 0x47) {
+        return { width: dv.getUint32(16), height: dv.getUint32(20) };
+      }
+      if (u8.length >= 4 && u8[0] === 0xFF && u8[1] === 0xD8) {
+        let off = 2;
+        while (off + 9 < u8.length) {
+          if (u8[off] !== 0xFF) { off++; continue; }
+          const m = u8[off + 1];
+          if (m === 0xFF) { off++; continue; }
+          if (m === 0xD8 || m === 0x01 || (m >= 0xD0 && m <= 0xD7)) { off += 2; continue; }
+          if (m === 0xD9 || m === 0xDA) break;
+          const len = dv.getUint16(off + 2);
+          if ((m >= 0xC0 && m <= 0xC3) || (m >= 0xC5 && m <= 0xC7) || (m >= 0xC9 && m <= 0xCB) || (m >= 0xCD && m <= 0xCF)) {
+            return { width: dv.getUint16(off + 7), height: dv.getUint16(off + 5) };
+          }
+          if (len < 2) break;
+          off += 2 + len;
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+  // File/Blob → 축소된 그리기 소스 { el, w, h, kind, close() }
+  async function loadImageSource(file, maxDim) {
+    if (!file) throw new Error("no_file");
+    if (typeof createImageBitmap === "function") {
+      try {
+        const dim = await readImageSizeFromHeader(file);
+        let bmp = null;
+        if (dim && dim.width > 0 && dim.height > 0) {
+          const t = scaledSize(dim.width, dim.height, maxDim);
+          try { bmp = await createImageBitmap(file, { resizeWidth: t.w, resizeHeight: t.h, resizeQuality: "medium" }); } catch (_) { bmp = null; }
+        }
+        if (!bmp) {
+          // 헤더로 해상도를 못 읽은 형식(WebP 등): 전체 비트맵 1회 후 필요하면 축소본으로 교체·해제
+          try { bmp = await createImageBitmap(file); } catch (_) { bmp = null; }
+          if (bmp && Math.max(bmp.width, bmp.height) > maxDim) {
+            const t = scaledSize(bmp.width, bmp.height, maxDim);
+            try {
+              const small = await createImageBitmap(bmp, { resizeWidth: t.w, resizeHeight: t.h, resizeQuality: "medium" });
+              try { if (bmp.close) bmp.close(); } catch (_) {}
+              bmp = small;
+            } catch (_) {}
+          }
+        }
+        if (bmp) {
+          return { el: bmp, w: bmp.width, h: bmp.height, kind: "bitmap", close: () => { try { if (bmp.close) bmp.close(); } catch (_) {} } };
+        }
+      } catch (_) {}
+    }
+    // createImageBitmap 미지원/실패: objectURL + <img>로 그린 직후 즉시 revoke
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("img_fail"));
+        im.src = url;
+      });
+      return {
+        el: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, kind: "img",
+        close: () => { try { URL.revokeObjectURL(url); } catch (_) {} }
       };
-      reader.readAsDataURL(file);
-    });
+    } catch (e) {
+      try { URL.revokeObjectURL(url); } catch (_) {}
+      throw e;
+    }
+  }
+  // 축소 드로잉 → JPEG Data URL. 캔버스 버퍼는 변환 직후 즉시 해제한다.
+  function encodeScaledJpeg(srcEl, sw, sh, maxDim, quality) {
+    const t = scaledSize(sw, sh, maxDim);
+    const c = document.createElement("canvas");
+    c.width = t.w; c.height = t.h;
+    try {
+      c.getContext("2d").drawImage(srcEl, 0, 0, t.w, t.h);
+      return c.toDataURL("image/jpeg", quality);
+    } finally {
+      freeCanvas(c);
+    }
+  }
+  function encodeWithinPhotoLimit(srcEl, sw, sh, maxDim, quality, limit) {
+    let url = encodeScaledJpeg(srcEl, sw, sh, maxDim, quality);
+    if (limit && url.length > limit) {
+      const steps = [[640, 0.62], [480, 0.5], [360, 0.42]];
+      for (const [md, q] of steps) {
+        if (md >= maxDim) continue;
+        url = encodeScaledJpeg(srcEl, sw, sh, md, q);
+        if (url.length <= limit) break;
+      }
+    }
+    return url;
+  }
+  async function compressImage(file) {
+    const src = await loadImageSource(file, IMG_MAX_DIM_PHOTO);
+    try {
+      return encodeWithinPhotoLimit(src.el, src.w, src.h, IMG_MAX_DIM_PHOTO, 0.72, IMG_PHOTO_DATA_LIMIT);
+    } finally {
+      try { src.close(); } catch (_) {}
+    }
   }
   function syncPhotoPreview() {
     const prev = document.getElementById("fPhotoPrev");
@@ -2507,6 +2641,365 @@ import {
       rm.style.display = "none";
       hint.textContent = "바로 촬영하거나 앨범에서 선택";
     }
+  }
+
+  /* ============================================================
+     v19 인앱 카메라 촬영 시트 (외부 카메라 앱 호출로 인한 안드로이드 프로세스 종료·재실행 방지)
+     - #btnCapturePhoto(상품 사진, purpose "form") 와 #btnInBarcodePhoto(타업체 바코드 사진, purpose "inBarcode")가
+       모두 기본으로 앱 안에서 실시간 후면 카메라(getUserMedia)를 띄워 촬영한다.
+     - 촬영 직후 비디오 프레임을 긴 변 800px(상품) / 1280px(바코드) 이하로 그려 JPEG Data URL로 변환하고,
+       MediaStreamTrack.stop()을 즉시 호출해 카메라 메모리를 반환한다.
+     - getUserMedia 실패·미지원(피클 미니앱 WebView 포함)일 때만 외부 카메라/앨범 폴백 버튼을 보여준다.
+     - NAV 스택("photoCam")에 등록되어 뒤로 가기로는 카메라만 닫히고 아래 입고등록 폼·입력값은 그대로 남는다.
+     ============================================================ */
+  const photoCam = { purpose: null, stream: null, opening: false, shooting: false };
+  const PHOTOCAM_CFG = {
+    form:      { title: "상품 사진 촬영", maxDim: IMG_MAX_DIM_PHOTO,   quality: 0.72, limit: IMG_PHOTO_DATA_LIMIT, hint: "상품 전체가 잘 보이게 비춰 주세요" },
+    inBarcode: { title: "바코드 사진 촬영", maxDim: IMG_MAX_DIM_BARCODE, quality: 0.85, limit: 0,                   hint: "바코드가 화면 가운데에 반듯하게 보이도록 비춰 주세요" }
+  };
+  function photoCamEl(id) { return document.getElementById(id); }
+  function isPhotoCamOpen() {
+    const bd = photoCamEl("photoCamBackdrop");
+    return !!(bd && bd.classList.contains("open"));
+  }
+  function setPhotoCamStatus(msg, cls) {
+    const el = photoCamEl("photoCamStatus");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "photcam-status" + (cls ? " " + cls : "");
+  }
+  function showPhotoCamFallback(show) {
+    const fb = photoCamEl("photoCamFallback");
+    if (fb) fb.hidden = !show;
+    const shoot = photoCamEl("btnPhotoCamShoot");
+    if (shoot) {
+      shoot.disabled = !!show || !photoCam.stream;
+      shoot.style.display = show ? "none" : "";
+    }
+  }
+  function stopPhotoCamStream() {
+    const st = photoCam.stream;
+    photoCam.stream = null;
+    if (st) { try { st.getTracks().forEach((t) => t.stop()); } catch (_) {} }
+    const v = photoCamEl("photoCamVideo");
+    if (v) {
+      try { v.pause(); } catch (_) {}
+      try { v.srcObject = null; } catch (_) {}
+    }
+  }
+  async function openPhotoCam(purpose) {
+    const p = purpose === "inBarcode" ? "inBarcode" : "form";
+    const cfg = PHOTOCAM_CFG[p];
+    const bd = photoCamEl("photoCamBackdrop");
+    if (!bd) return;
+    photoCam.purpose = p;
+    photoCam.opening = true;
+    photoCam.shooting = false;
+    const title = photoCamEl("photoCamTitle");
+    if (title) title.textContent = cfg.title;
+    setPhotoCamStatus("카메라를 준비하고 있어요…", "");
+    showPhotoCamFallback(false);
+    const view = photoCamEl("photoCamView");
+    if (view) view.classList.remove("on");
+    const shoot = photoCamEl("btnPhotoCamShoot");
+    if (shoot) { shoot.disabled = true; shoot.style.display = ""; }
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    navPushSheet("photoCam");
+    await startPhotoCam();
+  }
+  async function startPhotoCam() {
+    const cfg = PHOTOCAM_CFG[photoCam.purpose] || PHOTOCAM_CFG.form;
+    const video = photoCamEl("photoCamVideo");
+    stopPhotoCamStream();
+    const unsupported = IS_MINI_APP || !navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function";
+    if (unsupported) {
+      photoCam.opening = false;
+      showPhotoCamFallback(true);
+      setPhotoCamStatus(IS_MINI_APP
+        ? "이 앱에서는 실시간 카메라를 열 수 없어요. 아래 [외부 카메라로 열기] 또는 [앨범에서 선택]을 눌러 주세요."
+        : "이 브라우저에서는 실시간 카메라를 열 수 없어요. 아래 [외부 카메라로 열기] 또는 [앨범에서 선택]을 눌러 주세요.", "warn");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      // 여는 동안 시트가 닫혔으면 트랙을 즉시 반환한다.
+      if (!isPhotoCamOpen()) { try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {} return; }
+      photoCam.stream = stream;
+      if (video) {
+        video.srcObject = stream;
+        video.muted = true;
+        video.playsInline = true;
+        try { await video.play(); } catch (_) {}
+      }
+      const view = photoCamEl("photoCamView");
+      if (view) view.classList.add("on");
+      photoCam.opening = false;
+      showPhotoCamFallback(false);
+      const shoot = photoCamEl("btnPhotoCamShoot");
+      if (shoot) { shoot.disabled = false; shoot.style.display = ""; }
+      setPhotoCamStatus(cfg.hint, "");
+    } catch (err) {
+      photoCam.opening = false;
+      stopPhotoCamStream();
+      const name = (err && err.name) || "";
+      let msg = "카메라를 열지 못했어요. 아래 [외부 카메라로 열기] 또는 [앨범에서 선택]을 눌러 주세요.";
+      if (name === "NotAllowedError" || name === "SecurityError") msg = "카메라 권한이 꺼져 있어요. 사이트 설정에서 카메라를 허용하거나, 아래 [외부 카메라로 열기]·[앨범에서 선택]을 눌러 주세요.";
+      else if (name === "NotFoundError" || name === "OverconstrainedError") msg = "후면 카메라를 찾지 못했어요. 아래 [외부 카메라로 열기] 또는 [앨범에서 선택]을 눌러 주세요.";
+      showPhotoCamFallback(true);
+      setPhotoCamStatus(msg, "warn");
+    }
+  }
+  function hidePhotoCamDom() {
+    const bd = photoCamEl("photoCamBackdrop");
+    if (bd) {
+      bd.classList.remove("open");
+      bd.setAttribute("aria-hidden", "true");
+    }
+    const view = photoCamEl("photoCamView");
+    if (view) view.classList.remove("on");
+  }
+  function closePhotoCam() {
+    stopPhotoCamStream();
+    photoCam.opening = false;
+    photoCam.shooting = false;
+    hidePhotoCamDom();
+    navReleaseSheet("photoCam");
+  }
+  function encodeVideoFrame(video, maxDim, quality, limit) {
+    const vw = video.videoWidth, vh = video.videoHeight;
+    if (!vw || !vh) return "";
+    const draw = (md, q) => {
+      const t = scaledSize(vw, vh, md);
+      const c = document.createElement("canvas");
+      c.width = t.w; c.height = t.h;
+      try {
+        c.getContext("2d").drawImage(video, 0, 0, t.w, t.h);
+        return c.toDataURL("image/jpeg", q);
+      } finally {
+        freeCanvas(c); // 촬영 직후 캔버스 버퍼 즉시 해제
+      }
+    };
+    let url = draw(maxDim, quality);
+    if (limit && url.length > limit) {
+      for (const [md, q] of [[640, 0.62], [480, 0.5], [360, 0.42]]) {
+        if (md >= maxDim) continue;
+        url = draw(md, q);
+        if (url.length <= limit) break;
+      }
+    }
+    return url;
+  }
+  async function shootPhotoCam() {
+    if (photoCam.shooting) return;
+    const purpose = photoCam.purpose;
+    const cfg = PHOTOCAM_CFG[purpose] || PHOTOCAM_CFG.form;
+    const video = photoCamEl("photoCamVideo");
+    if (!photoCam.stream || !video || !video.videoWidth) {
+      toast("카메라 화면이 아직 준비되지 않았어요");
+      return;
+    }
+    photoCam.shooting = true;
+    let dataUrl = "";
+    try {
+      dataUrl = encodeVideoFrame(video, cfg.maxDim, cfg.quality, cfg.limit);
+    } catch (_) { dataUrl = ""; }
+    // 촬영 직후 카메라 트랙을 즉시 정지해 메모리를 반환한다.
+    stopPhotoCamStream();
+    hidePhotoCamDom();
+    photoCam.shooting = false;
+    navReleaseSheet("photoCam");
+    if (!dataUrl) { toast("사진을 찍지 못했어요. 다시 시도해 주세요"); return; }
+    if (purpose === "inBarcode") {
+      // 바코드 사진은 상품 대표 사진(#fPhotoPrev / ui.formPhoto)을 절대 덮어쓰지 않는다.
+      await handleInBarcodePhotoFile(dataUrl);
+    } else {
+      ui.formPhoto = dataUrl;
+      syncPhotoPreview();
+      scheduleIoDraftSave();
+      toast("사진을 넣었어요");
+    }
+  }
+  function photoCamFallbackExternal() {
+    const p = photoCam.purpose;
+    closePhotoCam();
+    const inp = photoCamEl(p === "inBarcode" ? "fInBarcodePhoto" : "fPhotoCapture");
+    if (inp) inp.click();
+  }
+  function photoCamFallbackAlbum() {
+    const p = photoCam.purpose;
+    closePhotoCam();
+    const inp = photoCamEl(p === "inBarcode" ? "fInBarcodeAlbum" : "fPhotoInput");
+    if (inp) inp.click();
+  }
+
+  /* ============================================================
+     v19 입출고 등록 폼 임시저장 & 자동 복원
+     - 앨범 선택·백그라운드 전환 중 안드로이드 OS가 탭/WebView를 재실행해도 입력값·사진·바코드가 남게 한다.
+     - 키: clink_io_form_draft_v1 (sessionStorage + localStorage 둘 다 기록)
+     - 사진 Data URL이 QuotaExceededError를 내면 사진만 빼고 텍스트/숫자/바코드를 반드시 저장한다.
+     - 저장: 입력·사진 촬영/선택/삭제·바코드 생성/인식·visibilitychange(hidden)·pagehide
+     - 복원: 로그인·창고 목록 준비 후 30분 이내 + 접근 가능한 창고일 때 자동으로 시트를 다시 연다.
+     - 삭제: 저장 성공·취소/닫기·뒤로 가기로 닫기·로그아웃
+     ============================================================ */
+  const IO_DRAFT_KEY = "clink_io_form_draft_v1";
+  const IO_DRAFT_TTL = 30 * 60 * 1000;
+  const ioDraftState = { timer: null, restoring: false, checkedFor: null };
+  let ioDraftAppReady = false;
+  function ioDraftOwner() {
+    try {
+      if (typeof currentUser !== "undefined" && currentUser && currentUser.email) return normEmail(currentUser.email);
+    } catch (_) {}
+    return "";
+  }
+  function ioDraftAllowedWarehouse(whId) {
+    if (!whId) return true;
+    try {
+      if (typeof allowedWarehouseIds !== "undefined" && allowedWarehouseIds && typeof allowedWarehouseIds.has === "function") {
+        return allowedWarehouseIds.has(whId);
+      }
+      return sortedWarehouses().some((w) => w.id === whId);
+    } catch (_) { return true; }
+  }
+  function ioDraftVisible() {
+    const bd = document.getElementById("ioSheetBackdrop");
+    return !!(bd && bd.classList.contains("open"));
+  }
+  function collectIoDraft() {
+    const val = (id) => { const el = document.getElementById(id); return el ? String(el.value || "") : ""; };
+    const whEl = document.getElementById("fWarehouse");
+    return {
+      v: 1,
+      ts: Date.now(),
+      owner: ioDraftOwner(),
+      editingId: ui.editingId || null,
+      formType: ui.formType === "out" ? "out" : "in",
+      warehouseId: (whEl && whEl.value) || ui.formWarehouse || "",
+      date: val("fDate"), qty: val("fQty"), name: val("fName"), size: val("fSize"), partner: val("fPartner"),
+      cost: val("fCost"), deposit: val("fDeposit"), sale: val("fSale"), barcode: val("fBarcode"),
+      photo: safeImg(ui.formPhoto)
+    };
+  }
+  function ioDraftHasContent(d) {
+    if (!d) return false;
+    if (d.editingId) return true;
+    return !!(String(d.name || "").trim() || String(d.size || "").trim() || String(d.partner || "").trim()
+      || String(d.cost || "").trim() || String(d.deposit || "").trim() || String(d.sale || "").trim()
+      || String(d.barcode || "").trim() || safeImg(d.photo));
+  }
+  function writeIoDraftToStorage(d) {
+    const full = JSON.stringify(d);
+    const noPhoto = d.photo ? JSON.stringify(Object.assign({}, d, { photo: "" })) : full;
+    let ok = false;
+    [sessionStorage, localStorage].forEach((st) => {
+      try {
+        st.setItem(IO_DRAFT_KEY, full);
+        ok = true;
+      } catch (_) {
+        // QuotaExceededError 등: 사진 Data URL만 빼고 텍스트·숫자·바코드 필드는 반드시 저장
+        try { st.setItem(IO_DRAFT_KEY, noPhoto); ok = true; } catch (_2) {}
+      }
+    });
+    return ok;
+  }
+  function clearIoDraft() {
+    if (ioDraftState.timer) { clearTimeout(ioDraftState.timer); ioDraftState.timer = null; }
+    try { sessionStorage.removeItem(IO_DRAFT_KEY); } catch (_) {}
+    try { localStorage.removeItem(IO_DRAFT_KEY); } catch (_) {}
+  }
+  function saveIoDraft() {
+    if (ioDraftState.restoring) return;
+    if (!ioDraftVisible()) return;
+    const d = collectIoDraft();
+    if (!ioDraftHasContent(d)) { clearIoDraft(); return; }
+    writeIoDraftToStorage(d);
+  }
+  function scheduleIoDraftSave() {
+    if (ioDraftState.restoring) return;
+    if (ioDraftState.timer) clearTimeout(ioDraftState.timer);
+    ioDraftState.timer = setTimeout(() => { ioDraftState.timer = null; saveIoDraft(); }, 150);
+  }
+  function flushIoDraftSave() {
+    if (ioDraftState.timer) { clearTimeout(ioDraftState.timer); ioDraftState.timer = null; }
+    saveIoDraft();
+  }
+  function readIoDraft() {
+    const cands = [];
+    [sessionStorage, localStorage].forEach((st) => {
+      try {
+        const raw = st.getItem(IO_DRAFT_KEY);
+        if (!raw) return;
+        const d = JSON.parse(raw);
+        if (d && typeof d === "object" && d.v === 1 && Number(d.ts) > 0) cands.push(d);
+      } catch (_) {}
+    });
+    if (!cands.length) return null;
+    cands.sort((a, b) => Number(b.ts) - Number(a.ts));
+    const top = Object.assign({}, cands[0]);
+    if (!safeImg(top.photo)) {
+      const withPhoto = cands.find((x) => safeImg(x.photo));
+      if (withPhoto) top.photo = withPhoto.photo;
+    }
+    return top;
+  }
+  function restoreIoDraft(d) {
+    ioDraftState.restoring = true;
+    try {
+      openIoSheet(d.editingId || null);
+      ui.formType = d.formType === "out" ? "out" : "in";
+      syncTypeSeg();
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v == null ? "" : String(v); };
+      setVal("fDate", d.date || todayStr());
+      setVal("fQty", d.qty || "1");
+      setVal("fName", d.name || "");
+      setVal("fSize", d.size || "");
+      setVal("fPartner", d.partner || "");
+      setVal("fCost", d.cost || "");
+      setVal("fDeposit", d.deposit || "");
+      setVal("fSale", d.sale || "");
+      setVal("fBarcode", d.barcode || "");
+      const whSel = document.getElementById("fWarehouse");
+      if (whSel && d.warehouseId && Array.prototype.some.call(whSel.options, (op) => op.value === d.warehouseId)) {
+        whSel.value = d.warehouseId;
+        ui.formWarehouse = d.warehouseId;
+      }
+      ui.formPhoto = safeImg(d.photo);
+      syncPhotoPreview();
+      syncFormSizeChips();
+      updateFormNameCounter();
+      updateFormPreview();
+      resetInBarcodeState();
+      if (String(d.barcode || "").trim() && ui.formType === "in" && !ui.editingId) {
+        applyInBarcodeCode(d.barcode, { silent: true }); // 기존 상품 발견 배너·재입고 상태까지 복원
+      }
+      const banner = document.getElementById("ioDraftBanner");
+      if (banner) banner.hidden = false;
+      toast("이전에 작성하던 내용을 복원했어요");
+    } finally {
+      ioDraftState.restoring = false;
+    }
+  }
+  function maybeRestoreIoDraft() {
+    if (!ioDraftAppReady) return;
+    if (ioDraftVisible()) return;
+    const owner = ioDraftOwner();
+    const key = owner || "-";
+    if (ioDraftState.checkedFor === key) return;
+    const d = readIoDraft();
+    if (!d) { ioDraftState.checkedFor = key; return; }
+    if (!(Number(d.ts) > 0) || Date.now() - Number(d.ts) > IO_DRAFT_TTL) {
+      ioDraftState.checkedFor = key;
+      clearIoDraft();
+      return;
+    }
+    if (d.owner && owner && d.owner !== owner) { ioDraftState.checkedFor = key; return; }
+    if (d.warehouseId && !ioDraftAllowedWarehouse(d.warehouseId)) { ioDraftState.checkedFor = key; return; }
+    if (d.editingId && !getItemById(d.editingId)) return; // 데이터 스냅샷 로딩 중일 수 있어 다음 기회에 다시 시도
+    ioDraftState.checkedFor = key;
+    restoreIoDraft(d);
   }
 
   let lastCsvAutoUrl = null;
@@ -3090,6 +3583,8 @@ import {
 
   // IO Sheet Modal
   function openIoSheet(id) {
+    const draftBannerEl = document.getElementById("ioDraftBanner");
+    if (draftBannerEl) draftBannerEl.hidden = true;
     ui.editingId = id || null;
     document.getElementById("deleteConfirmBox").style.display = "none";
 
@@ -3146,6 +3641,7 @@ import {
   function closeIoSheet() {
     document.getElementById("ioSheetBackdrop").classList.remove("open");
     document.getElementById("ioSheetBackdrop").setAttribute("aria-hidden", "true");
+    clearIoDraft(); // v19: 명시적 닫기(저장·취소·뒤로 가기)에서는 임시저장을 지운다
     navReleaseSheet("ioSheet");
   }
 
@@ -3271,6 +3767,7 @@ import {
       else setOutScanStatus(`✅ ${whNote}${label} · 남은 재고 ${st.remain}개`, whNote ? "warn" : "");
       toast(`불러왔어요 · ${label}`);
     }
+    scheduleIoDraftSave();
     if (source === "outScanInput") {
       if (inp) { inp.value = ""; try { inp.focus(); } catch (_) {} }
     } else if (bcEl) {
@@ -3335,7 +3832,8 @@ import {
     for (let i = 0; i < list.length; i++) { if (list[i].type === "in") inQty += num(list[i].qty); else outQty += num(list[i].qty); }
     return inQty - outQty;
   }
-  function applyInBarcodeCode(code) {
+  function applyInBarcodeCode(code, opts) {
+    const silent = !!(opts && opts.silent);
     const clean = String(code || "").trim().toUpperCase();
     if (!clean) return;
     const bcEl = document.getElementById("fBarcode");
@@ -3355,11 +3853,12 @@ import {
       if (t) t.textContent = `기존 등록 상품 발견: ${found.name || "(이름 없음)"}${found.size ? " (" + found.size + ")" : ""} (재고 ${remain.toLocaleString("ko-KR")}개${whNote}) — 정보를 불러올까요?`;
       if (box) box.hidden = false;
       setInBarcodeStatus(`인식됐어요: ${clean}`, "");
-      toast(`바코드 인식: ${clean}`);
+      if (!silent) toast(`바코드 인식: ${clean}`);
     } else {
       setInBarcodeStatus(`인식됐어요: ${clean} — 새 상품이에요. 상품명·수량·가격을 입력해 주세요.`, "");
-      toast(`바코드 인식: ${clean}`);
+      if (!silent) toast(`바코드 인식: ${clean}`);
     }
+    scheduleIoDraftSave();
   }
   function loadInBarcodeFoundItem() {
     const id = inBcState.foundId;
@@ -3390,6 +3889,7 @@ import {
     const nameTxt = `${it.name || ""}${it.size ? " (" + it.size + ")" : ""}`;
     hideInBarcodeFound();
     setInBarcodeStatus(`기존 상품 정보를 불러왔어요: ${nameTxt} — 수량을 확인하고 저장해 주세요`, "");
+    scheduleIoDraftSave();
     toast(`불러왔어요 · ${nameTxt}`);
   }
   async function handleInBarcodePhotoFile(file) {
@@ -3489,6 +3989,7 @@ import {
       updatedAt: Date.now()
     };
     saveItem(item);
+    clearIoDraft();
     closeIoSheet();
     resetInBarcodeState();
     renderAll();
@@ -3715,6 +4216,7 @@ import {
     b.addEventListener("click", () => {
       ui.formType = b.dataset.val;
       syncTypeSeg();
+      scheduleIoDraftSave();
       if (ui.formType === "out" && !ui.editingId) setTimeout(() => { try { document.getElementById("outScanInput").focus(); } catch (_) {} }, 40);
     });
   });
@@ -3776,12 +4278,35 @@ import {
       el.value = cur === b.dataset.size ? "" : b.dataset.size;
       syncFormSizeChips();
       updateFormNameCounter();
+      scheduleIoDraftSave();
     });
   });
   document.getElementById("btnSaveIo").addEventListener("click", saveIoForm);
   document.getElementById("btnCapturePhoto").addEventListener("click", () => {
-    document.getElementById("fPhotoCapture").click();
+    // v19: 외부 카메라 앱(프로세스 종료 유발) 대신 인앱 카메라 촬영 시트를 기본으로 연다.
+    openPhotoCam("form");
   });
+  // v19 인앱 카메라 촬영 시트 버튼
+  const photoCamBd = document.getElementById("photoCamBackdrop");
+  if (photoCamBd) photoCamBd.addEventListener("click", (e) => { if (e.target === e.currentTarget) closePhotoCam(); });
+  const btnClosePhotoCam = document.getElementById("btnClosePhotoCam");
+  if (btnClosePhotoCam) btnClosePhotoCam.addEventListener("click", closePhotoCam);
+  const btnPhotoCamCancel = document.getElementById("btnPhotoCamCancel");
+  if (btnPhotoCamCancel) btnPhotoCamCancel.addEventListener("click", closePhotoCam);
+  const btnPhotoCamShoot = document.getElementById("btnPhotoCamShoot");
+  if (btnPhotoCamShoot) btnPhotoCamShoot.addEventListener("click", shootPhotoCam);
+  const btnPhotoCamExternal = document.getElementById("btnPhotoCamExternal");
+  if (btnPhotoCamExternal) btnPhotoCamExternal.addEventListener("click", photoCamFallbackExternal);
+  const btnPhotoCamAlbum = document.getElementById("btnPhotoCamAlbum");
+  if (btnPhotoCamAlbum) btnPhotoCamAlbum.addEventListener("click", photoCamFallbackAlbum);
+  // v19 입출고 등록 폼 임시저장 트리거 (입력·선택·창고 변경·백그라운드 전환)
+  const ioDraftBd = document.getElementById("ioSheetBackdrop");
+  if (ioDraftBd) {
+    ioDraftBd.addEventListener("input", scheduleIoDraftSave);
+    ioDraftBd.addEventListener("change", scheduleIoDraftSave);
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushIoDraftSave(); });
+  window.addEventListener("pagehide", flushIoDraftSave);
   document.getElementById("btnPickPhoto").addEventListener("click", () => {
     document.getElementById("fPhotoInput").click();
   });
@@ -3790,6 +4315,7 @@ import {
     try {
       ui.formPhoto = await compressImage(file);
       syncPhotoPreview();
+      scheduleIoDraftSave();
       toast("사진을 압축해 넣었어요");
     } catch (_) {
       toast("사진을 불러오지 못했어요");
@@ -3805,6 +4331,7 @@ import {
   document.getElementById("btnRemovePhoto").addEventListener("click", () => {
     ui.formPhoto = "";
     syncPhotoPreview();
+    scheduleIoDraftSave();
   });
   document.getElementById("photoModal").addEventListener("click", closePhotoModal);
 
@@ -6109,28 +6636,55 @@ import {
      input: File | Blob | HTMLImageElement | HTMLCanvasElement
      1) BarcodeDetector(AI, 다중 포맷) 2) ZXing(가능 시) 3) 내장 Code128/EAN-13/EAN-8/UPC-A
      ============================================================ */
-  async function decodeBarcodeFromImage(input) {
-    let full = null;
+  // v19: 바코드 사진(File/Blob/data URL/HTMLImageElement/canvas) → 긴 변 1280px 이하 캔버스.
+  // 대용량 원본을 통째로 디코딩하지 않도록 createImageBitmap resize를 우선 사용한다.
+  async function loadBarcodeCanvas(input, maxDim) {
     if (input && typeof HTMLCanvasElement !== "undefined" && input instanceof HTMLCanvasElement) {
-      full = input;
-    } else {
-      let img = input;
-      if (!(typeof HTMLImageElement !== "undefined" && input instanceof HTMLImageElement)) {
-        img = await loadImageElement(input);
-      }
-      full = document.createElement("canvas");
-      const maxDim = 1600;
-      const s = Math.min(1, maxDim / Math.max(img.width, img.height));
-      full.width = Math.max(1, Math.round(img.width * s));
-      full.height = Math.max(1, Math.round(img.height * s));
-      const g = full.getContext("2d", { willReadFrequently: true });
-      g.drawImage(img, 0, 0, full.width, full.height);
+      if (Math.max(input.width, input.height) <= maxDim) return { canvas: input, own: false };
+      const t = scaledSize(input.width, input.height, maxDim);
+      const cv = document.createElement("canvas");
+      cv.width = t.w; cv.height = t.h;
+      cv.getContext("2d", { willReadFrequently: true }).drawImage(input, 0, 0, t.w, t.h);
+      return { canvas: cv, own: true };
     }
+    let src = null;
+    if (typeof input === "string") {
+      // 인앱 카메라 촬영 결과(JPEG Data URL)
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image();
+        im.onload = () => resolve(im);
+        im.onerror = () => reject(new Error("img_fail"));
+        im.src = input;
+      });
+      src = { el: img, w: img.naturalWidth || img.width, h: img.naturalHeight || img.height, close: () => { try { img.removeAttribute("src"); } catch (_) {} } };
+    } else if (typeof HTMLImageElement !== "undefined" && input instanceof HTMLImageElement) {
+      src = { el: input, w: input.naturalWidth || input.width, h: input.naturalHeight || input.height, close: () => {} };
+    } else {
+      src = await loadImageSource(input, maxDim);
+    }
+    try {
+      const t = scaledSize(src.w, src.h, maxDim);
+      const cv = document.createElement("canvas");
+      cv.width = t.w; cv.height = t.h;
+      cv.getContext("2d", { willReadFrequently: true }).drawImage(src.el, 0, 0, t.w, t.h);
+      return { canvas: cv, own: true };
+    } finally {
+      try { src.close(); } catch (_) {}
+    }
+  }
+  async function decodeBarcodeFromImage(input) {
+    const tmp = [];
+    let full = null, ownFull = false;
+    try {
+    const loaded = await loadBarcodeCanvas(input, IMG_MAX_DIM_BARCODE);
+    full = loaded.canvas;
+    ownFull = loaded.own;
 
     // 중앙 크롭(82%×55%)과 대비 강화본 — 카메라 스캔 루프와 같은 전처리
     const roiCv = cropCanvasRegion(full, SCAN_ROI);
     const enhRoi = enhanceBarcodeCanvas(roiCv, document.createElement("canvas"));
     const enhFull = enhanceBarcodeCanvas(full, document.createElement("canvas"));
+    tmp.push(roiCv, enhRoi, enhFull);
     const detCandidates = [full, roiCv, enhRoi, enhFull].filter(Boolean);
     const zxCandidates = [full, roiCv, enhRoi].filter(Boolean);
     const localCandidates = [enhRoi, roiCv, enhFull, full].filter(Boolean);
@@ -6182,6 +6736,11 @@ import {
       }
     }
     return String(text || "").trim();
+    } finally {
+      // 해독이 끝나면 중간 캔버스·비트맵을 즉시 해제해 메모리를 돌려준다.
+      tmp.forEach(freeCanvas);
+      if (ownFull) freeCanvas(full);
+    }
   }
   function onScanDetected(raw, force) {
     const code = String(raw == null ? "" : raw).trim();
@@ -6612,11 +7171,12 @@ import {
       inBcState.restockOf = null;
       inBcState.restockCode = "";
       hideInBarcodeFound();
+      scheduleIoDraftSave();
       toast("새 바코드 번호를 만들었어요");
     });
     // v16 입고 등록 · 타업체 바코드 사진 스캔
     const btnInBcPhoto = document.getElementById("btnInBarcodePhoto");
-    if (btnInBcPhoto) btnInBcPhoto.addEventListener("click", () => { document.getElementById("fInBarcodePhoto").click(); });
+    if (btnInBcPhoto) btnInBcPhoto.addEventListener("click", () => { openPhotoCam("inBarcode"); });
     const btnInBcAlbum = document.getElementById("btnInBarcodeAlbum");
     if (btnInBcAlbum) btnInBcAlbum.addEventListener("click", () => { document.getElementById("fInBarcodeAlbum").click(); });
     ["fInBarcodePhoto", "fInBarcodeAlbum"].forEach((id) => {
@@ -6715,6 +7275,7 @@ import {
         });
       }
       renderAll();
+      maybeRestoreIoDraft(); // v19: 수정 드래프트 복원은 상품 스냅샷이 도착한 뒤에 가능
     }, (err) => {
       console.error(err);
       toast("실시간 데이터를 불러오지 못했어요");
@@ -6817,10 +7378,14 @@ import {
     }
     showGate("app");
     renderAll();
+    // v19: 로그인·창고 목록 준비가 끝났으니 임시저장된 입출고 폼이 있으면 자동 복원한다.
+    ioDraftAppReady = true;
+    maybeRestoreIoDraft();
   }
 
   onAuthStateChanged(auth, (user) => {
     currentUser = user || null;
+    ioDraftState.checkedFor = null; // v19: 계정이 바뀌면 드래프트 복원 확인을 다시 한다
     stopSync();
     stopWarehousesSync();
     itemsCache = [];
@@ -6898,6 +7463,7 @@ import {
   });
 
   elLogout.addEventListener("click", async () => {
+    clearIoDraft(); // v19: 로그아웃 시 임시저장 삭제
     try {
       await signOut(auth);
       toast("로그아웃했어요");
@@ -6908,6 +7474,7 @@ import {
   });
   const elNoWhLogout = document.getElementById("btnNoWhLogout");
   if (elNoWhLogout) elNoWhLogout.addEventListener("click", async () => {
+    clearIoDraft();
     try { await signOut(auth); toast("로그아웃했어요"); } catch (err) { console.error(err); }
   });
 
