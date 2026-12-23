@@ -1576,7 +1576,7 @@
       <div class="preview-box" style="margin-top:14px;">
         <div class="kv-row"><span>총 입금가</span><strong id="stSumDep">0원</strong></div>
         <div class="kv-row"><span>총 판매가</span><strong id="stSumSale">0원</strong></div>
-        <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="stSumSellerProfit" class="pos">0원 (0.0%)</strong></div>
+        <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="stSumSellerProfit" class="pos">0원 (0.0%)</strong></div>
       </div>
 
       <div class="bank-info-box" id="stBankBox" hidden>
@@ -1657,7 +1657,7 @@
         <div class="preview-box">
           <div class="kv-row"><span>총 입금가</span><strong id="mrDep">0원</strong></div>
           <div class="kv-row"><span>총 판매가</span><strong id="mrSale">0원</strong></div>
-          <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="mrSellerProfit" class="pos">0원 (0.0%)</strong></div>
+          <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="mrSellerProfit" class="pos">0원 (0.0%)</strong></div>
           <div class="kv-row"><span>수수료 · 기타 공제</span><strong id="mrDeduct">0원</strong></div>
           <div class="kv-row"><span>최종 정산 입금예정액 (입금가 − 공제)</span><strong id="mrSettle">0원</strong></div>
         </div>
@@ -1815,6 +1815,12 @@
         <span class="field-label">판매가 (개당)</span>
         <input type="number" class="input" id="fSale" inputmode="numeric" min="0" placeholder="0">
       </label>
+    </div>
+
+    <!-- v20: 원가 → +30% 입금가 → +30% 판매가 자동계산 · 담당자가 직접 수정한 값은 유지 · [+30% 자동계산] 재계산 -->
+    <div class="price-auto-row" id="priceAutoRow" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:-6px 0 12px;">
+      <span class="caption" id="priceAutoHint">원가 × 1.3 → 입금가 · 입금가 × 1.3 → 판매가</span>
+      <button type="button" class="btn btn-sm" id="btnAutoPrice30" style="white-space:nowrap; flex:0 0 auto;">+30% 자동계산</button>
     </div>
 
     <div class="preview-box">
@@ -2499,6 +2505,8 @@ import {
     warehouseId: null // 현재 선택 창고("all"은 총괄 관리자만). localStorage에 저장하지 않는다
   };
   const safeImg = (s) => (typeof s === "string" && s.startsWith("data:image/")) ? s : "";
+  // v20: 입고등록 가격 자동계산 상태 — 담당자가 직접 고친 가격은 원가·다른 가격 변경으로 덮어쓰지 않는다.
+  const priceAuto = { depositManual: false, saleManual: false };
   /* ============================================================
      v19 메모리 안전 이미지 처리
      - 예전 compressImage는 FileReader.readAsDataURL로 12~50MP 원본을 Base64(원본의 1.33배)로
@@ -2880,6 +2888,7 @@ import {
       warehouseId: (whEl && whEl.value) || ui.formWarehouse || "",
       date: val("fDate"), qty: val("fQty"), name: val("fName"), size: val("fSize"), partner: val("fPartner"),
       cost: val("fCost"), deposit: val("fDeposit"), sale: val("fSale"), barcode: val("fBarcode"),
+      depositManual: priceAuto.depositManual, saleManual: priceAuto.saleManual,
       photo: safeImg(ui.formPhoto)
     };
   }
@@ -2960,6 +2969,13 @@ import {
       setVal("fCost", d.cost || "");
       setVal("fDeposit", d.deposit || "");
       setVal("fSale", d.sale || "");
+      {
+        const draftEdit = !!d.editingId;
+        const depSaved = String(d.deposit == null ? "" : d.deposit).trim() !== "";
+        const saleSaved = String(d.sale == null ? "" : d.sale).trim() !== "";
+        priceAuto.depositManual = draftEdit || (typeof d.depositManual === "boolean" ? d.depositManual : depSaved);
+        priceAuto.saleManual = draftEdit || (typeof d.saleManual === "boolean" ? d.saleManual : saleSaved);
+      }
       setVal("fBarcode", d.barcode || "");
       const whSel = document.getElementById("fWarehouse");
       if (whSel && d.warehouseId && Array.prototype.some.call(whSel.options, (op) => op.value === d.warehouseId)) {
@@ -3006,7 +3022,7 @@ import {
   let lastCsvManualUrl = null;
 
   // 수익 기준(사용자 지정): 업체 수익 = 입금가 − 원가, 셀러 수익 = 판매가 − 입금가
-  // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률은 판매가. 분모가 0이면 계산하지 않고 "-"로 표시한다.
+  // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률은 수익현황 기준 판매가. v20부터 정산서(출고정산·수동정산) 셀러 수익률은 입금가 대비. 분모가 0이면 "-"로 표시한다.
   function ratePct(profit, base) {
     return base > 0 ? (profit / base) * 100 : NaN;
   }
@@ -3495,7 +3511,7 @@ import {
     document.getElementById("stBadge").textContent = `출고 ${filtered.length}건`;
 
     // v13: 정산서(셀러·거래처 공유 문서)에는 공급 측 단가·수익 정보를 표시하지 않는다.
-    // 입금가 / 판매가 / 셀러 수익(판매가 − 입금가) / 셀러 수익률(÷ 판매가 × 100)만 계산·표시한다.
+    // 입금가 / 판매가 / 셀러 수익(판매가 − 입금가) / 셀러 수익률(÷ 입금가 × 100, v20 입금가 대비)만 계산·표시한다.
     let tQty = 0, tDep = 0, tSale = 0;
     const rowsHtml = filtered.map((it) => {
       const c = calcItemTotals(it);
@@ -3526,7 +3542,7 @@ import {
     document.getElementById("stSumDep").textContent = won(tDep);
     document.getElementById("stSumSale").textContent = won(tSale);
     const spS = document.getElementById("stSumSellerProfit");
-    spS.textContent = `${won(tSeller)} (${fmtRate(tSeller, tSale)})`;
+    spS.textContent = `${won(tSeller)} (${fmtRate(tSeller, tDep)})`;
     spS.className = tSeller >= 0 ? "pos" : "neg";
 
     // v14: 입금 계좌 안내 (선택 창고 또는 전체 출고 건이 속한 창고의 등록 계좌)
@@ -3572,7 +3588,7 @@ import {
       "",
       `총 입금가: ${won(tDep)}`,
       `총 판매가: ${won(tSale)}`,
-      `총 셀러 수익: ${won(tSeller)} (셀러 수익률 ${fmtRate(tSeller, tSale)})`,
+      `총 셀러 수익: ${won(tSeller)} (입금가 대비 셀러 수익률 ${fmtRate(tSeller, tDep)})`,
       ...(bankEntries.length
         ? (curWh === "all"
             ? ["", "입금 계좌:", ...bankEntries.map((e) => `${e.whName}: ${e.text}`)]
@@ -3602,6 +3618,7 @@ import {
       document.getElementById("fCost").value = it.cost ?? "";
       document.getElementById("fDeposit").value = it.deposit ?? "";
       document.getElementById("fSale").value = it.sale ?? "";
+      priceAuto.depositManual = true; priceAuto.saleManual = true; // v20: 수정 모드 기존 가격 보존
       document.getElementById("fBarcode").value = it.barcode || "";
       ui.formPhoto = safeImg(it.photo);
       document.getElementById("editOnlyActions").style.display = "block";
@@ -3617,6 +3634,7 @@ import {
       document.getElementById("fCost").value = "";
       document.getElementById("fDeposit").value = "";
       document.getElementById("fSale").value = "";
+      priceAuto.depositManual = false; priceAuto.saleManual = false; // v20: 신규 등록은 원가 → +30% 자동계산
       document.getElementById("fBarcode").value = "";
       ui.formPhoto = "";
       ui.formWarehouse = null;
@@ -3755,6 +3773,7 @@ import {
       document.getElementById("fCost").value = (it.cost == null || it.cost === "") ? "" : String(it.cost);
       document.getElementById("fDeposit").value = (it.deposit == null || it.deposit === "") ? "" : String(it.deposit);
       document.getElementById("fSale").value = (it.sale == null || it.sale === "") ? "" : String(it.sale);
+      priceAuto.depositManual = true; priceAuto.saleManual = true; // v20: 출고 스캔으로 불러온 기존 가격 보존
       document.getElementById("fQty").value = "1";
       if (bcEl) bcEl.value = res.code;
       ui.formPhoto = safeImg(it.photo);
@@ -3875,6 +3894,7 @@ import {
     document.getElementById("fCost").value = (it.cost == null || it.cost === "") ? "" : String(it.cost);
     document.getElementById("fDeposit").value = (it.deposit == null || it.deposit === "") ? "" : String(it.deposit);
     document.getElementById("fSale").value = (it.sale == null || it.sale === "") ? "" : String(it.sale);
+    priceAuto.depositManual = true; priceAuto.saleManual = true; // v20: 기등록 상품 불러오기 — 기존 가격 보존
     document.getElementById("fBarcode").value = String(it.barcode || inBcState.code || "").trim();
     document.getElementById("fQty").value = "1";
     const photo = safeImg(it.photo);
@@ -3916,6 +3936,52 @@ import {
     }
   }
 
+  /* ---------- v20: 입고등록 가격 자동계산 (원가 → 입금가 +30% → 판매가 +30%) ----------
+     · 원가 입력: 입금가 = Math.round(원가 × 1.3) · 판매가 = Math.round(입금가 × 1.3)
+     · 담당자가 입금가/판매가를 직접 고치면 그 값은 유지(Manual) — 원가·다른 가격 변경으로 덮어쓰지 않는다.
+     · [+30% 자동계산] 버튼: 수동 상태를 풀고 원가 기준으로 다시 계산한다. */
+  function priceInputValue(id) {
+    const el = document.getElementById(id);
+    if (!el) return null;
+    const raw = String(el.value == null ? "" : el.value).trim();
+    if (raw === "") return null;
+    const n = Number(raw);
+    return Number.isFinite(n) && n >= 0 ? n : null;
+  }
+  function autoDeposit30(cost) { return Math.round(cost * 1.3); }
+  function autoSale30(deposit) { return Math.round(deposit * 1.3); }
+  function applyAutoPriceFromCost() {
+    const cost = priceInputValue("fCost");
+    if (cost === null) return;
+    if (!priceAuto.depositManual) document.getElementById("fDeposit").value = String(autoDeposit30(cost));
+    if (!priceAuto.saleManual) {
+      const dep = priceInputValue("fDeposit");
+      if (dep !== null) document.getElementById("fSale").value = String(autoSale30(dep));
+    }
+  }
+  function applyAutoPriceFromDeposit() {
+    if (priceAuto.saleManual) return;
+    const dep = priceInputValue("fDeposit");
+    if (dep === null) return;
+    document.getElementById("fSale").value = String(autoSale30(dep));
+  }
+  function recalcAutoPrice30() {
+    priceAuto.depositManual = false;
+    priceAuto.saleManual = false;
+    const cost = priceInputValue("fCost");
+    if (cost === null) {
+      updateFormPreview();
+      scheduleIoDraftSave();
+      toast("원가를 먼저 입력해 주세요");
+      return;
+    }
+    const dep = autoDeposit30(cost);
+    document.getElementById("fDeposit").value = String(dep);
+    document.getElementById("fSale").value = String(autoSale30(dep));
+    updateFormPreview();
+    scheduleIoDraftSave();
+    toast("원가 기준으로 +30% 자동계산했어요");
+  }
   function updateFormPreview() {
     const qty = Math.max(0, num(document.getElementById("fQty").value));
     const cost = num(document.getElementById("fCost").value) * qty;
@@ -4064,7 +4130,7 @@ import {
     document.getElementById("mrDep").textContent = won(tDep);
     document.getElementById("mrSale").textContent = won(tSale);
     const ms = document.getElementById("mrSellerProfit");
-    ms.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, tSale)})`;
+    ms.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, tDep)})`;
     ms.className = sellerProfit >= 0 ? "pos" : "neg";
     document.getElementById("mrDeduct").textContent = `${won(deduct)}${feePct ? ` (수수료 ${feePct}%)` : ""}`;
     const mst = document.getElementById("mrSettle");
@@ -4118,7 +4184,7 @@ import {
       "",
       `총 입금가: ${won(c.tDep)}`,
       `총 판매가: ${won(c.tSale)}`,
-      `총 셀러 수익: ${won(c.sellerProfit)} (셀러 수익률 ${fmtRate(c.sellerProfit, c.tSale)})`,
+      `총 셀러 수익: ${won(c.sellerProfit)} (입금가 대비 셀러 수익률 ${fmtRate(c.sellerProfit, c.tDep)})`,
       `수수료·공제: ${won(c.deduct)}`,
       `최종 입금예정액: ${won(c.settle)}`,
       ...(c.bankText ? [`입금 계좌: ${c.bankText}`] : []),
@@ -4142,7 +4208,7 @@ import {
         <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
           <div class="item-name">${esc(d.title || "수동 정산서")}</div>
           <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목</div>
-          <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (${fmtRate(ds, num(d.totalSale))})</span></div>
+          <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
           ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
         </button>
         <button type="button" class="btn btn-sm btn-ghost" data-del-manual="${esc(d.id)}" aria-label="삭제">
@@ -4243,6 +4309,11 @@ import {
   ["fQty", "fCost", "fDeposit", "fSale"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateFormPreview);
   });
+  // v20: 원가 → 입금가(+30%) → 판매가(+30%) 자동계산 · 직접 고친 값은 수동으로 유지
+  document.getElementById("fCost").addEventListener("input", () => { applyAutoPriceFromCost(); updateFormPreview(); });
+  document.getElementById("fDeposit").addEventListener("input", () => { priceAuto.depositManual = true; applyAutoPriceFromDeposit(); updateFormPreview(); });
+  document.getElementById("fSale").addEventListener("input", () => { priceAuto.saleManual = true; });
+  document.getElementById("btnAutoPrice30").addEventListener("click", recalcAutoPrice30);
   // 상품명 글자 수 카운터 · 사이즈 칩
   function syncFormSizeChips() {
     const v = String(document.getElementById("fSize").value || "").trim().toUpperCase();
