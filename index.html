@@ -584,6 +584,9 @@
     font-weight: 700;
   }
   .kv-big strong { font-size: 18px; }
+  /* v21: 등록 시트 미리보기 셀러 수익 — 라벨 caption은 아랫줄, 금액·%는 한 줄 고정 */
+  .kv-seller-row .caption { display: block; margin-top: 1px; word-break: keep-all; }
+  .kv-seller-row strong { white-space: nowrap; flex: 0 0 auto; }
 
   /* Bar chart */
   .bar-group { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
@@ -1487,7 +1490,7 @@
         </div>
       </div>
     </div>
-    <div class="rate-hint" id="rateFormulaHint">계산식 · 업체 수익률 = (입금가 − 원가) ÷ 입금가 · 셀러 수익률 = (판매가 − 입금가) ÷ 판매가</div>
+    <div class="rate-hint" id="rateFormulaHint">계산식 · 업체 수익률 = (입금가 − 원가) ÷ 입금가 · 셀러 수익률 = (판매가 − 입금가) ÷ 입금가</div>
 
     <div class="two-col">
       <div class="card">
@@ -1514,7 +1517,7 @@
           <div class="kv-row"><span>업체 수익 (입금가 − 원가)</span><strong id="mDepMinusCost">0원</strong></div>
           <div class="kv-row"><span>업체 수익률 (입금가 기준)</span><strong id="mDepRate">-</strong></div>
           <div class="kv-row"><span>셀러 수익 (판매가 − 입금가)</span><strong id="mSaleMinusDep">0원</strong></div>
-          <div class="kv-row"><span>셀러 수익률 (판매가 기준)</span><strong id="mSaleRate">-</strong></div>
+          <div class="kv-row"><span>셀러 수익률 (입금가 기준)</span><strong id="mSaleRate">-</strong></div>
           <div class="kv-row"><span>대상 건수 / 총 수량</span><strong id="mCountQty">0건 · 0개</strong></div>
         </div>
       </div>
@@ -1828,7 +1831,7 @@
       <div class="kv-row"><span>입금가 합계</span><strong id="pDeposit">0원</strong></div>
       <div class="kv-row"><span>판매가 합계</span><strong id="pSale">0원</strong></div>
       <div class="kv-row"><span>업체 수익 (입금가 − 원가)</span><strong id="pVendorProfit" class="pos">0원 (0.0%)</strong></div>
-      <div class="kv-row"><span>셀러 수익 (판매가 − 입금가)</span><strong id="pSellerProfit" class="pos">0원 (0.0%)</strong></div>
+      <div class="kv-row kv-seller-row"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="pSellerProfit" class="pos">0원 (0.0%)</strong></div>
     </div>
 
     <div id="editOnlyActions" style="display:none; margin-bottom:10px;">
@@ -3022,7 +3025,7 @@ import {
   let lastCsvManualUrl = null;
 
   // 수익 기준(사용자 지정): 업체 수익 = 입금가 − 원가, 셀러 수익 = 판매가 − 입금가
-  // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률은 수익현황 기준 판매가. v20부터 정산서(출고정산·수동정산) 셀러 수익률은 입금가 대비. 분모가 0이면 "-"로 표시한다.
+  // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률도 입금가 — v20에서 정산서(출고정산·수동정산), v21에서 앱 전체(등록 미리보기·입출고 목록·수익현황·상품별 순위)로 통일: (판매가 − 입금가) ÷ 입금가. 분모가 0이면 "-"로 표시한다.
   function ratePct(profit, base) {
     return base > 0 ? (profit / base) * 100 : NaN;
   }
@@ -3356,7 +3359,7 @@ import {
           <div class="item-nums">
             <div class="item-sale">${won(c.sale)}</div>
             <div class="item-margin ${c.vendorProfit >= 0 ? "pos" : "neg"}">업체 ${c.vendorProfit >= 0 ? "+" : ""}${won(c.vendorProfit)} (${fmtRate(c.vendorProfit, c.deposit)})</div>
-            <div class="item-margin ${c.sellerProfit >= 0 ? "pos" : "neg"}">셀러 ${c.sellerProfit >= 0 ? "+" : ""}${won(c.sellerProfit)} (${fmtRate(c.sellerProfit, c.sale)})</div>
+            <div class="item-margin ${c.sellerProfit >= 0 ? "pos" : "neg"}">셀러 ${c.sellerProfit >= 0 ? "+" : ""}${won(c.sellerProfit)} (${fmtRate(c.sellerProfit, c.deposit)})</div>
           </div>
         </div>`;
     }).join("");
@@ -3438,7 +3441,7 @@ import {
     document.getElementById("hVendorProfit").innerHTML = `${Math.round(vendorProfit).toLocaleString("ko-KR")}<span class="unit">원</span>`;
     document.getElementById("hVendorRate").textContent = `업체 수익률 ${fmtRate(vendorProfit, dep)}`;
     document.getElementById("hSellerProfit").innerHTML = `${Math.round(sellerProfit).toLocaleString("ko-KR")}<span class="unit">원</span>`;
-    document.getElementById("hSellerRate").textContent = `셀러 수익률 ${fmtRate(sellerProfit, sale)}`;
+    document.getElementById("hSellerRate").textContent = `셀러 수익률 ${fmtRate(sellerProfit, dep)}`;
     document.getElementById("hCost").textContent = won(cost);
     document.getElementById("hDeposit").textContent = won(dep);
     document.getElementById("hSale").textContent = won(sale);
@@ -3458,7 +3461,7 @@ import {
     const mSmd = document.getElementById("mSaleMinusDep");
     mSmd.textContent = won(sellerProfit);
     mSmd.className = sellerProfit >= 0 ? "pos" : "neg";
-    document.getElementById("mSaleRate").textContent = fmtRate(sellerProfit, sale);
+    document.getElementById("mSaleRate").textContent = fmtRate(sellerProfit, dep);
     document.getElementById("mCountQty").textContent = `${scoped.length}건 · ${qty.toLocaleString("ko-KR")}개`;
 
     const ranked = [...byName.values()].sort((a, b) => (b.dep - b.cost) - (a.dep - a.cost));
@@ -3478,7 +3481,7 @@ import {
           </div>
           <div class="item-nums">
             <div class="item-margin ${rv >= 0 ? "pos" : "neg"}">업체 ${rv >= 0 ? "+" : ""}${won(rv)} (${fmtRate(rv, row.dep)})</div>
-            <div class="item-margin ${rs >= 0 ? "pos" : "neg"}">셀러 ${rs >= 0 ? "+" : ""}${won(rs)} (${fmtRate(rs, row.sale)})</div>
+            <div class="item-margin ${rs >= 0 ? "pos" : "neg"}">셀러 ${rs >= 0 ? "+" : ""}${won(rs)} (${fmtRate(rs, row.dep)})</div>
           </div>
         </div>`;
     }).join("");
@@ -3996,7 +3999,7 @@ import {
     pv.textContent = `${won(vendorProfit)} (${fmtRate(vendorProfit, dep)})`;
     pv.className = vendorProfit >= 0 ? "pos" : "neg";
     const ps = document.getElementById("pSellerProfit");
-    ps.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, sale)})`;
+    ps.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, dep)})`;
     ps.className = sellerProfit >= 0 ? "pos" : "neg";
   }
 
