@@ -2037,7 +2037,7 @@
     <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
       <input type="checkbox" id="labelShowMargin" style="width:20px; height:20px; accent-color:var(--key);">
       <span style="font-size:13px; font-weight:600;">소비자가 표시</span>
-      <span class="caption" style="margin-left:auto; text-align:right;">판매가 × 5 자동 계산</span>
+      <span class="caption" style="margin-left:auto; text-align:right;">판매가 × 3 자동 계산</span>
     </label>
     <label class="field" style="display:flex; align-items:center; gap:8px; min-height:44px; margin-bottom:2px;">
       <input type="checkbox" id="labelShowSale" style="width:20px; height:20px; accent-color:var(--key);">
@@ -4859,13 +4859,13 @@ import {
       g.textBaseline = "alphabetic";
     }
 
-    // 2) 하단 정보줄(v11): 왼쪽 소비자가(판매가 × 5 자동 계산), 오른쪽 판매가(토글 시)
+    // 2) 하단 정보줄(v11): 왼쪽 소비자가(판매가 × 3 자동 계산), 오른쪽 판매가(토글 시)
     //    입고일·입고 수량과 원가·입금가 금액은 라벨에 그리지 않는다.
-    //    소비자가 = Math.round(판매가 × 5) — 판매가가 0이면 표시하지 않고 '-'만 남긴다.
+    //    소비자가 = Math.round(판매가 × 3) — 판매가가 0이면 표시하지 않고 '-'만 남긴다.
     const saleNum = num(item.sale);
     let leftTxt = "";
     if (o.showMargin !== false) {
-      leftTxt = "소비자가 " + (saleNum > 0 ? won(Math.round(saleNum * 5)) : "-");
+      leftTxt = "소비자가 " + (saleNum > 0 ? won(Math.round(saleNum * 3)) : "-");
     }
     // 판매가 기본 표시(o.showSale !== false). 원가·입금가는 어떤 경우에도 그리지 않는다.
     const rightTxt = (o.showSale !== false && saleNum > 0) ? ("판매가 " + won(saleNum)) : "";
