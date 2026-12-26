@@ -1594,6 +1594,8 @@
       </div>
 
       <div class="preview-box" style="margin-top:14px;">
+        <!-- v24: 정산서 품목 수량 합계 -->
+        <div class="kv-row"><span>총 수량</span><strong id="stSumQty">0개</strong></div>
         <div class="kv-row"><span>총 입금가</span><strong id="stSumDep">0원</strong></div>
         <div class="kv-row"><span>총 판매가</span><strong id="stSumSale">0원</strong></div>
         <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="stSumSellerProfit" class="pos">0원 (0.0%)</strong></div>
@@ -1675,6 +1677,8 @@
         </label>
 
         <div class="preview-box">
+          <!-- v24: 정산서 품목 수량 합계 -->
+          <div class="kv-row"><span>총 수량</span><strong id="mrQty">0개</strong></div>
           <div class="kv-row"><span>총 입금가</span><strong id="mrDep">0원</strong></div>
           <div class="kv-row"><span>총 판매가</span><strong id="mrSale">0원</strong></div>
           <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="mrSellerProfit" class="pos">0원 (0.0%)</strong></div>
@@ -3563,6 +3567,8 @@ import {
         </tr>`
       : `<tr><td colspan="4" style="text-align:center; padding:26px 8px; color:var(--quiet);">해당 조건의 출고 내역이 없어요.</td></tr>`;
 
+    // v24: 정산서 총 수량(품목 수량 합계)을 요약 박스에 표시
+    document.getElementById("stSumQty").textContent = `${tQty.toLocaleString("ko-KR")}개`;
     document.getElementById("stSumDep").textContent = won(tDep);
     document.getElementById("stSumSale").textContent = won(tSale);
     const spS = document.getElementById("stSumSellerProfit");
@@ -3582,6 +3588,7 @@ import {
         return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, String(it.seller || "")];
       }),
       ["합계", "", "", "", "", tQty, "", "", tDep, tSale, ""],
+      ["총 수량", tQty],
       ...(bankEntries.length
         ? (curWh === "all"
             ? bankEntries.map((e) => ["입금 계좌", `${e.whName}: ${e.text}`])
@@ -3610,6 +3617,7 @@ import {
         return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입 ${won(c.deposit)} | 판 ${won(c.sale)}${partySuffix}`;
       }),
       "",
+      `총 수량: ${tQty.toLocaleString("ko-KR")}개`,
       `총 입금가: ${won(tDep)}`,
       `총 판매가: ${won(tSale)}`,
       `총 셀러 수익: ${won(tSeller)} (입금가 대비 셀러 수익률 ${fmtRate(tSeller, tDep)})`,
@@ -4184,6 +4192,8 @@ import {
     const settle = tDep - deduct;
     const sellerProfit = tSale - tDep;
 
+    // v24: 정산서 총 수량(품목 수량 합계)을 요약 박스에 표시
+    document.getElementById("mrQty").textContent = `${tQty.toLocaleString("ko-KR")}개`;
     document.getElementById("mrDep").textContent = won(tDep);
     document.getElementById("mrSale").textContent = won(tSale);
     const ms = document.getElementById("mrSellerProfit");
@@ -4209,6 +4219,7 @@ import {
         return [ln.name || "", q, num(ln.deposit), num(ln.sale), ld, ls];
       }),
       ["합계", tQty, "", "", tDep, tSale],
+      ["총 수량", tQty],
       ["공제(수수료+기타)", "", "", "", "", Math.round(deduct)],
       ["최종 정산입금예정액", "", "", "", "", Math.round(settle)],
       ...(bankText ? [["입금 계좌", bankText]] : [])
@@ -4239,6 +4250,7 @@ import {
         return `${i + 1}. ${l.name || "항목"} (${q}개) | 입 ${won(ld)} | 판 ${won(ls)}`;
       }),
       "",
+      `총 수량: ${c.tQty.toLocaleString("ko-KR")}개`,
       `총 입금가: ${won(c.tDep)}`,
       `총 판매가: ${won(c.tSale)}`,
       `총 셀러 수익: ${won(c.sellerProfit)} (입금가 대비 셀러 수익률 ${fmtRate(c.sellerProfit, c.tDep)})`,
@@ -4260,11 +4272,13 @@ import {
     wrap.innerHTML = docs.map((d) => {
       const ds = d.sellerProfit != null ? num(d.sellerProfit) : (num(d.totalSale) - num(d.totalDeposit));
       const bankText = manualDocBankText(d);
+      // v24: 저장본 품목 수량 합계
+      const dQty = (d.lines || []).reduce((s, l) => s + Math.max(0, num(l.qty)), 0);
       return `
       <div class="item-row" style="cursor:default;">
         <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
           <div class="item-name">${esc(d.title || "수동 정산서")}</div>
-          <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목</div>
+          <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목 · 총 ${dQty.toLocaleString("ko-KR")}개</div>
           <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
           ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
         </button>
@@ -4567,6 +4581,7 @@ import {
       extra: document.getElementById("mExtraDeduct").value,
       memo: document.getElementById("mMemo").value.trim(),
       lines: ui.manualLines.map((l) => ({ id: l.id, name: l.name, qty: l.qty, deposit: l.deposit, sale: l.sale })),
+      totalQty: c.tQty,
       totalDeposit: c.tDep,
       totalSale: c.tSale,
       sellerProfit: c.sellerProfit,
