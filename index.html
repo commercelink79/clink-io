@@ -1445,6 +1445,30 @@
   .tag-con { background: var(--blue-bg); color: var(--blue); }
   .con-link-badge { display: inline-flex; align-items: center; padding: 1px 6px; margin-right: 5px; border-radius: 999px; font-size: 10.5px; font-weight: 800; background: var(--blue-bg); color: var(--blue); white-space: nowrap; vertical-align: 2px; }
   .con-link-note { margin: 0 0 10px; padding: 8px 10px; border-radius: 12px; background: var(--blue-bg); color: var(--blue); font-size: 12px; font-weight: 600; line-height: 1.5; }
+  /* v27: 위탁관리 = 위탁업체 등록 전용 · 위탁상품 등록은 입고 등록(등록 업체 드롭다운)으로 통일 */
+  .con-filter-row { grid-template-columns: 1fr; }
+  .con-vendor-list { display: flex; flex-direction: column; gap: 8px; }
+  .con-vendor-list .empty { padding: 14px 10px; }
+  .con-vendor-card { border-radius: 14px; background: var(--card); border: 1px solid var(--fill-strong); padding: 10px 12px; }
+  .con-vendor-card.con-vendor-legacy { border-style: dashed; background: var(--fill); }
+  .con-vendor-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .con-vendor-name { font-size: 14px; font-weight: 800; line-height: 1.3; word-break: break-word; }
+  .con-vendor-wh { display: inline-flex; align-items: center; padding: 1px 6px; border-radius: 999px; background: var(--fill); color: var(--quiet); font-size: 10.5px; font-weight: 700; vertical-align: 2px; white-space: nowrap; }
+  .con-vendor-sub { font-size: 12px; color: var(--quiet); margin-top: 3px; line-height: 1.45; word-break: break-word; }
+  .con-vendor-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; flex: 0 0 auto; }
+  .con-vendor-badge { font-size: 10.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: var(--blue-bg); color: var(--blue); white-space: nowrap; }
+  .con-vendor-warn { margin-top: 8px; padding: 7px 9px; border-radius: 10px; background: var(--red-bg); color: var(--red); font-size: 12px; font-weight: 600; line-height: 1.45; }
+  .con-vendor-warn[hidden] { display: none !important; }
+  .con-vendor-actions { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .con-vendor-actions .btn { flex: 1 1 0; min-width: 56px; min-height: 38px; padding: 0 8px; font-size: 12.5px; }
+  .con-vendor-actions .btn-danger, .con-vendor-actions .btn-ghost { flex: 0 0 auto; }
+  .con-vendor-select-row { display: flex; align-items: stretch; gap: 6px; }
+  .con-vendor-select-row .input { flex: 1; min-width: 0; }
+  .con-vendor-select-row .btn { flex: 0 0 auto; min-height: 44px; white-space: nowrap; padding: 0 10px; }
+  .con-vendor-empty-note { margin-top: 5px; font-size: 12px; color: var(--red); font-weight: 600; line-height: 1.45; }
+  .con-vendor-empty-note[hidden] { display: none !important; }
+  .con-inbound-guide { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--blue-bg); color: var(--blue); font-size: 12.5px; font-weight: 600; line-height: 1.5; }
+  .con-inbound-guide .btn { align-self: flex-start; min-height: 38px; }
 </style>
 <style id="labelPrintPageStyle"></style>
 </head>
@@ -1818,7 +1842,7 @@
           <h2 class="card-title" style="font-size:17px;">위탁관리</h2>
           <div class="caption" id="conMeta">등록 0건 · 잔여 0개</div>
         </div>
-        <button type="button" class="btn btn-sm btn-key" id="btnOpenConAdd" style="flex:0 0 auto;">+ 위탁 등록</button>
+        <button type="button" class="btn btn-sm btn-key" id="btnOpenVendorAdd" style="flex:0 0 auto;">+ 위탁업체 등록</button>
       </div>
 
       <div class="con-filter-row">
@@ -1851,6 +1875,14 @@
       </div>
     </div>
 
+    <div class="card" id="conVendorCard" style="padding:12px;">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h2 class="card-title" style="font-size:16px;">위탁업체 목록</h2>
+        <span class="caption" id="conVendorMeta">등록 0곳</span>
+      </div>
+      <div id="conVendorList" class="con-vendor-list"></div>
+    </div>
+
     <div class="card" id="conSummaryCard">
       <div class="con-sum-grid">
         <div class="con-sum-item"><div class="caption">품목 수</div><strong id="conSumCount">0품목</strong></div>
@@ -1862,6 +1894,11 @@
         <div class="kv-row"><span>정산예정액 <span class="caption">(판매수량 × 위탁단가)</span></span><strong id="conSumSettle" class="pos">0원</strong></div>
         <div class="kv-row"><span>전체 위탁금액 <span class="caption">(입고수량 × 위탁단가)</span></span><strong id="conSumTotal">0원</strong></div>
       </div>
+    </div>
+
+    <div class="con-inbound-guide" id="conInboundGuide">
+      <div>위탁상품은 <strong>입출고</strong> 탭의 <strong>입고</strong> 등록에서 <strong>위탁 물건으로 관리</strong> 체크로 등록합니다.</div>
+      <button type="button" class="btn btn-sm btn-key" id="btnConGoInbound">+ 입고에서 위탁상품 등록</button>
     </div>
 
     <div class="card" style="padding:10px 8px;">
@@ -1989,10 +2026,14 @@
         <span class="con-in-check-sub" id="inConCheckSub">체크하면 위탁관리 자동 등록</span>
       </label>
       <div class="con-in-box" id="inConBox" hidden>
-        <label class="field" style="margin-bottom:8px;">
-          <span class="field-label">위탁 업체명 (필수)</span>
-          <input type="text" class="input" id="fIoConPartner" list="conPartnerList" placeholder="예: 옥샵♡" autocomplete="off" spellcheck="false">
-        </label>
+        <div class="field" style="margin-bottom:8px;">
+          <span class="field-label">위탁 업체 (등록된 업체 선택 · 필수)</span>
+          <div class="con-vendor-select-row">
+            <select class="input" id="fIoConPartner" aria-label="위탁 업체 선택"></select>
+            <button type="button" class="btn btn-sm btn-key" id="btnInConVendorAdd">+ 업체 등록</button>
+          </div>
+          <div class="con-vendor-empty-note" id="fIoConVendorEmpty" hidden>등록된 위탁업체가 없습니다. ‘위탁관리’ 탭에서 먼저 위탁업체를 등록해 주세요.</div>
+        </div>
         <label class="field" style="margin-bottom:8px;">
           <span class="field-label">위탁단가 (정산가 · 개당 · 선택)</span>
           <input type="number" class="input" id="fIoConPrice" inputmode="numeric" min="0" step="1" placeholder="0">
@@ -2102,16 +2143,18 @@
       <select class="input" id="fConWarehouse"></select>
     </label>
 
-    <div class="grid-2">
-      <label class="field">
-        <span class="field-label">업체명 (필수)</span>
-        <input type="text" class="input" id="fConPartner" list="conPartnerList" placeholder="예: 옥샵♡" autocomplete="off" spellcheck="false">
-      </label>
-      <label class="field">
-        <span class="field-label">입고일</span>
-        <input type="date" class="input" id="fConDate">
-      </label>
+    <div class="field">
+      <span class="field-label">위탁업체 (등록된 업체 선택 · 필수)</span>
+      <div class="con-vendor-select-row">
+        <select class="input" id="fConPartner" aria-label="위탁업체 선택"></select>
+        <button type="button" class="btn btn-sm btn-key" id="btnConPartnerAdd">+ 업체 등록</button>
+      </div>
+      <div class="con-vendor-empty-note" id="fConPartnerEmpty" hidden>등록된 위탁업체가 없습니다. ‘+ 업체 등록’으로 먼저 등록해 주세요.</div>
     </div>
+    <label class="field">
+      <span class="field-label">입고일</span>
+      <input type="date" class="input" id="fConDate">
+    </label>
 
     <label class="field">
       <span class="field-label">상품명 (필수)</span>
@@ -2214,6 +2257,39 @@
       <button type="button" class="btn btn-sm" id="btnConText2">💬 텍스트</button>
       <button type="button" class="btn btn-sm" id="btnConShare2">📤 공유</button>
     </div>
+  </div>
+</div>
+
+<!-- v27 위탁업체 등록 / 수정 시트 -->
+<div class="sheet-backdrop" id="conVendorSheetBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="conVendorSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="conVendorSheetTitle">위탁업체 등록</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseConVendorSheet" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <label class="field" id="fVendorWarehouseField">
+      <span class="field-label">창고</span>
+      <select class="input" id="fVendorWarehouse"></select>
+    </label>
+    <label class="field">
+      <span class="field-label">업체명 (필수)</span>
+      <input type="text" class="input" id="fVendorName" maxlength="40" placeholder="예: 옥샵♡" autocomplete="off" spellcheck="false">
+    </label>
+    <label class="field">
+      <span class="field-label">연락처 (선택)</span>
+      <input type="tel" class="input" id="fVendorPhone" maxlength="30" placeholder="예: 010-0000-0000" inputmode="tel" autocomplete="off">
+    </label>
+    <label class="field">
+      <span class="field-label">메모 (선택)</span>
+      <textarea class="input" id="fVendorMemo" placeholder="예: 매주 월요일 발송 · 카톡 선호"></textarea>
+    </label>
+    <div id="vendorEditActions" style="display:none; margin-bottom:10px;">
+      <div class="con-vendor-warn" id="vendorSheetDelWarn" hidden style="margin:0 0 8px;"></div>
+      <button type="button" class="btn btn-danger btn-block" id="btnConVendorSheetDelete">삭제</button>
+    </div>
+    <button type="button" class="btn btn-key btn-block" id="btnSaveVendor">저장하기</button>
   </div>
 </div>
 
@@ -2595,6 +2671,7 @@ import {
   const manualsCol = collection(db, "manual_settlements");
   const warehousesCol = collection(db, "warehouses");
   const consignmentsCol = collection(db, "consignments"); // v25 위탁관리
+  const vendorsCol = collection(db, "consignment_vendors"); // v27 위탁업체 마스터
   // 총괄 관리자(하드코딩 기본값 — 이 두 계정은 절대 잠기지 않는다)
   const SUPER_ADMINS = ["alwayssiho@gmail.com", "alwayslove79@naver.com"];
   const DEFAULT_WAREHOUSES = [
@@ -2605,11 +2682,13 @@ import {
   let itemsCache = [];
   let manualsCache = [];
   let consignmentsCache = [];
+  let vendorsCache = []; // v27 위탁업체 마스터
   let warehousesCache = [];
   let unsubItems = null;
   let unsubManuals = null;
   let unsubWarehouses = null;
   let unsubConsignments = null;
+  let unsubVendors = null; // v27 위탁업체 마스터
   let currentUser = null;
   let authRole = null; // "super" | "member" | null
   let allowedWarehouseIds = new Set();
@@ -2762,6 +2841,7 @@ import {
       case "whAdmin": closeWarehouseAdminSheet(); break;
       case "conSheet": closeConSheet(); break;
       case "conExport": closeConExport(); break;
+      case "conVendorSheet": closeVendorSheet(); break;
     }
   }
   // 로그아웃 등으로 로그인 화면이 뜰 때: 쌓아 둔 층을 비우고, 쌓인 항목 수만큼 한 번에 되돌려 유령 항목을 남기지 않는다.
@@ -2885,6 +2965,322 @@ import {
       toast("삭제에 실패했어요 (권한·네트워크 확인)");
     });
   }
+  // v27 위탁업체 마스터 저장소 — Firestore "consignment_vendors"(id·warehouseId·name·phone·memo·createdAt·updatedAt)
+  function allVendors() { return [...vendorsCache].filter((v) => whAllowedForMe(whIdOf(v))); }
+  function saveVendor(rec) {
+    const i = vendorsCache.findIndex((x) => x.id === rec.id);
+    if (i >= 0) vendorsCache[i] = rec; else vendorsCache.push(rec);
+    setDoc(doc(db, "consignment_vendors", rec.id), JSON.parse(JSON.stringify(rec))).catch((e) => {
+      console.error(e);
+      toast("저장에 실패했어요 (권한·네트워크 확인)");
+    });
+  }
+  function deleteVendor(id) {
+    vendorsCache = vendorsCache.filter((x) => x.id !== id);
+    deleteDoc(doc(db, "consignment_vendors", id)).catch((e) => {
+      console.error(e);
+      toast("삭제에 실패했어요 (권한·네트워크 확인)");
+    });
+  }
+
+  /* ============================================================
+     v27 위탁업체 마스터 (웹: Firestore "consignment_vendors" · 미니: localStorage clink_io_consignment_vendors_v1)
+     - 위탁관리 탭은 ‘위탁업체 등록’ 전용, 위탁상품 등록은 입고 등록의 ‘위탁 물건으로 관리’로 통일
+     - 창고별 격리: 같은 창고(warehouseId) 업체만 표시·선택, 같은 창고 안 이름(trim·대소문자 무시) 중복 금지
+     - 기존 위탁상품(consignments)에만 남아 있는 업체명은 ‘미등록(기존)’으로 읽기 전용 표시·선택 보존
+     ============================================================ */
+  const normVendorName = (s) => String(s == null ? "" : s).trim().replace(/\s+/g, " ").toLowerCase();
+  function whAllowedForMe(whId) {
+    if (typeof allowedWarehouseIds !== "undefined" && allowedWarehouseIds && typeof allowedWarehouseIds.has === "function") return allowedWarehouseIds.has(whId);
+    return sortedWarehouses().some((w) => w.id === whId);
+  }
+  function getVendors() {
+    return allVendors().filter(inWarehouseScope).sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ko"));
+  }
+  function vendorsInWh(whId) {
+    return allVendors().filter((v) => whIdOf(v) === whId)
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "ko"));
+  }
+  function vendorById(id) { return allVendors().find((v) => v.id === id) || null; }
+  function vendorNameDup(name, whId, excludeId) {
+    const n = normVendorName(name);
+    return allVendors().some((v) => v.id !== excludeId && whIdOf(v) === whId && normVendorName(v.name) === n);
+  }
+  function vendorUsageMap() {
+    const map = {};
+    for (const c of getConsignments()) {
+      const n = normVendorName(c.partner);
+      if (!n) continue;
+      const key = whIdOf(c) + "|" + n;
+      const u = map[key] || (map[key] = { count: 0, remain: 0 });
+      u.count += 1; u.remain += conRemain(c);
+    }
+    return map;
+  }
+  function vendorUsageFor(whId, name) {
+    return vendorUsageMap()[whId + "|" + normVendorName(name)] || { count: 0, remain: 0 };
+  }
+  function vendorLegacyEntries() {
+    const usage = vendorUsageMap();
+    const seen = {};
+    const out = [];
+    for (const c of getConsignments()) {
+      const name = String(c.partner || "").trim();
+      const n = normVendorName(name);
+      if (!n) continue;
+      const whId = whIdOf(c);
+      const key = whId + "|" + n;
+      if (seen[key]) continue;
+      seen[key] = true;
+      if (vendorsInWh(whId).some((v) => normVendorName(v.name) === n)) continue;
+      const u = usage[key] || { count: 0, remain: 0 };
+      out.push({ key: key, warehouseId: whId, name: name, count: u.count, remain: u.remain });
+    }
+    return out.sort((a, b) => a.name.localeCompare(b.name, "ko"));
+  }
+  // 창고의 등록된 위탁업체만 드롭다운에 채운다. 현재 값이 미등록(기존) 이름이면 ‘(기존) 이름’ 옵션으로 보존·선택한다.
+  function fillVendorSelect(sel, whId, currentName, emptyEl) {
+    if (!sel) return "";
+    const list = vendorsInWh(whId);
+    const cur = String(currentName || "").trim();
+    const curN = normVendorName(cur);
+    const match = cur ? list.find((v) => normVendorName(v.name) === curN) : null;
+    let html = `<option value="">업체를 선택해 주세요</option>`;
+    html += list.map((v) => `<option value="${esc(v.name)}">${esc(v.name)}</option>`).join("");
+    if (cur && !match) html += `<option value="${esc(cur)}">(기존) ${esc(cur)}</option>`;
+    sel.innerHTML = html;
+    if (match) sel.value = match.name;
+    else if (cur) sel.value = cur;
+    else sel.value = "";
+    if (emptyEl) emptyEl.hidden = list.length > 0;
+    return sel.value;
+  }
+
+  const vendorState = { editingId: null, returnTo: null, confirmDelId: null, confirmSheetDel: false };
+
+  /* ---------- v27 위탁업체 목록 렌더 ---------- */
+  function renderConVendors() {
+    const listEl = document.getElementById("conVendorList");
+    if (!listEl) return;
+    const registered = getVendors();
+    const legacy = vendorLegacyEntries();
+    const usage = vendorUsageMap();
+    const meta = document.getElementById("conVendorMeta");
+    if (meta) meta.textContent = `등록 ${registered.length}곳` + (legacy.length ? ` · 미등록(기존) ${legacy.length}곳` : "");
+    if (!registered.length && !legacy.length) {
+      listEl.innerHTML = `<div class="empty" style="padding:14px 10px;"><p style="margin:0;">등록된 위탁업체가 없어요.<br>‘+ 위탁업체 등록’으로 업체를 먼저 등록해 주세요.</p></div>`;
+      return;
+    }
+    const multiWh = activeWh() === "all";
+    const cards = [];
+    for (const v of registered) {
+      const key = whIdOf(v) + "|" + normVendorName(v.name);
+      const u = usage[key] || { count: 0, remain: 0 };
+      const phone = String(v.phone || "").trim();
+      const memo = String(v.memo || "").trim();
+      const confirming = vendorState.confirmDelId === v.id;
+      cards.push(`<div class="con-vendor-card" data-vendor-id="${esc(v.id)}">
+        <div class="con-vendor-top">
+          <div style="min-width:0; flex:1;">
+            <div class="con-vendor-name">${esc(v.name)}${multiWh ? ` <span class="con-vendor-wh">${esc(warehouseName(whIdOf(v)))}</span>` : ""}</div>
+            <div class="con-vendor-sub">${phone ? "☎ " + esc(phone) : "연락처 없음"}${memo ? " · " + esc(memo) : ""}</div>
+          </div>
+          <div class="con-vendor-badges"><span class="con-vendor-badge">위탁 ${u.count}건</span><span class="con-vendor-badge">잔여 ${conNum(u.remain)}개</span></div>
+        </div>
+        ${confirming && u.count > 0 ? `<div class="con-vendor-warn">연결된 위탁상품 ${u.count}건이 있어요. 삭제해도 위탁상품 기록과 업체명은 그대로 남아요.</div>` : ""}
+        <div class="con-vendor-actions">
+          ${confirming
+            ? `<button type="button" class="btn btn-sm btn-ghost" data-vendor-act="del-cancel">취소</button>
+               <button type="button" class="btn btn-sm btn-danger" data-vendor-act="del-ok" style="flex:1;">정말 삭제할까요?</button>`
+            : `<button type="button" class="btn btn-sm" data-vendor-act="edit">수정</button>
+               <button type="button" class="btn btn-sm btn-danger" data-vendor-act="del">삭제</button>`}
+        </div>
+      </div>`);
+    }
+    for (const lg of legacy) {
+      cards.push(`<div class="con-vendor-card con-vendor-legacy" data-legacy-key="${esc(lg.key)}">
+        <div class="con-vendor-top">
+          <div style="min-width:0; flex:1;">
+            <div class="con-vendor-name">${esc(lg.name)} <span class="con-vendor-wh">${multiWh ? esc(warehouseName(lg.warehouseId)) + " · " : ""}미등록(기존)</span></div>
+            <div class="con-vendor-sub">기존 위탁상품에 저장된 업체명이에요. 위탁업체로 등록하면 목록에서 관리할 수 있어요.</div>
+          </div>
+          <div class="con-vendor-badges"><span class="con-vendor-badge">위탁 ${lg.count}건</span><span class="con-vendor-badge">잔여 ${conNum(lg.remain)}개</span></div>
+        </div>
+        <div class="con-vendor-actions">
+          <button type="button" class="btn btn-sm btn-key" data-vendor-act="register" style="flex:1;">이 이름으로 위탁업체 등록</button>
+        </div>
+      </div>`);
+    }
+    listEl.innerHTML = cards.join("");
+    listEl.querySelectorAll("[data-vendor-act]").forEach((b) => {
+      b.addEventListener("click", () => onVendorListAction(b.closest("[data-vendor-id],[data-legacy-key]"), b.dataset.vendorAct));
+    });
+  }
+
+  function onVendorListAction(card, act) {
+    if (!card) return;
+    const vid = card.dataset.vendorId;
+    if (vid) {
+      const v = vendorById(vid);
+      if (!v) { vendorState.confirmDelId = null; renderConVendors(); return; }
+      if (act === "edit") { openVendorSheet(vid, {}); return; }
+      if (act === "del") { vendorState.confirmDelId = vid; renderConVendors(); return; }
+      if (act === "del-cancel") { vendorState.confirmDelId = null; renderConVendors(); return; }
+      if (act === "del-ok") {
+        vendorState.confirmDelId = null;
+        deleteVendor(vid); // 위탁상품(consignments) 기록은 지우지 않는다
+        renderAll();
+        refreshVendorSelectsAfterChange();
+        toast("위탁업체를 삭제했어요 (위탁상품 기록은 그대로 남아요)");
+        return;
+      }
+      return;
+    }
+    const key = card.dataset.legacyKey;
+    if (act === "register" && key) {
+      const lg = vendorLegacyEntries().find((x) => x.key === key);
+      if (lg) openVendorSheet(null, { prefilledName: lg.name, warehouseId: lg.warehouseId });
+    }
+  }
+
+  // 업체 저장·삭제 뒤 열려 있는 입고/위탁수정 시트의 업체 드롭다운을 즉시 갱신한다.
+  function refreshVendorSelectsAfterChange(selectedName, whId) {
+    const ioBd = document.getElementById("ioSheetBackdrop");
+    if (ioBd && ioBd.classList.contains("open") && inConCheckedNow()) {
+      if (selectedName && String(selectedName).trim()) inConUi.partner = String(selectedName).trim();
+      syncInConBox();
+      updateInConHints();
+    }
+    const conBd = document.getElementById("conSheetBackdrop");
+    if (conBd && conBd.classList.contains("open")) {
+      const whSel = document.getElementById("fConWarehouse");
+      const curWh = (whSel && whSel.value) || whId || activeWh() || "";
+      const sel = document.getElementById("fConPartner");
+      const want = selectedName ? String(selectedName).trim() : (sel ? sel.value : "");
+      fillVendorSelect(sel, curWh, want, document.getElementById("fConPartnerEmpty"));
+    }
+  }
+
+  /* ---------- v27 위탁업체 등록 / 수정 시트 ---------- */
+  function setVendorSheetDeleteState(on) {
+    vendorState.confirmSheetDel = !!on;
+    const btn = document.getElementById("btnConVendorSheetDelete");
+    const warn = document.getElementById("vendorSheetDelWarn");
+    const v = vendorState.editingId ? vendorById(vendorState.editingId) : null;
+    const u = v ? vendorUsageFor(whIdOf(v), v.name) : { count: 0, remain: 0 };
+    if (btn) btn.textContent = on ? "정말 삭제할까요?" : "삭제";
+    if (warn) {
+      warn.hidden = !on;
+      warn.textContent = u.count > 0
+        ? `연결된 위탁상품 ${u.count}건이 있어요. 삭제해도 위탁상품 기록과 업체명은 그대로 남아요.`
+        : "이 위탁업체를 삭제할까요? 위탁상품 기록은 그대로 남아요.";
+    }
+  }
+  function openVendorSheet(id, opts) {
+    opts = opts || {};
+    const v = id ? vendorById(id) : null;
+    if (id && !v) { toast("위탁업체를 찾을 수 없어요"); return; }
+    vendorState.editingId = v ? v.id : null;
+    vendorState.returnTo = opts.returnTo || null;
+    vendorState.confirmDelId = null;
+    const setV = (eid, val) => { const e = document.getElementById(eid); if (e) e.value = val == null ? "" : String(val); };
+    const title = document.getElementById("conVendorSheetTitle");
+    if (title) title.textContent = v ? "위탁업체 수정" : "위탁업체 등록";
+    const whPref = v ? whIdOf(v) : (opts.warehouseId || (activeWh() !== "all" ? activeWh() : null));
+    fillWarehouseSelect(document.getElementById("fVendorWarehouse"), whPref);
+    setV("fVendorName", v ? (v.name || "") : (opts.prefilledName || ""));
+    setV("fVendorPhone", v ? (v.phone || "") : "");
+    setV("fVendorMemo", v ? (v.memo || "") : "");
+    const editBox = document.getElementById("vendorEditActions");
+    if (editBox) editBox.style.display = v ? "" : "none";
+    setVendorSheetDeleteState(false);
+    const bd = document.getElementById("conVendorSheetBackdrop");
+    if (!bd) return;
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    navPushSheet("conVendorSheet");
+  }
+  function closeVendorSheet() {
+    const bd = document.getElementById("conVendorSheetBackdrop");
+    if (!bd) return;
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+    vendorState.editingId = null;
+    vendorState.returnTo = null;
+    vendorState.confirmSheetDel = false;
+    navReleaseSheet("conVendorSheet");
+  }
+  function saveVendorForm() {
+    const name = String((document.getElementById("fVendorName") || {}).value || "").trim().replace(/\s+/g, " ");
+    const phone = String((document.getElementById("fVendorPhone") || {}).value || "").trim();
+    const memo = String((document.getElementById("fVendorMemo") || {}).value || "").trim();
+    if (!name) { toast("업체명을 입력해 주세요"); const e = document.getElementById("fVendorName"); if (e) e.focus(); return; }
+    const whSel = document.getElementById("fVendorWarehouse");
+    let whId = whSel && whSel.value ? whSel.value : "";
+    if (!whId) { const a = activeWh(); whId = a && a !== "all" ? a : ((sortedWarehouses()[0] || {}).id || "wh1"); }
+    if (!whAllowedForMe(whId)) { toast("이 창고에는 등록할 권한이 없어요"); return; }
+    const prev = vendorState.editingId ? vendorById(vendorState.editingId) : null;
+    if (vendorNameDup(name, whId, prev ? prev.id : null)) {
+      toast("같은 창고에 같은 이름의 위탁업체가 이미 있어요");
+      const e = document.getElementById("fVendorName"); if (e) e.focus();
+      return;
+    }
+    const rec = {
+      id: prev ? prev.id : ("cv_" + uid()),
+      warehouseId: whId,
+      name: name,
+      phone: phone,
+      memo: memo,
+      createdAt: prev && prev.createdAt ? prev.createdAt : Date.now(),
+      updatedAt: Date.now()
+    };
+    // 업체명을 바꾸면 그 창고의 기존 위탁상품(consignments) 업체명도 함께 갱신해 위탁 건수 연결을 유지한다.
+    if (prev && normVendorName(prev.name) !== normVendorName(name)) {
+      const oldWh = whIdOf(prev);
+      getConsignments().forEach((c) => {
+        if (whIdOf(c) === oldWh && normVendorName(c.partner) === normVendorName(prev.name)) {
+          saveConsignment(Object.assign({}, c, { partner: name, updatedAt: Date.now() }));
+        }
+      });
+    }
+    saveVendor(rec);
+    closeVendorSheet();
+    renderAll();
+    refreshVendorSelectsAfterChange(rec.name, rec.warehouseId);
+    toast(prev ? "위탁업체를 수정했어요" : "위탁업체를 등록했어요");
+  }
+
+  function wireConsignmentVendors() {
+    const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
+    on("btnCloseConVendorSheet", "click", closeVendorSheet);
+    on("conVendorSheetBackdrop", "click", (e) => { if (e.target === e.currentTarget) closeVendorSheet(); });
+    on("btnSaveVendor", "click", saveVendorForm);
+    on("btnConVendorSheetDelete", "click", () => {
+      if (!vendorState.editingId) return;
+      if (!vendorState.confirmSheetDel) { setVendorSheetDeleteState(true); return; }
+      const id = vendorState.editingId;
+      deleteVendor(id);
+      closeVendorSheet();
+      renderAll();
+      refreshVendorSelectsAfterChange();
+      toast("위탁업체를 삭제했어요 (위탁상품 기록은 그대로 남아요)");
+    });
+  }
+
+  // 위탁관리 탭 안내·빈 목록의 바로가기: 입고 등록 시트를 열고 ‘위탁 물건으로 관리’ 체크까지 해 준다.
+  function gotoIoForConsignment() {
+    if (currentTab() !== "io") { activateTab("io"); navPushTab("io"); }
+    const bd = document.getElementById("ioSheetBackdrop");
+    if (bd && bd.classList.contains("open")) closeIoSheet();
+    openIoSheet(null);
+    if (ui.formType !== "in") { ui.formType = "in"; syncTypeSeg(); }
+    const chk = document.getElementById("fConCheck");
+    if (chk) chk.checked = true;
+    inConUi.partner = conUi.partner !== "all" ? conUi.partner : "";
+    syncInConBox();
+    scheduleIoDraftSave();
+  }
+
   /* ============================================================
      v25 위탁관리 · 업체 발송용 내보내기(엑셀 .xlsx / CSV 폴백 · PDF / 인쇄 · 텍스트 / 공유)
      - 위탁물건은 입출고(items)와 분리된 별도 데이터
@@ -2943,8 +3339,11 @@ import {
   function renderConsignment() {
     const listEl = document.getElementById("conList");
     if (!listEl) return;
+    renderConVendors(); // v27: 위탁업체 목록(등록 업체 + 미등록(기존) 업체명)
     const all = getConsignments();
-    const partners = [...new Set(all.map((c) => String(c.partner || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    const partnerSet = new Set(all.map((c) => String(c.partner || "").trim()).filter(Boolean));
+    getVendors().forEach((v) => { const n = String(v.name || "").trim(); if (n) partnerSet.add(n); });
+    const partners = [...partnerSet].sort((a, b) => a.localeCompare(b, "ko"));
 
     const sel = document.getElementById("conPartnerFilter");
     if (sel) {
@@ -2979,9 +3378,9 @@ import {
     if (!filtered.length) {
       listEl.innerHTML = `<div class="empty"><p>${all.length
         ? "조건에 맞는 위탁물건이 없어요.<br>업체·상태·검색어 필터를 바꿔 보세요."
-        : "아직 등록된 위탁물건이 없어요.<br>‘+ 위탁 등록’으로 업체별 위탁물건을 따로 등록하고<br>엑셀·PDF로 업체에 보내 보세요."}</p>${all.length ? "" : `<div class="empty-actions"><button type="button" class="btn btn-key" id="btnConEmptyAdd">+ 위탁 등록</button></div>`}</div>`;
+        : "아직 등록된 위탁물건이 없어요.<br>‘입출고’ 탭의 ‘입고’ 등록에서 ‘위탁 물건으로 관리’를 체크하면<br>여기에 자동으로 모여요."}</p>${all.length ? "" : `<div class="empty-actions"><button type="button" class="btn btn-key" id="btnConEmptyAdd">+ 입고에서 위탁상품 등록</button></div>`}</div>`;
       const ea = document.getElementById("btnConEmptyAdd");
-      if (ea) ea.addEventListener("click", () => openConSheet(null));
+      if (ea) ea.addEventListener("click", gotoIoForConsignment);
       return;
     }
 
@@ -3091,8 +3490,9 @@ import {
     const t = document.getElementById("fConTotalPrev"); if (t) t.textContent = won(Math.max(0, qIn) * price);
   }
   function openConSheet(id) {
-    const c = id ? conById(id) : null;
-    if (id && !c) { toast("위탁물건을 찾을 수 없어요"); return; }
+    if (!id) { toast("위탁상품은 ‘입출고’ 탭의 ‘입고’ 등록에서 ‘위탁 물건으로 관리’를 체크해 등록해요"); return; }
+    const c = conById(id);
+    if (!c) { toast("위탁물건을 찾을 수 없어요"); return; }
     conState.editingId = c ? c.id : null;
     conState.photo = c ? safeImg(c.photo) : "";
     conState.status = c ? conStatusOf(c) : "위탁중";
@@ -3104,7 +3504,7 @@ import {
     if (conLinkNoteEl) conLinkNoteEl.hidden = !(c && c.sourceItemId); // v26
     const whSel = document.getElementById("fConWarehouse");
     if (whSel) fillWarehouseSelect(whSel, c ? whIdOf(c) : null);
-    set("fConPartner", c ? (c.partner || "") : (conUi.partner !== "all" ? conUi.partner : ""));
+    fillVendorSelect(document.getElementById("fConPartner"), (whSel && whSel.value) || whIdOf(c), c.partner || "", document.getElementById("fConPartnerEmpty"));
     set("fConDate", c ? (c.date || todayStr()) : todayStr());
     set("fConName", c ? (c.name || "") : "");
     set("fConOption", c ? (c.option || "") : "");
@@ -3144,7 +3544,7 @@ import {
     const qtyReturn = Math.floor(num((document.getElementById("fConQtyReturn") || {}).value));
     const unitPrice = Math.max(0, Math.round(num((document.getElementById("fConPrice") || {}).value)));
     const memo = String((document.getElementById("fConMemo") || {}).value || "").trim();
-    if (!partner) { toast("업체명을 입력해 주세요"); const e = document.getElementById("fConPartner"); if (e) e.focus(); return; }
+    if (!partner) { toast("위탁 업체를 선택해 주세요"); const e = document.getElementById("fConPartner"); if (e) e.focus(); return; }
     if (!name) { toast("상품명을 입력해 주세요"); const e = document.getElementById("fConName"); if (e) e.focus(); return; }
     if (!(qtyIn >= 1)) { toast("입고수량은 1개 이상이어야 해요"); const e = document.getElementById("fConQtyIn"); if (e) e.focus(); return; }
     if (qtySold < 0 || qtyReturn < 0) { toast("판매·반품 수량은 0 이상이어야 해요"); return; }
@@ -3553,7 +3953,17 @@ import {
   /* ---------- 위탁관리 이벤트 연결 ---------- */
   function wireConsignmentFeatures() {
     const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
-    on("btnOpenConAdd", "click", () => openConSheet(null));
+    on("btnOpenVendorAdd", "click", () => openVendorSheet(null));
+    on("btnConGoInbound", "click", gotoIoForConsignment);
+    on("btnConPartnerAdd", "click", () => {
+      const ws = document.getElementById("fConWarehouse");
+      openVendorSheet(null, { returnTo: "conSheet", warehouseId: (ws && ws.value) || null });
+    });
+    on("fConWarehouse", "change", () => {
+      const ws = document.getElementById("fConWarehouse");
+      const sel = document.getElementById("fConPartner");
+      if (ws && sel) fillVendorSelect(sel, ws.value, sel.value, document.getElementById("fConPartnerEmpty"));
+    });
     on("btnCloseConSheet", "click", closeConSheet);
     on("conSheetBackdrop", "click", (e) => { if (e.target === e.currentTarget) closeConSheet(); });
     on("btnSaveCon", "click", saveConForm);
@@ -3624,7 +4034,16 @@ import {
      - 위탁관리 탭에서 연동 항목을 고치면 원본 입출고 항목에도 반영(상품명·수량·단가·옵션·사진·창고·입고일)
      - 인페이지 확인 박스 사용(미니앱은 window.confirm 미지원)
      ============================================================ */
-  const inConUi = { autoPartner: true };
+  const inConUi = { partner: "" }; // v27: 위탁업체 드롭다운에서 고른 업체명
+  function currentInWh() {
+    const whSel = document.getElementById("fWarehouse");
+    return (whSel && whSel.value) || activeWh() || ((sortedWarehouses()[0] || {}).id || "");
+  }
+  function refreshInConVendorSelect() {
+    const sel = document.getElementById("fIoConPartner");
+    if (!sel) return "";
+    return fillVendorSelect(sel, currentInWh(), inConUi.partner, document.getElementById("fIoConVendorEmpty"));
+  }
   let ioUnlinkCtx = null;
 
   function conFindLinked(itemId, consignmentId) {
@@ -3673,16 +4092,14 @@ import {
     if (lbl) lbl.classList.toggle("on", on);
     const sub = document.getElementById("inConCheckSub");
     if (sub) sub.textContent = on ? "위탁관리 연동" : "체크하면 위탁관리 자동 등록";
-    if (on) updateInConHints();
+    if (on) { refreshInConVendorSelect(); updateInConHints(); } // v27: 그 창고에 등록된 위탁업체만 드롭다운에 채움
   }
   function setInConForm(checked, partner, price) {
     const c = document.getElementById("fConCheck");
     if (c) c.checked = !!checked;
-    const pe = document.getElementById("fIoConPartner");
-    if (pe) pe.value = partner || "";
+    inConUi.partner = String(partner || "").trim(); // v27: 드롭다운에서 선택할 위탁업체 이름
     const pr = document.getElementById("fIoConPrice");
     if (pr) pr.value = price || "";
-    inConUi.autoPartner = !String(partner || "").trim();
     closeInConUnlinkConfirm();
     syncInConBox();
   }
@@ -3769,28 +4186,34 @@ import {
     const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
     on("fConCheck", "change", () => {
       const check = document.getElementById("fConCheck");
-      const partnerEl = document.getElementById("fIoConPartner");
-      const fP = String((document.getElementById("fPartner") || {}).value || "").trim();
       if (check && check.checked) {
-        if (partnerEl && !partnerEl.value.trim()) partnerEl.value = fP; // 거래처/메모 값을 기본값으로 채움(수정 가능)
-        inConUi.autoPartner = !(partnerEl && partnerEl.value.trim());
+        // v27: 거래처/메모와 같은 이름의 등록 업체가 있으면 자동 선택, 없으면 플레이스홀더
+        const fP = String((document.getElementById("fPartner") || {}).value || "").trim();
+        const list = vendorsInWh(currentInWh());
+        const hit = fP ? list.find((v) => normVendorName(v.name) === normVendorName(fP)) : null;
+        inConUi.partner = hit ? hit.name : "";
       } else {
-        inConUi.autoPartner = true;
+        inConUi.partner = "";
       }
       syncInConBox();
       scheduleIoDraftSave();
     });
-    on("fIoConPartner", "input", () => { inConUi.autoPartner = false; updateInConHints(); scheduleIoDraftSave(); });
+    const onPartnerChange = (e) => {
+      inConUi.partner = String((e && e.target && e.target.value) || "").trim();
+      updateInConHints(); scheduleIoDraftSave();
+    };
+    on("fIoConPartner", "change", onPartnerChange);
+    on("fIoConPartner", "input", onPartnerChange);
     on("fIoConPrice", "input", () => { updateInConHints(); scheduleIoDraftSave(); });
-    on("fPartner", "input", () => {
-      const check = document.getElementById("fConCheck");
-      const partnerEl = document.getElementById("fIoConPartner");
-      if (check && check.checked && partnerEl && inConUi.autoPartner) {
-        partnerEl.value = String((document.getElementById("fPartner") || {}).value || "").trim();
-      }
-      if (inConCheckedNow()) updateInConHints();
+    on("fPartner", "input", () => { if (inConCheckedNow()) updateInConHints(); });
+    on("fWarehouse", "change", () => {
+      if (inConCheckedNow()) { inConUi.partner = ""; syncInConBox(); } // 창고가 바뀌면 그 창고 업체만 다시 채움
+      scheduleIoDraftSave();
     });
     ["fSize", "fQty", "fDeposit"].forEach((id) => on(id, "input", () => { if (inConCheckedNow()) updateInConHints(); }));
+    on("btnInConVendorAdd", "click", () => {
+      openVendorSheet(null, { returnTo: "inbound", warehouseId: currentInWh() }); // v27: 저장 즉시 현재 드롭다운에 반영·선택
+    });
     on("btnInConUnlinkCancel", "click", () => {
       const check = document.getElementById("fConCheck");
       if (check) check.checked = true; // 취소 = 위탁 연결 유지
@@ -4302,17 +4725,16 @@ import {
       {
         const cb = document.getElementById("fConCheck");
         if (cb) cb.checked = !!d.isConsignment && ui.formType === "in";
-        setVal("fIoConPartner", d.conPartner || "");
+        inConUi.partner = String(d.conPartner || "").trim(); // v27: 드롭다운에서 선택할 위탁업체 이름 복원
         setVal("fIoConPrice", d.conPrice || "");
-        inConUi.autoPartner = !String(d.conPartner || "").trim();
         closeInConUnlinkConfirm();
-        syncInConBox();
       }
       const whSel = document.getElementById("fWarehouse");
       if (whSel && d.warehouseId && Array.prototype.some.call(whSel.options, (op) => op.value === d.warehouseId)) {
         whSel.value = d.warehouseId;
         ui.formWarehouse = d.warehouseId;
       }
+      syncInConBox(); // v27: 창고 확정 뒤 위탁업체 드롭다운을 채우고 선택 복원
       ui.formPhoto = safeImg(d.photo);
       syncPhotoPreview();
       syncFormSizeChips();
@@ -4965,7 +5387,7 @@ import {
         // v26: 기존 위탁 연결 상태 복원
         const linked = (it.type === "in") ? conFindLinked(it.id, it.consignmentId) : null;
         const checkedIn = it.type === "in" && !!(it.isConsignment || linked);
-        setInConForm(checkedIn, linked ? (linked.partner || "") : (checkedIn ? (it.partner || "") : ""), linked && conUnitPrice(linked) > 0 ? String(Math.round(conUnitPrice(linked))) : "");
+        setInConForm(checkedIn, linked ? (linked.partner || "") : "", linked && conUnitPrice(linked) > 0 ? String(Math.round(conUnitPrice(linked))) : "");
       }
     } else {
       document.getElementById("ioSheetTitle").textContent = "입출고 등록";
@@ -5424,12 +5846,14 @@ import {
     let conPartnerName = "";
     let conUnitPriceVal = 0;
     if (conChecked) {
-      const pRaw = String((document.getElementById("fIoConPartner") || {}).value || "").trim();
-      const fP = String(document.getElementById("fPartner").value || "").trim();
-      conPartnerName = pRaw || fP;
+      // v27: 자유 입력 대신 등록된 위탁업체 드롭다운에서 선택한 업체
+      const selEl = document.getElementById("fIoConPartner");
+      conPartnerName = String((selEl && selEl.value) || "").trim();
       if (!conPartnerName) {
-        toast("위탁 업체명을 입력해 주세요");
-        const e = document.getElementById("fIoConPartner"); if (e) e.focus();
+        toast(vendorsInWh(whId).length
+          ? "위탁 업체를 선택해 주세요"
+          : "등록된 위탁업체가 없습니다. ‘위탁관리’ 탭에서 먼저 위탁업체를 등록해 주세요.");
+        if (selEl) { try { selEl.focus(); } catch (_) {} }
         return;
       }
       const usedQty = linkedCon ? (conQtySold(linkedCon) + conQtyReturn(linkedCon)) : 0;
@@ -8754,6 +9178,7 @@ import {
   renderAll();
   wireBarcodeFeatures();
   wireConsignmentFeatures();
+  wireConsignmentVendors(); // v27: 위탁업체 등록·수정·삭제
   wireInboundConsignment(); // v26: 입고 위탁 체크 → 위탁관리 연동
 
   // ---------- Admin Login Gate & realtime sync ----------
@@ -8788,6 +9213,7 @@ import {
     if (unsubItems) { unsubItems(); unsubItems = null; }
     if (unsubManuals) { unsubManuals(); unsubManuals = null; }
     if (unsubConsignments) { unsubConsignments(); unsubConsignments = null; }
+    if (unsubVendors) { unsubVendors(); unsubVendors = null; }
   }
   function startSync() {
     stopSync();
@@ -8832,6 +9258,21 @@ import {
         });
       }
       renderConsignment();
+    }, (err) => {
+      console.error(err);
+    });
+    // v27 위탁업체 마스터: Firestore "consignment_vendors" 실시간 구독
+    unsubVendors = onSnapshot(vendorsCol, (snap) => {
+      vendorsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      if (isSuper()) {
+        vendorsCache.forEach((v) => {
+          if (!v.warehouseId) {
+            setDoc(doc(db, "consignment_vendors", v.id), JSON.parse(JSON.stringify({ ...v, warehouseId: "wh1" }))).catch(() => {});
+          }
+        });
+      }
+      renderConsignment();
+      refreshVendorSelectsAfterChange();
     }, (err) => {
       console.error(err);
     });
@@ -8932,6 +9373,7 @@ import {
     itemsCache = [];
     manualsCache = [];
     consignmentsCache = [];
+    vendorsCache = [];
     warehousesCache = [];
     allowedWarehouseIds = new Set();
     warehousesLoaded = false;
