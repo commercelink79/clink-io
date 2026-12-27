@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="app-version" content="v29">
 <title>입고출고 관리</title>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
@@ -1507,6 +1508,61 @@
   .wh-audit-btn { flex: 0 0 auto; min-height: 36px; white-space: nowrap; padding: 0 6px; font-size: 12px; }
   .audit-sheet .audit-list { max-height: 52vh; overflow-y: auto; margin: 8px 0 10px; }
   .audit-note { font-size: 11.5px; color: var(--quiet); line-height: 1.45; }
+  /* ===== v29 보완 TOP 4: JSON 복원 · 원장(stock_ledger) · 창고별 읽기 · 스냅샷/enum/toWon ===== */
+  .wh-audit-actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .wh-audit-actions .btn { min-height: 34px; padding: 0 9px; font-size: 12px; }
+  .ledger-toggle-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; }
+  .ledger-box { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .ledger-box[hidden] { display: none !important; }
+  .ledger-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ledger-head strong { font-size: 13px; font-weight: 800; }
+  .ledger-count { font-size: 11.5px; color: var(--quiet); font-weight: 700; }
+  .ledger-filter { gap: 5px; flex-wrap: wrap; }
+  .ledger-filter .chip { min-height: 32px; padding: 0 9px; font-size: 12px; }
+  .ledger-list { display: flex; flex-direction: column; gap: 6px; max-height: 48vh; overflow-y: auto; margin-bottom: 8px; }
+  .ledger-row { display: flex; align-items: flex-start; gap: 8px; padding: 8px 9px; border-radius: 11px; background: var(--fill); min-width: 0; }
+  .ledger-type { flex: 0 0 auto; min-width: 48px; text-align: center; padding: 3px 6px; border-radius: 7px; font-size: 10.5px; font-weight: 900; letter-spacing: .02em; }
+  .ledger-type.lt-in { background: var(--amber-bg); color: var(--amber); }
+  .ledger-type.lt-out { background: var(--green-bg); color: var(--green); }
+  .ledger-type.lt-ret { background: var(--blue-bg); color: var(--blue); }
+  .ledger-type.lt-adj { background: var(--fill-strong); color: var(--quiet); }
+  .ledger-main { min-width: 0; flex: 1 1 auto; }
+  .ledger-title { font-size: 12.5px; font-weight: 800; color: var(--text); word-break: break-word; display: flex; flex-wrap: wrap; gap: 5px; align-items: baseline; }
+  .ledger-delta { font-size: 12px; font-weight: 900; }
+  .ledger-delta.pos { color: var(--green); }
+  .ledger-delta.neg { color: var(--red); }
+  .ledger-sub { font-size: 11px; color: var(--quiet); margin-top: 2px; line-height: 1.45; word-break: break-word; }
+  .ledger-vendor { font-size: 11px; color: var(--text); margin-top: 3px; line-height: 1.45; word-break: break-word; }
+  .ledger-vendor strong { font-weight: 800; }
+  .ledger-vendor .snap-tag { display: inline-block; margin-left: 4px; padding: 1px 5px; border-radius: 5px; background: var(--blue-bg); color: var(--blue); font-size: 9.5px; font-weight: 800; }
+  .con-tags { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: 0 0 auto; }
+  .con-enum, .enum-chip { display: inline-block; padding: 1px 6px; border-radius: 6px; background: var(--fill-strong); color: var(--quiet); font-size: 9.5px; font-weight: 800; letter-spacing: .02em; white-space: nowrap; }
+  .enum-chip { margin-left: 4px; vertical-align: 1px; }
+  .con-snap-chip { display: inline-block; margin-left: 3px; padding: 1px 5px; border-radius: 5px; background: var(--blue-bg); color: var(--blue); font-size: 9.5px; font-weight: 800; vertical-align: 1px; }
+  .restore-sheet { max-height: 92vh; overflow-y: auto; }
+  .restore-meta { font-size: 11.5px; color: var(--quiet); line-height: 1.5; word-break: break-all; margin-top: 2px; }
+  .restore-counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin: 10px 0 8px; }
+  .restore-count { display: flex; flex-direction: column; gap: 2px; padding: 7px 8px; border-radius: 10px; background: var(--fill); min-width: 0; }
+  .restore-count span { font-size: 10.5px; color: var(--quiet); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .restore-count strong { font-size: 14px; font-weight: 800; color: var(--text); }
+  .restore-issues { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+  .restore-issues:empty { display: none; }
+  .issue-box { padding: 8px 10px; border-radius: 11px; font-size: 11.5px; line-height: 1.5; word-break: break-word; }
+  .issue-box.err { background: var(--red-bg); color: var(--red); }
+  .issue-box.warn { background: var(--amber-bg); color: var(--amber); }
+  .issue-box.ok { background: var(--green-bg); color: var(--green); }
+  .issue-box strong { display: block; font-size: 12px; font-weight: 800; margin-bottom: 2px; }
+  .issue-box ul { margin: 0; padding-left: 16px; }
+  .restore-modes { display: flex; flex-direction: column; gap: 6px; margin: 8px 0; }
+  .restore-mode { display: flex; align-items: flex-start; gap: 8px; padding: 9px 10px; border-radius: 12px; background: var(--fill); cursor: pointer; font-size: 12.5px; line-height: 1.45; }
+  .restore-mode input { margin-top: 2px; flex: 0 0 auto; width: 18px; height: 18px; }
+  .restore-mode small { color: var(--quiet); font-size: 11px; line-height: 1.45; }
+  .restore-ack { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 12.5px; cursor: pointer; }
+  .restore-ack input { width: 18px; height: 18px; flex: 0 0 auto; }
+  .restore-result { margin: 8px 0; padding: 9px 11px; border-radius: 11px; background: var(--blue-bg); color: var(--blue); font-size: 12px; font-weight: 700; line-height: 1.45; word-break: break-word; }
+  .restore-result[hidden] { display: none !important; }
+  .restore-sheet .actions-row { margin-top: 8px; }
+
 </style>
 <style id="labelPrintPageStyle"></style>
 </head>
@@ -2656,7 +2712,11 @@
     <div class="wh-audit-box" id="whAuditBox">
       <div class="wh-audit-head">
         <strong>🕘 최근 변경 이력</strong>
-        <button type="button" class="btn btn-sm btn-key" id="btnWhBackup">💾 전체 JSON 백업</button>
+        <div class="wh-audit-actions">
+          <button type="button" class="btn btn-sm btn-key" id="btnWhBackup">💾 전체 JSON 백업</button>
+          <button type="button" class="btn btn-sm" id="btnWhRestore">📥 JSON 복원</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="btnMigrateWh" title="warehouseId 없는 레거시 문서를 1창고(wh1)로 보정">🧹 창고 ID 보정</button>
+        </div>
       </div>
       <div class="audit-list compact" id="whAuditMiniList"></div>
     </div>
@@ -2689,20 +2749,67 @@
   </div>
 </div>
 
-<!-- v28 최근 변경 이력 · 전체 JSON 백업 시트 -->
+<!-- v28 최근 변경 이력 · v29 입출고 원장 · JSON 백업/복원 시트 -->
 <div class="sheet-backdrop" id="auditSheetBackdrop" aria-hidden="true">
   <div class="sheet audit-sheet" role="dialog" aria-modal="true" aria-labelledby="auditSheetTitle">
     <div class="sheet-head">
       <h2 class="sheet-title" id="auditSheetTitle">🕘 최근 변경 이력</h2>
       <button type="button" class="btn btn-ghost" id="btnCloseAuditSheet" aria-label="닫기">✕</button>
     </div>
+    <div class="ledger-toggle-row">
+      <button type="button" class="btn btn-sm btn-key" id="btnOpenLedger">📒 입출고 원장 보기</button>
+    </div>
     <div class="audit-note" id="auditSheetNote">입출고·정산 확정·위탁업체·백업 기록이 최신순으로 보여요 (최대 200건).</div>
     <div class="audit-list" id="auditSheetList"></div>
+    <!-- v29: 입출고 원장(stock_ledger) — IN/OUT/RETURN/ADJUST 필터 -->
+    <div class="ledger-box" id="ledgerBox" hidden>
+      <div class="ledger-head">
+        <strong>📒 입출고 원장 (stock_ledger)</strong>
+        <span class="ledger-count" id="ledgerCount">0건</span>
+      </div>
+      <div class="chip-group ledger-filter" id="ledgerTypeFilter" role="tablist" aria-label="원장 유형 필터">
+        <button type="button" class="chip active" data-val="all">전체</button>
+        <button type="button" class="chip" data-val="IN">IN 입고</button>
+        <button type="button" class="chip" data-val="OUT">OUT 출고</button>
+        <button type="button" class="chip" data-val="RETURN">RETURN 반품</button>
+        <button type="button" class="chip" data-val="ADJUST">ADJUST 조정</button>
+      </div>
+      <div class="ledger-list" id="ledgerList"></div>
+    </div>
     <div class="actions-row">
       <button type="button" class="btn btn-key" id="btnAuditBackup">💾 전체 JSON 백업</button>
+      <button type="button" class="btn" id="btnAuditRestore">📥 JSON 복원</button>
     </div>
   </div>
 </div>
+
+<!-- v29 JSON 복원 미리보기 · 스키마 검증 · 병합/덮어쓰기 -->
+<div class="sheet-backdrop" id="restoreSheetBackdrop" aria-hidden="true">
+  <div class="sheet restore-sheet" role="dialog" aria-modal="true" aria-labelledby="restoreSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="restoreSheetTitle">📥 JSON 복원 미리보기</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseRestoreSheet" aria-label="닫기">✕</button>
+    </div>
+    <div class="restore-meta" id="restoreMeta"></div>
+    <div class="restore-counts" id="restoreCounts"></div>
+    <div class="restore-issues" id="restoreIssues"></div>
+    <div class="restore-modes" id="restoreModes">
+      <label class="restore-mode"><input type="radio" name="restoreMode" value="merge" checked> <span><strong>병합 (안전 기본값)</strong><br><small>없는 문서만 추가하고, 같은 ID 문서는 건너뛰어요.</small></span></label>
+      <label class="restore-mode"><input type="radio" name="restoreMode" value="overwrite"> <span><strong>덮어쓰기</strong><br><small id="restoreOverwriteScopeNote">현재 창고/전체의 기존 데이터를 백업 내용으로 바꿔요.</small></span></label>
+    </div>
+    <div class="lock-confirm" id="restoreOverwriteConfirm" hidden>
+      <span>⚠ <strong>덮어쓰기 복원</strong>은 기존 데이터를 지우고 백업 내용으로 바꿔요. 되돌릴 수 없어요. 계속하려면 아래를 확인해 주세요.</span>
+      <label class="restore-ack"><input type="checkbox" id="restoreOverwriteAck"> 위 내용을 확인했어요 (2단계 확인)</label>
+    </div>
+    <div class="restore-result" id="restoreResult" hidden></div>
+    <div class="actions-row restore-actions">
+      <button type="button" class="btn" id="btnRestoreCancel">취소</button>
+      <button type="button" class="btn btn-sm btn-ghost" id="btnRestoreRollback" hidden>↩ 직전 복원 되돌리기</button>
+      <button type="button" class="btn btn-key" id="btnRestoreApply" disabled>복원 실행</button>
+    </div>
+  </div>
+</div>
+<input type="file" id="restoreFileInput" accept=".json,application/json" hidden>
 
 <!-- Print-only label area -->
 <div id="printArea" aria-hidden="true"></div>
@@ -2716,7 +2823,7 @@ import {
   sendPasswordResetEmail, setPersistence, browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
 import {
-  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, where
+  getFirestore, collection, doc, setDoc, deleteDoc, onSnapshot, query, where, runTransaction, writeBatch, getDocs
 } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-firestore.js";
 
 (() => {
@@ -2858,6 +2965,8 @@ import {
     if (a === "VENDOR_UPDATE") return { label: "위탁업체 수정", cls: "act-audit" };
     if (a === "VENDOR_DELETE") return { label: "위탁업체 삭제", cls: "act-del" };
     if (a === "BACKUP_EXPORT") return { label: "JSON 백업", cls: "act-audit" };
+    if (a === "JSON_RESTORE") return { label: "JSON 복원", cls: "act-lock" };
+    if (a === "MIGRATE_WH") return { label: "창고ID 보정", cls: "act-audit" };
     return { label: a || "기록", cls: "act-audit" };
   }
   function fmtAuditTime(ts) {
@@ -2903,6 +3012,7 @@ import {
     }
   }
   function openAuditSheet() {
+    if (typeof v29SetLedgerOpen === "function") v29SetLedgerOpen(false);
     renderAuditLogs();
     const bd = document.getElementById("auditSheetBackdrop");
     if (!bd) return;
@@ -2929,8 +3039,12 @@ import {
     if (d.locked === true) { toast("이미 확정된 정산서예요"); renderManualSaved(); return null; }
     const now = Date.now();
     const dQty = (d.lines || []).reduce((s, l) => s + Math.max(0, num(l.qty)), 0);
+    const v29LockVs = v29VendorSnap(whIdOf(d), d.partner);
     const lockedDoc = Object.assign({}, d, {
       locked: true,
+      settlementStatus: "LOCKED",
+      vendorId: d.vendorId || v29LockVs.vendorId,
+      vendorNameSnapshot: d.vendorNameSnapshot || v29LockVs.vendorNameSnapshot,
       confirmedAt: now,
       confirmedBy: v28AuditActor(),
       snapshotTotalQty: num(d.totalQty != null ? d.totalQty : dQty),
@@ -2982,6 +3096,7 @@ import {
     if (c.curWh === "all" || !c.curWh) { toast("스냅샷은 창고를 하나 선택했을 때 저장할 수 있어요"); return null; }
     if (!c.count || !c.lines.length) { toast("저장할 출고 내역이 없어요"); return null; }
     const now = Date.now();
+    const v29AutoVs = v29VendorSnap(c.curWh, c.partyFilter || "");
     const doc = {
       id: uid(),
       warehouseId: c.curWh,
@@ -2990,6 +3105,9 @@ import {
       title: "출고 정산 확정 · " + c.periodText + (c.partyFilter ? " · " + c.partyFilter : ""),
       date: todayStr(),
       partner: c.partyFilter || "",
+      vendorId: v29AutoVs.vendorId,
+      vendorNameSnapshot: v29AutoVs.vendorNameSnapshot,
+      settlementStatus: "LOCKED",
       seller: "",
       feePct: "",
       extra: "",
@@ -3037,13 +3155,14 @@ import {
       const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
       const filename = "clink-io-backup-" + ymd + "-" + hm + ".json";
       const payload = {
-        schema: V28_BACKUP_SCHEMA,
+        schema: V29_BACKUP_SCHEMA,
         exportedAt: now.toISOString(),
         warehouseScope: c.warehouseScope,
         items: c.items,
         manual_settlements: c.manual_settlements,
         consignments: c.consignments,
         consignment_vendors: c.consignment_vendors,
+        stock_ledger: c.stock_ledger,
         warehouses: c.warehouses,
         audit_logs: c.audit_logs
       };
@@ -3057,8 +3176,9 @@ import {
       a.click();
       a.remove();
       setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 5000);
-      logAudit("BACKUP_EXPORT", filename, (c.warehouseScope === "all" ? "all" : String(c.warehouseScope).split(",")[0]), "전체 JSON 백업 내보내기 · 상품 " + c.items.length + "건 · 정산서 " + c.manual_settlements.length + "건", { filename: filename, counts: { items: c.items.length, manual_settlements: c.manual_settlements.length, consignments: c.consignments.length, consignment_vendors: c.consignment_vendors.length, warehouses: c.warehouses.length, audit_logs: c.audit_logs.length } });
-      toast("JSON 백업을 내보냈어요 (" + filename + ")");
+      logAudit("BACKUP_EXPORT", filename, (c.warehouseScope === "all" ? "all" : String(c.warehouseScope).split(",")[0]), "전체 JSON 백업 내보내기 · 상품 " + c.items.length + "건 · 정산서 " + c.manual_settlements.length + "건", { filename: filename, schema: V29_BACKUP_SCHEMA, counts: { items: c.items.length, manual_settlements: c.manual_settlements.length, consignments: c.consignments.length, consignment_vendors: c.consignment_vendors.length, stock_ledger: (c.stock_ledger || []).length, warehouses: c.warehouses.length, audit_logs: c.audit_logs.length } });
+      const v29LegacyCnt = ["items", "manual_settlements", "consignments", "consignment_vendors", "stock_ledger"].reduce((sum, k) => sum + ((c[k] || []).filter((x) => x && !x.warehouseId).length), 0);
+      toast("JSON 백업을 내보냈어요 (" + filename + ")" + (v29LegacyCnt ? " · warehouseId 없는 레거시 " + v29LegacyCnt + "건 — 🧹 창고 ID 보정 권장" : ""));
       return payload;
     } catch (_) {
       toast("백업 파일을 만들지 못했어요");
@@ -3111,9 +3231,704 @@ import {
       manual_settlements: manualsCache.filter(inScope),
       consignments: consignmentsCache.filter(inScope),
       consignment_vendors: vendorsCache.filter(inScope),
+      stock_ledger: v29LedgerCache.filter((l) => l && (l.warehouseId === "all" || scopeIds.has(whIdOf(l)))),
       warehouses: whs,
       audit_logs: v28AuditLogs.filter((l) => l && (l.warehouseId === "all" || scopeIds.has(whIdOf(l))))
     };
+  }
+
+  /* ============================================================
+     v29 보완 TOP 4 (제미나이·챗GPT 공통)
+     1) JSON 복원(Import) — 스키마 검증 · 미리보기 · 병합/덮어쓰기(2단계 확인)
+     2) stock_ledger 분리 + txId 문서 ID + Transaction 서버 멱등성
+     3) 창고별 읽기(read/list) 쿼리 축소(웹 어댑터) · 레거시 warehouseId 보정
+     4) vendorNameSnapshot 스냅샷 · 상태 enum · toWon 정수(원) 계산 통일
+     ============================================================ */
+  const V29_VERSION = "v29";
+  const V29_BACKUP_SCHEMA = "clink-io-backup-v29";
+  const V29_RESTORE_CHUNK = 500;
+  const V29_ROLLBACK_KEY = "clink_io_restore_rollback_v1";
+  const LEDGER_TYPES = ["IN", "OUT", "RETURN", "ADJUST"];
+  const LEDGER_TYPE_LABEL = { IN: "입고", OUT: "출고", RETURN: "반품", ADJUST: "조정" };
+  const LEDGER_SOURCES = ["manual", "scan", "consignment", "migration"];
+  const CONSIGNMENT_STATUS = ["ACTIVE", "PARTIAL_SOLD", "SOLD_OUT", "RETURNED", "CLOSED"];
+  const CON_STATUS_KO = { ACTIVE: "위탁중", PARTIAL_SOLD: "부분판매", SOLD_OUT: "판매완료", RETURNED: "반품완료", CLOSED: "마감" };
+  const CON_STATUS_ENUM_OF_KO = { "위탁중": "ACTIVE", "부분판매": "PARTIAL_SOLD", "판매완료": "SOLD_OUT", "반품완료": "RETURNED", "마감": "CLOSED" };
+  const SETTLEMENT_STATUS = ["DRAFT", "LOCKED"];
+  const V29_RESTORE_COLS = ["warehouses", "items", "stock_ledger", "manual_settlements", "consignments", "consignment_vendors", "audit_logs"];
+  const V29_COL_LABEL = { warehouses: "창고", items: "상품", stock_ledger: "원장", manual_settlements: "수동정산", consignments: "위탁", consignment_vendors: "위탁업체", audit_logs: "감사로그" };
+  let v29LedgerCache = [];
+  let v29LedgerUi = { type: "all", open: false };
+  let v29RestoreCtx = null;
+  let v29Migrating = false;
+
+  /* ---------- v29 정수(원) 계산 헬퍼 ---------- */
+  function toWon(v) {
+    if (typeof v === "number") return Number.isFinite(v) ? Math.round(v) : 0;
+    if (v == null) return 0;
+    const n = Number(String(v).replace(/[,\s₩원]/g, ""));
+    return Number.isFinite(n) ? Math.round(n) : 0;
+  }
+
+  /* ---------- v29 enum 헬퍼 (기존 한글 라벨과 1:1 호환) ---------- */
+  function conStatusEnumOf(c) {
+    if (!c) return "ACTIVE";
+    const rawE = String(c.statusEnum || "").toUpperCase();
+    if (CONSIGNMENT_STATUS.includes(rawE)) return rawE;
+    const ko = String(c.status || "").trim();
+    if (CON_STATUS_ENUM_OF_KO[ko]) return CON_STATUS_ENUM_OF_KO[ko];
+    return "ACTIVE";
+  }
+  function v29StatusKo(enumOrKo) {
+    const e = String(enumOrKo || "").toUpperCase();
+    if (CON_STATUS_KO[e]) return CON_STATUS_KO[e];
+    return String(enumOrKo || "").trim();
+  }
+  function settlementStatusOf(d) {
+    if (!d) return "DRAFT";
+    const s = String(d.settlementStatus || "").toUpperCase();
+    if (SETTLEMENT_STATUS.includes(s)) return s;
+    return d.locked === true ? "LOCKED" : "DRAFT";
+  }
+
+  /* ---------- v29 vendorNameSnapshot 헬퍼 ---------- */
+  function v29ResolveVendor(whId, name) {
+    try {
+      const n = normVendorName(name);
+      if (!n) return null;
+      return (vendorsInWh(whId) || []).find((v) => normVendorName(v.name) === n) || null;
+    } catch (_) { return null; }
+  }
+  function v29VendorSnap(whId, name) {
+    const nm = String(name == null ? "" : name).trim();
+    const v = v29ResolveVendor(whId, nm);
+    return { vendorId: v ? v.id : "", vendorNameSnapshot: v ? String(v.name || nm) : nm };
+  }
+  // 과거 기록 표시는 당시 업체명 스냅샷(vendorNameSnapshot)을 우선한다. 스냅샷이 없으면 partner로 폴백(레거시 호환).
+  function v29VendorNameOf(rec) {
+    const snap = String((rec && rec.vendorNameSnapshot) || "").trim();
+    if (snap) return snap;
+    return String((rec && rec.partner) || "").trim();
+  }
+
+  /* ---------- v29 stock_ledger 이벤트 ---------- */
+  function v29NewLedgerEvent(o) {
+    o = o || {};
+    const rawType = String(o.type || "").toUpperCase();
+    const type = LEDGER_TYPES.includes(rawType) ? rawType : "ADJUST";
+    let qtyDelta = Math.trunc(num(o.qtyDelta));
+    if (type === "IN" || type === "RETURN") qtyDelta = Math.abs(qtyDelta);
+    else if (type === "OUT") qtyDelta = -Math.abs(qtyDelta);
+    const id = String(o.id || v28NewTxId());
+    return {
+      id: id,
+      txId: id,
+      warehouseId: String(o.warehouseId || "wh1"),
+      itemId: String(o.itemId || ""),
+      barcode: String(o.barcode || ""),
+      type: type,
+      qtyDelta: qtyDelta,
+      unitCost: toWon(o.unitCost),
+      unitDeposit: toWon(o.unitDeposit),
+      unitSale: toWon(o.unitSale),
+      vendorId: String(o.vendorId || ""),
+      vendorNameSnapshot: String(o.vendorNameSnapshot || ""),
+      sellerName: String(o.sellerName || ""),
+      note: String(o.note || ""),
+      createdAt: Number(o.createdAt) || Date.now(),
+      createdBy: String(o.createdBy || (typeof v28AuditActor === "function" ? v28AuditActor() : "")),
+      source: LEDGER_SOURCES.includes(o.source) ? o.source : "manual"
+    };
+  }
+  function v29LedgerVisible() {
+    const hasAllowed = (typeof allowedWarehouseIds !== "undefined") && allowedWarehouseIds && typeof allowedWarehouseIds.has === "function";
+    const a = activeWh();
+    let list = (v29LedgerCache || []).filter((l) => {
+      if (!l || !l.id) return false;
+      const w = String(l.warehouseId || "wh1");
+      if (w === "all") return true;
+      if (hasAllowed && !allowedWarehouseIds.has(w)) return false;
+      if (a === "all" || a == null) return true;
+      return w === a;
+    });
+    if (v29LedgerUi.type !== "all") list = list.filter((l) => String(l.type || "").toUpperCase() === v29LedgerUi.type);
+    return list.slice().sort((x, y) => num(y.createdAt) - num(x.createdAt)).slice(0, 300);
+  }
+  function v29LedgerVendorHtml(l) {
+    const snap = String(l.vendorNameSnapshot || "").trim();
+    if (!snap) return "";
+    let cur = null;
+    try { cur = (l.vendorId && typeof vendorById === "function") ? vendorById(l.vendorId) : null; } catch (_) { cur = null; }
+    if (!cur) {
+      const deletedNote = l.vendorId ? " · 업체 삭제됨(당시 이름 보존)" : "";
+      return `<div class="ledger-vendor">🏷 업체명 스냅샷 <strong>${esc(snap)}</strong><span class="snap-tag">vendorNameSnapshot</span>${deletedNote}</div>`;
+    }
+    const curName = String(cur.name || "").trim();
+    const diff = normVendorName(curName) !== normVendorName(snap);
+    return `<div class="ledger-vendor">🏷 업체명 스냅샷 <strong>${esc(snap)}</strong><span class="snap-tag">vendorNameSnapshot</span>${diff ? ` · 현재 업체명 ${esc(curName)}` : ""}</div>`;
+  }
+  function v29LedgerRowHtml(l) {
+    const t = String(l.type || "").toUpperCase();
+    const cls = t === "IN" ? "lt-in" : t === "OUT" ? "lt-out" : t === "RETURN" ? "lt-ret" : "lt-adj";
+    const d = num(l.qtyDelta);
+    const deltaTxt = (d > 0 ? "+" : "") + d.toLocaleString("ko-KR") + "개";
+    const title = String(l.note || "").trim() || (l.barcode ? "바코드 " + l.barcode : l.itemId || "원장 이벤트");
+    const subParts = [];
+    if (l.unitCost || l.unitDeposit || l.unitSale) subParts.push(`원가 ${won(l.unitCost)} · 입금 ${won(l.unitDeposit)} · 판매 ${won(l.unitSale)}`);
+    subParts.push(warehouseName(l.warehouseId || "wh1"));
+    subParts.push(String(l.source || "manual"));
+    if (l.sellerName) subParts.push("셀러 " + l.sellerName);
+    subParts.push(v29FmtTs(l.createdAt));
+    return `<div class="ledger-row" data-ledger-id="${esc(l.id)}" data-ledger-type="${esc(t)}" data-ledger-warehouse="${esc(l.warehouseId || "wh1")}" data-ledger-vendor="${esc(l.vendorNameSnapshot || "")}">`
+      + `<span class="ledger-type ${cls}">${esc(t)}</span>`
+      + `<div class="ledger-main"><div class="ledger-title"><span>${esc(title)}</span><span class="ledger-delta ${d >= 0 ? "pos" : "neg"}">${esc(deltaTxt)}</span></div>`
+      + `<div class="ledger-sub">${esc(subParts.join(" · "))}${l.barcode ? " · " + esc(l.barcode) : ""}</div>`
+      + v29LedgerVendorHtml(l)
+      + `</div></div>`;
+  }
+  function v29FmtTs(ts) {
+    const t = num(ts);
+    if (!t) return "-";
+    try {
+      const d = new Date(t);
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      const hh = String(d.getHours()).padStart(2, "0");
+      const mi = String(d.getMinutes()).padStart(2, "0");
+      return mm + "-" + dd + " " + hh + ":" + mi;
+    } catch (_) { return "-"; }
+  }
+  function v29RenderLedger() {
+    const listEl = document.getElementById("ledgerList");
+    if (!listEl) return;
+    const list = v29LedgerVisible();
+    const cnt = document.getElementById("ledgerCount");
+    if (cnt) cnt.textContent = `${list.length}건`;
+    document.querySelectorAll("#ledgerTypeFilter .chip").forEach((b) => b.classList.toggle("active", (b.dataset.val || "all") === v29LedgerUi.type));
+    listEl.innerHTML = list.length
+      ? list.map(v29LedgerRowHtml).join("")
+      : `<div class="audit-empty">아직 기록된 원장 이벤트가 없어요.<br>입고·출고·위탁 판매·반품·수량 조정을 하면 여기에 쌓여요.</div>`;
+  }
+  function v29SetLedgerOpen(open) {
+    v29LedgerUi.open = !!open;
+    const box = document.getElementById("ledgerBox");
+    const auditList = document.getElementById("auditSheetList");
+    const note = document.getElementById("auditSheetNote");
+    const btn = document.getElementById("btnOpenLedger");
+    if (box) box.hidden = !open;
+    if (auditList) auditList.hidden = !!open;
+    if (note) note.hidden = !!open;
+    if (btn) btn.textContent = open ? "🕘 변경 이력으로" : "📒 입출고 원장 보기";
+    if (open) v29RenderLedger();
+  }
+
+  /* ---------- v29 JSON 복원 — 스키마 검증 ---------- */
+  function v29PlainObj(x) { return !!x && typeof x === "object" && !Array.isArray(x); }
+  function v29WhIdValid(id) { return typeof id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(id); }
+  function v29NonNegNum(v) { if (v === undefined || v === null || v === "") return true; const n = Number(v); return Number.isFinite(n) && n >= 0; }
+  function v29KnownWarehouseIds() {
+    const set = new Set();
+    try { (sortedWarehouses() || []).forEach((w) => { if (w && v29WhIdValid(w.id)) set.add(String(w.id)); }); } catch (_) {}
+    ["wh1", "wh2", "wh3"].forEach((id) => set.add(id));
+    return set;
+  }
+  function v29ValidateBackup(payload, ctx) {
+    ctx = ctx || {};
+    const errors = [], warnings = [], counts = {};
+    const info = { schema: "", exportedAt: "", warehouseScope: "", isV28: false };
+    const knownWh = ctx.knownWh instanceof Set ? ctx.knownWh : v29KnownWarehouseIds();
+    const legacy = {};
+    if (!v29PlainObj(payload)) {
+      errors.push("백업 파일 내용이 JSON 객체가 아니에요.");
+      return { ok: false, errors: errors, warnings: warnings, counts: counts, info: info, normalized: null };
+    }
+    const schema = String(payload.schema || "");
+    info.schema = schema || "(없음)";
+    info.exportedAt = String(payload.exportedAt || "");
+    info.warehouseScope = String(payload.warehouseScope || "");
+    if (!/^clink-io-backup-[A-Za-z0-9._-]+$/.test(schema)) {
+      errors.push(`지원하지 않는 백업 형식이에요 (schema: ${schema || "없음"}). 'clink-io-backup-*' 백업 파일만 복원할 수 있어요.`);
+    }
+    info.isV28 = !!schema && schema !== V29_BACKUP_SCHEMA && schema.indexOf("clink-io-backup-") === 0;
+    const normalized = {};
+    for (const col of V29_RESTORE_COLS) {
+      const raw = payload[col];
+      if (raw === undefined) {
+        normalized[col] = []; counts[col] = 0;
+        if (col === "stock_ledger") warnings.push("v28 이전 백업에는 원장(stock_ledger)이 없어요 — 빈 원장으로 복원합니다.");
+        continue;
+      }
+      if (!Array.isArray(raw)) {
+        errors.push(`${V29_COL_LABEL[col]}(${col}) 항목이 배열이 아니에요.`);
+        normalized[col] = []; counts[col] = 0;
+        continue;
+      }
+      counts[col] = raw.length;
+      const label = V29_COL_LABEL[col];
+      const rows = [];
+      raw.forEach((row, idx) => {
+        const out = v29NormalizeRestoreRow(col, label, row, idx, knownWh, legacy);
+        if (out.issues.length) out.issues.forEach((msg) => errors.push(`${label} ${msg}`));
+        if (out.row) rows.push(out.row);
+      });
+      const seen = new Set(), dups = new Set();
+      rows.forEach((r) => { if (!r || !r.id) return; if (seen.has(r.id)) dups.add(r.id); seen.add(r.id); });
+      if (dups.size) errors.push(`${label}(${col})에 중복 ID ${dups.size}개가 있어요: ${[...dups].slice(0, 3).join(", ")}`);
+      if (legacy[col]) warnings.push(`${label} ${legacy[col]}건: warehouseId가 없어 1창고(wh1)로 보정해 복원합니다.`);
+      normalized[col] = rows;
+    }
+    return { ok: errors.length === 0, errors: errors, warnings: warnings, counts: counts, info: info, normalized: normalized };
+  }
+  function v29NormalizeRestoreRow(col, label, row, idx, knownWh, legacy) {
+    const issues = [];
+    const where = `#${idx + 1}` + (row && row.id ? ` (${row.id})` : "");
+    if (!v29PlainObj(row)) { issues.push(`${where}: 문서가 객체가 아니에요`); return { issues: issues, row: null }; }
+    const r = Object.assign({}, row);
+    const id = String(r.id || "").trim();
+    if (!id) { issues.push(`${where}: 필수 필드 id가 없어요`); return { issues: issues, row: null }; }
+    r.id = id;
+    const err = (m) => issues.push(`${where}: ${m}`);
+    const checkWh = (allowAll, legacyFix) => {
+      if (allowAll && String(r.warehouseId || "") === "all") return;
+      if (r.warehouseId === undefined || r.warehouseId === null || r.warehouseId === "") {
+        if (legacyFix) { r.warehouseId = "wh1"; legacy[col] = (legacy[col] || 0) + 1; }
+        else if (allowAll) { r.warehouseId = "wh1"; legacy[col] = (legacy[col] || 0) + 1; }
+        else err("필수 필드 warehouseId가 없어요");
+        return;
+      }
+      const w = String(r.warehouseId);
+      if (!v29WhIdValid(w)) { err(`warehouseId 형식이 잘못됐어요 (${w})`); return; }
+      if (!knownWh.has(w)) { err(`등록되지 않은 창고 warehouseId예요 (${w})`); return; }
+      r.warehouseId = w;
+    };
+    if (col === "items") {
+      checkWh(false, true);
+      if (!String(r.name || "").trim()) err("필수 필드 name(상품명)이 비어 있어요");
+      const t = String(r.type || "");
+      if (t !== "in" && t !== "out") err(`type은 in 또는 out이어야 해요 (${t || "없음"})`);
+      if (!(Number.isFinite(Number(r.qty)) && Number(r.qty) >= 0)) err("수량 qty가 0 이상의 숫자가 아니에요");
+      ["cost", "deposit", "sale"].forEach((k) => { if (!v29NonNegNum(r[k])) err(`${k}가 음수이거나 숫자가 아니에요`); });
+      if (r.isConsignment !== undefined && typeof r.isConsignment !== "boolean") err("isConsignment는 true/false여야 해요");
+    } else if (col === "manual_settlements") {
+      checkWh(false, true);
+      if (r.lines !== undefined && !Array.isArray(r.lines)) err("lines가 배열이 아니에요");
+      (Array.isArray(r.lines) ? r.lines : []).forEach((ln, i) => {
+        if (!v29PlainObj(ln)) { err(`lines[${i}]가 객체가 아니에요`); return; }
+        if (!(Number.isFinite(Number(ln.qty)) && Number(ln.qty) >= 0)) err(`lines[${i}].qty가 0 이상의 숫자가 아니에요`);
+        if (!v29NonNegNum(ln.deposit)) err(`lines[${i}].deposit가 음수이거나 숫자가 아니에요`);
+        if (!v29NonNegNum(ln.sale)) err(`lines[${i}].sale가 음수이거나 숫자가 아니에요`);
+      });
+      ["totalQty", "totalDeposit", "totalSale", "snapshotTotalQty", "snapshotDepositTotal", "snapshotSaleTotal"].forEach((k) => {
+        if (!v29NonNegNum(r[k])) err(`${k}가 음수이거나 숫자가 아니에요`);
+      });
+      if (r.settlementStatus !== undefined && !SETTLEMENT_STATUS.includes(String(r.settlementStatus).toUpperCase())) err(`settlementStatus enum 값이 아니에요 (${r.settlementStatus})`);
+    } else if (col === "consignments") {
+      checkWh(false, true);
+      const qIn = Number(r.qtyIn), qSold = Number(r.qtySold || 0), qRet = Number(r.qtyReturn || 0);
+      if (!(Number.isFinite(qIn) && qIn >= 0)) err("qtyIn이 0 이상의 숫자가 아니에요");
+      if (!(Number.isFinite(qSold) && qSold >= 0)) err("qtySold가 0 이상의 숫자가 아니에요");
+      if (!(Number.isFinite(qRet) && qRet >= 0)) err("qtyReturn이 0 이상의 숫자가 아니에요");
+      if (Number.isFinite(qIn) && Number.isFinite(qSold) && Number.isFinite(qRet) && qSold + qRet > qIn) err("판매+반품 수량이 입고수량(qtyIn)을 넘어요");
+      if (!v29NonNegNum(r.unitPrice)) err("unitPrice가 음수이거나 숫자가 아니에요");
+      if (r.statusEnum !== undefined && !CONSIGNMENT_STATUS.includes(String(r.statusEnum).toUpperCase())) err(`statusEnum enum 값이 아니에요 (${r.statusEnum})`);
+    } else if (col === "consignment_vendors") {
+      checkWh(false, true);
+      if (!String(r.name || "").trim()) err("필수 필드 name(업체명)이 비어 있어요");
+    } else if (col === "stock_ledger") {
+      checkWh(false, false);
+      if (r.txId !== undefined && String(r.txId) !== id) err(`문서 id(${id})와 txId(${r.txId})가 달라요`);
+      r.txId = id;
+      const t = String(r.type || "").toUpperCase();
+      if (!LEDGER_TYPES.includes(t)) err(`type enum(IN/OUT/RETURN/ADJUST)이 아니에요 (${r.type || "없음"})`);
+      else r.type = t;
+      const d = Number(r.qtyDelta);
+      if (!Number.isInteger(d)) err("qtyDelta가 정수가 아니에요");
+      else if (t === "OUT" && d >= 0) err("OUT의 qtyDelta는 음수여야 해요");
+      else if ((t === "IN" || t === "RETURN") && d <= 0) err(`${t}의 qtyDelta는 양수여야 해요`);
+      else if (t === "ADJUST" && d === 0) err("ADJUST의 qtyDelta는 0이 아니어야 해요");
+      if (typeof r.itemId !== "string") err("itemId가 문자열이 아니에요");
+      if (!v29NonNegNum(r.unitCost)) err("unitCost가 음수이거나 숫자가 아니에요");
+      if (!v29NonNegNum(r.unitDeposit)) err("unitDeposit가 음수이거나 숫자가 아니에요");
+      if (!v29NonNegNum(r.unitSale)) err("unitSale이 음수이거나 숫자가 아니에요");
+      if (r.source !== undefined && !LEDGER_SOURCES.includes(String(r.source))) err(`source enum 값이 아니에요 (${r.source})`);
+    } else if (col === "warehouses") {
+      if (!v29WhIdValid(id)) err("창고 id 형식이 잘못됐어요");
+      if (!String(r.name || "").trim()) err("필수 필드 name(창고 이름)이 비어 있어요");
+      if (r.admins !== undefined && !Array.isArray(r.admins)) err("admins가 배열이 아니에요");
+      if (Array.isArray(r.admins) && r.admins.some((a) => typeof a !== "string")) err("admins에 문자열이 아닌 값이 있어요");
+    } else if (col === "audit_logs") {
+      checkWh(true, true);
+      if (!String(r.action || "").trim()) err("필수 필드 action이 없어요");
+    }
+    return { issues: issues, row: r };
+  }
+  function v29RenderRestoreSheet() {
+    const c = v29RestoreCtx;
+    if (!c) return;
+    const r = c.report;
+    const metaEl = document.getElementById("restoreMeta");
+    if (metaEl) {
+      metaEl.innerHTML = `파일: <strong>${esc(c.fileName || "-")}</strong><br>schema: <strong>${esc(r.info.schema || "-")}</strong>` +
+        (r.info.isV28 ? ` <span class="enum-chip">v28 호환</span>` : (r.info.schema === V29_BACKUP_SCHEMA ? ` <span class="enum-chip">v29</span>` : "")) +
+        `<br>exportedAt: ${esc(r.info.exportedAt || "-")} · warehouseScope: ${esc(r.info.warehouseScope || "-")}`;
+    }
+    const countsEl = document.getElementById("restoreCounts");
+    if (countsEl) {
+      countsEl.innerHTML = V29_RESTORE_COLS.map((col) =>
+        `<div class="restore-count" data-restore-col="${col}"><span>${esc(V29_COL_LABEL[col])}</span><strong>${(r.counts[col] || 0).toLocaleString("ko-KR")}</strong></div>`
+      ).join("");
+    }
+    const issuesEl = document.getElementById("restoreIssues");
+    if (issuesEl) {
+      let html = "";
+      if (r.errors.length) {
+        const top = r.errors.slice(0, 12);
+        html += `<div class="issue-box err" data-restore-errors="${r.errors.length}"><strong>⚠ 복원 차단 — 문제 ${r.errors.length}건</strong><ul>` +
+          top.map((m) => `<li>${esc(m)}</li>`).join("") + `</ul>${r.errors.length > top.length ? `<div>… 외 ${r.errors.length - top.length}건</div>` : ""}</div>`;
+      } else {
+        html += `<div class="issue-box ok" data-restore-ok="1"><strong>✓ 스키마 검증 통과</strong>${esc(r.info.isV28 ? "v28 백업도 호환 복원할 수 있어요." : "복원 가능한 백업이에요.")}</div>`;
+      }
+      if (r.warnings.length) {
+        const topW = r.warnings.slice(0, 8);
+        html += `<div class="issue-box warn" data-restore-warnings="${r.warnings.length}"><strong>참고 ${r.warnings.length}건</strong><ul>` +
+          topW.map((m) => `<li>${esc(m)}</li>`).join("") + `</ul>${r.warnings.length > topW.length ? `<div>… 외 ${r.warnings.length - topW.length}건</div>` : ""}</div>`;
+      }
+      issuesEl.innerHTML = html;
+    }
+    const scope = v29RestoreScope();
+    const scopeName = scope === "all" ? "전체 창고" : warehouseName(scope) + "(" + scope + ")";
+    const scopeNote = document.getElementById("restoreOverwriteScopeNote");
+    if (scopeNote) scopeNote.textContent = `현재 보기 기준: ${scopeName}의 기존 데이터를 지우고 백업 문서로 바꿔요. (창고 목록·감사로그는 추가만)`;
+    const modes = document.getElementById("restoreModes");
+    if (modes) {
+      modes.querySelectorAll('input[name="restoreMode"]').forEach((inp) => {
+        inp.checked = (inp.value === c.mode);
+        inp.disabled = !!c.busy || !!c.applied || !r.ok;
+      });
+    }
+    const confirmBox = document.getElementById("restoreOverwriteConfirm");
+    if (confirmBox) confirmBox.hidden = !(c.mode === "overwrite" && r.ok && !c.applied);
+    const ackEl = document.getElementById("restoreOverwriteAck");
+    if (ackEl) { ackEl.checked = !!c.ack; ackEl.disabled = !!c.busy || !!c.applied; }
+    const resultEl = document.getElementById("restoreResult");
+    if (resultEl) {
+      if (c.result) { resultEl.hidden = false; resultEl.textContent = c.result; }
+      else { resultEl.hidden = true; resultEl.textContent = ""; }
+    }
+    const applyBtn = document.getElementById("btnRestoreApply");
+    if (applyBtn) {
+      applyBtn.disabled = !r.ok || !!c.busy || !!c.applied || (c.mode === "overwrite" && !c.ack) || !v29CanUseRestore();
+      applyBtn.textContent = c.busy ? "복원 중…" : (c.mode === "overwrite" ? "덮어쓰기 복원 실행" : "병합 복원 실행");
+    }
+    const rollbackBtn = document.getElementById("btnRestoreRollback");
+    if (rollbackBtn) rollbackBtn.hidden = !(typeof v29RollbackAvailable === "function" && v29RollbackAvailable());
+  }
+  function v29OpenRestorePreview(fileName, text) {
+    let payload = null, parseErr = "";
+    try { payload = JSON.parse(String(text == null ? "" : text)); }
+    catch (e) { parseErr = "JSON 파싱 실패: " + ((e && e.message) || "형식이 올바르지 않아요"); }
+    let report;
+    if (parseErr) {
+      report = { ok: false, errors: [parseErr], warnings: [], counts: {}, info: { schema: "(없음)", exportedAt: "", warehouseScope: "", isV28: false }, normalized: null };
+    } else {
+      report = v29ValidateBackup(payload, { knownWh: v29KnownWarehouseIds() });
+    }
+    v29RestoreCtx = { fileName: fileName || "backup.json", payload: payload, report: report, mode: "merge", ack: false, busy: false, applied: false, result: "", existing: null };
+    v29RenderRestoreSheet();
+    const bd = document.getElementById("restoreSheetBackdrop");
+    if (bd) {
+      bd.classList.add("open");
+      bd.setAttribute("aria-hidden", "false");
+      navPushSheet("restoreSheet");
+    }
+    // 기존 ID 조회(미리보기 병합 시 건너뜀 수 안내용) — 실패해도 미리보기는 유지
+    if (report.ok) {
+      Promise.resolve().then(() => v29ExistingIdMapAdapter()).then((map) => {
+        if (v29RestoreCtx && v29RestoreCtx.fileName === fileName) { v29RestoreCtx.existing = map || {}; }
+      }).catch(() => {});
+    }
+  }
+  function closeRestoreSheet() {
+    const bd = document.getElementById("restoreSheetBackdrop");
+    if (!bd) return;
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("restoreSheet");
+  }
+  function v29TriggerRestorePicker() {
+    if (!v29CanUseRestore()) { toast("총괄 관리자만 JSON 복원을 실행할 수 있어요"); return; }
+    const inp = document.getElementById("restoreFileInput");
+    if (inp) { try { inp.value = ""; inp.click(); } catch (_) {} }
+  }
+  function v29ApplyRestore() {
+    const c = v29RestoreCtx;
+    if (!c || !c.report || !c.report.ok) { toast("검증을 통과하지 못해 복원할 수 없어요"); return; }
+    if (!v29CanUseRestore()) { toast("총괄 관리자만 JSON 복원을 실행할 수 있어요"); return; }
+    const mode = c.mode === "overwrite" ? "overwrite" : "merge";
+    if (mode === "overwrite" && !c.ack) { toast("덮어쓰기 2단계 확인 체크가 필요해요"); return; }
+    if (c.busy || c.applied) return;
+    c.busy = true; c.result = "";
+    v29RenderRestoreSheet();
+    const scope = v29RestoreScope();
+    Promise.resolve()
+      .then(() => v29ApplyRestoreAdapter(c.payload, mode, c.report.normalized, scope))
+      .then((res) => {
+        res = res || { written: 0, deleted: 0, skipped: 0 };
+        c.busy = false; c.applied = true; c.ack = false;
+        c.result = `${mode === "overwrite" ? "덮어쓰기" : "병합"} 복원 완료 · 추가 ${res.written}건` +
+          (res.deleted ? ` · 삭제 ${res.deleted}건` : "") + (res.skipped ? ` · 건너뜀 ${res.skipped}건` : "");
+        const summary = `JSON 복원 (${mode === "overwrite" ? "덮어쓰기" : "병합"}) · ${c.fileName} · 추가 ${res.written}건` +
+          (res.deleted ? ` · 삭제 ${res.deleted}건` : "") + (res.skipped ? ` · 건너뜀 ${res.skipped}건` : "");
+        logAudit("JSON_RESTORE", c.fileName, scope === "all" ? "all" : scope, summary,
+          { fileName: c.fileName, schema: c.report.info.schema, mode: mode, written: res.written, deleted: res.deleted, skipped: res.skipped, warehouseScope: scope });
+        v29RenderRestoreSheet();
+        if (typeof v29AfterRestore === "function") { try { v29AfterRestore(); } catch (_) {} }
+        toast("JSON 복원을 완료했어요 — " + c.result);
+      })
+      .catch((e) => {
+        c.busy = false;
+        try { console.error(e); } catch (_) {}
+        c.result = "복원에 실패했어요: " + ((e && e.message) || "권한·네트워크를 확인해 주세요");
+        v29RenderRestoreSheet();
+        toast("JSON 복원에 실패했어요");
+      });
+  }
+
+  /* ---------- v29 wiring ---------- */
+  function wireV29() {
+    const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
+    on("btnOpenAudit", "click", () => v29SetLedgerOpen(false));
+    on("btnWhRestore", "click", v29TriggerRestorePicker);
+    on("btnAuditRestore", "click", v29TriggerRestorePicker);
+    on("btnMigrateWh", "click", () => { if (typeof v29MigrateLegacy === "function") v29MigrateLegacy(); });
+    on("btnOpenLedger", "click", () => v29SetLedgerOpen(!v29LedgerUi.open));
+    on("btnCloseRestoreSheet", "click", closeRestoreSheet);
+    on("btnRestoreCancel", "click", closeRestoreSheet);
+    const rsBd = document.getElementById("restoreSheetBackdrop");
+    if (rsBd) rsBd.addEventListener("click", (e) => { if (e.target === e.currentTarget) closeRestoreSheet(); });
+    on("btnRestoreApply", "click", v29ApplyRestore);
+    on("btnRestoreRollback", "click", () => { if (typeof v29RollbackRestore === "function") v29RollbackRestore(); });
+    const fileInp = document.getElementById("restoreFileInput");
+    if (fileInp) fileInp.addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = () => { v29OpenRestorePreview(f.name, String(reader.result || "")); };
+      reader.onerror = () => { v29OpenRestorePreview(f.name, ""); };
+      reader.readAsText(f);
+    });
+    document.querySelectorAll('input[name="restoreMode"]').forEach((inp) => {
+      inp.addEventListener("change", () => {
+        if (!v29RestoreCtx) return;
+        v29RestoreCtx.mode = inp.value === "overwrite" ? "overwrite" : "merge";
+        v29RestoreCtx.ack = false;
+        v29RenderRestoreSheet();
+      });
+    });
+    const ackEl = document.getElementById("restoreOverwriteAck");
+    if (ackEl) ackEl.addEventListener("change", () => {
+      if (!v29RestoreCtx) return;
+      v29RestoreCtx.ack = !!ackEl.checked;
+      v29RenderRestoreSheet();
+    });
+    document.querySelectorAll("#ledgerTypeFilter .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        v29LedgerUi.type = b.dataset.val || "all";
+        v29RenderLedger();
+      });
+    });
+    if (typeof v29InitLedger === "function") v29InitLedger();
+    v29RenderLedger();
+  }
+  /* v29 웹 어댑터 — stock_ledger(runTransaction) · JSON 복원(writeBatch 500청크) · 창고별 읽기 쿼리 · 레거시 보정 */
+  const ledgerCol = collection(db, "stock_ledger");
+  let unsubLedger = null; // v29 입출고 원장
+  let v29SyncScope = null; // v29 현재 구독 범위("all" | whId)
+  function v29InitLedger() {}
+  function v29LedgerUpsertLocal(l) {
+    if (!l || !l.id) return;
+    v29LedgerCache = [l].concat((v29LedgerCache || []).filter((x) => x && x.id !== l.id))
+      .sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 1000);
+  }
+  function v29LedgerLocalRemove(id) {
+    v29LedgerCache = (v29LedgerCache || []).filter((x) => x && x.id !== id);
+  }
+  // v29 핵심: stock_ledger/{txId} 문서 존재 여부를 runTransaction으로 먼저 검사해,
+  // 이미 있으면 items·원장 어느 것도 다시 쓰지 않고 기존 결과를 반환한다(더블탭·재시도·동시 두 기기 중복 차감 방지).
+  function v29ApplyItemAndLedger(item, ledger) {
+    const clean = (o) => JSON.parse(JSON.stringify(o));
+    // 낙관적 화면 반영(실서버 응답을 기다리지 않고 목록에 바로 표시)
+    const idx = itemsCache.findIndex((x) => x.id === item.id);
+    if (idx >= 0) itemsCache[idx] = item; else itemsCache.push(item);
+    v29LedgerUpsertLocal(ledger);
+    renderAll();
+    return runTransaction(db, async (tx) => {
+      const lref = doc(db, "stock_ledger", ledger.id);
+      const lsnap = await tx.get(lref);
+      const exists = lsnap && (typeof lsnap.exists === "function" ? lsnap.exists() : !!lsnap.exists);
+      if (exists) {
+        return { duplicate: true, existing: (typeof lsnap.data === "function" ? lsnap.data() : null) };
+      }
+      tx.set(doc(db, "items", item.id), clean(item));
+      tx.set(lref, clean(ledger));
+      return { duplicate: false };
+    }).then((res) => {
+      res = res || { duplicate: false };
+      if (res.duplicate) {
+        // 중복 txId → 낙관적으로 넣었던 신규 item·원장 이벤트만 되돌린다(기존 문서는 건드리지 않음)
+        itemsCache = itemsCache.filter((x) => !(x.id === item.id && String(x.txId || "") === ledger.id));
+        v29LedgerLocalRemove(ledger.id);
+        renderAll();
+      } else {
+        v29LedgerUpsertLocal(ledger);
+        renderAll();
+      }
+      return res;
+    }).catch((e) => {
+      console.error(e);
+      toast("저장에 실패했어요 (권한·네트워크 확인)");
+      return { error: e };
+    });
+  }
+  function v29ApplyConsignmentAndLedger(cons, ledger) {
+    const clean = (o) => JSON.parse(JSON.stringify(o));
+    const idx = consignmentsCache.findIndex((x) => x.id === cons.id);
+    if (idx >= 0) consignmentsCache[idx] = cons; else consignmentsCache.push(cons);
+    v29LedgerUpsertLocal(ledger);
+    renderAll();
+    return runTransaction(db, async (tx) => {
+      const lref = doc(db, "stock_ledger", ledger.id);
+      const lsnap = await tx.get(lref);
+      const exists = lsnap && (typeof lsnap.exists === "function" ? lsnap.exists() : !!lsnap.exists);
+      if (exists) return { duplicate: true, existing: (typeof lsnap.data === "function" ? lsnap.data() : null) };
+      tx.set(doc(db, "consignments", cons.id), clean(cons));
+      tx.set(lref, clean(ledger));
+      return { duplicate: false };
+    }).then((res) => {
+      res = res || { duplicate: false };
+      if (res.duplicate) { v29LedgerLocalRemove(ledger.id); renderAll(); }
+      else { v29LedgerUpsertLocal(ledger); renderAll(); }
+      return res;
+    }).catch((e) => {
+      console.error(e);
+      toast("저장에 실패했어요 (권한·네트워크 확인)");
+      return { error: e };
+    });
+  }
+
+  // v29: 현재 선택/배정 창고 기준으로만 Firestore 데이터를 구독한다(무료 Spark 읽기 쿼터 절약 + 읽기 격리).
+  //  - 총괄 관리자가 '전체' 보기일 때만 전체 컬렉션 구독
+  //  - 일반 창고 관리자는 절대 전체 컬렉션을 구독하지 않고 where('warehouseId','==',activeWh)만 사용
+  function ensureSyncScope() {
+    if (!currentUser || !warehousesLoaded) return;
+    if (!isSuper() && allowedWarehouseIds.size === 0) return;
+    const want = activeWh() || "all";
+    if (v29SyncScope === want && unsubItems) return;
+    itemsCache = [];
+    manualsCache = [];
+    consignmentsCache = [];
+    vendorsCache = [];
+    v28AuditLogs = [];
+    v29LedgerCache = [];
+    startSync(want);
+  }
+
+  /* ---------- v29 JSON 복원(웹) — writeBatch 500건 청크 · 총괄 관리자 전용 ---------- */
+  function v29CanUseRestore() { return isSuper(); }
+  function v29RestoreScope() {
+    const a = activeWh();
+    return (!a || a === "all") ? "all" : a;
+  }
+  function v29ExistingIdMapAdapter() {
+    return Promise.all(V29_RESTORE_COLS.map((col) =>
+      getDocs(collection(db, col))
+        .then((snap) => [col, snap.docs.map((d) => d.id)])
+        .catch(() => [col, []])
+    )).then((pairs) => {
+      const map = {};
+      pairs.forEach(([col, ids]) => { map[col] = ids; });
+      return map;
+    });
+  }
+  async function v29ApplyRestoreAdapter(payload, mode, normalized, scope) {
+    const existing = {};
+    for (const col of V29_RESTORE_COLS) {
+      const snap = await getDocs(collection(db, col));
+      const map = {};
+      snap.docs.forEach((d) => { map[d.id] = d.data(); });
+      existing[col] = map;
+    }
+    const ops = [];
+    let skipped = 0;
+    for (const col of V29_RESTORE_COLS) {
+      const rows = (normalized[col] || []).filter(Boolean);
+      if (col === "warehouses" || col === "audit_logs") {
+        // 창고 목록·감사로그는 덮어쓰기에서도 삭제하지 않고 없는 문서만 추가한다(권한·추적 보존).
+        rows.forEach((r) => { if (!existing[col][r.id]) ops.push({ kind: "set", col: col, id: r.id, data: r }); else skipped++; });
+        continue;
+      }
+      if (mode === "merge") {
+        rows.forEach((r) => { if (!existing[col][r.id]) ops.push({ kind: "set", col: col, id: r.id, data: r }); else skipped++; });
+      } else {
+        Object.keys(existing[col]).forEach((id) => {
+          const d = existing[col][id] || {};
+          const dwh = String(d.warehouseId || "wh1");
+          if (scope === "all" || dwh === scope) ops.push({ kind: "delete", col: col, id: id });
+        });
+        rows.forEach((r) => {
+          const rwh = String(r.warehouseId || "wh1");
+          if (scope === "all" || rwh === scope) ops.push({ kind: "set", col: col, id: r.id, data: r });
+          else skipped++;
+        });
+      }
+    }
+    let written = 0, deleted = 0;
+    for (let i = 0; i < ops.length; i += V29_RESTORE_CHUNK) {
+      const batch = writeBatch(db);
+      ops.slice(i, i + V29_RESTORE_CHUNK).forEach((op) => {
+        const ref = doc(db, op.col, op.id);
+        if (op.kind === "delete") { batch.delete(ref); deleted++; }
+        else { batch.set(ref, JSON.parse(JSON.stringify(op.data))); written++; }
+      });
+      await batch.commit();
+    }
+    return { written: written, deleted: deleted, skipped: skipped };
+  }
+  function v29AfterRestore() { renderAll(); }
+  function v29RollbackAvailable() { return false; }
+  function v29RollbackRestore() {}
+
+  // v29 레거시 보정 — warehouseId 없는 문서(wh1 취급)를 총괄 관리자가 안전·idempotent하게 wh1로 채운다.
+  async function v29MigrateLegacy() {
+    if (!isSuper()) { toast("총괄 관리자만 창고 ID 보정을 실행할 수 있어요"); return; }
+    if (v29Migrating) return;
+    v29Migrating = true;
+    try {
+      const cols = ["items", "manual_settlements", "consignments", "consignment_vendors", "stock_ledger"];
+      const ops = [];
+      for (const col of cols) {
+        const snap = await getDocs(collection(db, col));
+        snap.docs.forEach((d) => {
+          const data = d.data() || {};
+          if (!data.warehouseId) ops.push({ col: col, id: d.id, data: Object.assign({}, data, { id: d.id, warehouseId: "wh1" }) });
+        });
+      }
+      let fixed = 0;
+      for (let i = 0; i < ops.length; i += V29_RESTORE_CHUNK) {
+        const batch = writeBatch(db);
+        ops.slice(i, i + V29_RESTORE_CHUNK).forEach((op) => {
+          batch.set(doc(db, op.col, op.id), JSON.parse(JSON.stringify(op.data)));
+          fixed++;
+        });
+        await batch.commit();
+      }
+      if (fixed) logAudit("MIGRATE_WH", "legacy", "all", `레거시 warehouseId 보정 · ${fixed}건 → wh1`, { fixed: fixed });
+      toast(fixed ? `warehouseId 없는 문서 ${fixed}건을 wh1(1창고)로 보정했어요` : "보정할 레거시 문서가 없어요 (모두 warehouseId 보유)");
+    } catch (e) {
+      console.error(e);
+      toast("보정에 실패했어요 (권한·네트워크 확인)");
+    }
+    v29Migrating = false;
   }
 
   let toastTimer = null;
@@ -3237,6 +4052,7 @@ import {
       case "conExport": closeConExport(); break;
       case "conVendorSheet": closeVendorSheet(); break;
       case "auditSheet": closeAuditSheet(); break;
+      case "restoreSheet": closeRestoreSheet(); break;
     }
   }
   // 로그아웃 등으로 로그인 화면이 뜰 때: 쌓아 둔 층을 비우고, 쌓인 항목 수만큼 한 번에 되돌려 유령 항목을 남기지 않는다.
@@ -3635,7 +4451,8 @@ import {
       const oldWh = whIdOf(prev);
       getConsignments().forEach((c) => {
         if (whIdOf(c) === oldWh && normVendorName(c.partner) === normVendorName(prev.name)) {
-          saveConsignment(Object.assign({}, c, { partner: name, updatedAt: Date.now() }));
+          // v29: 업체명을 바꿔도 과거 위탁 기록은 당시 업체명(vendorNameSnapshot)을 박제해 보존한다
+          saveConsignment(Object.assign({}, c, { partner: name, vendorNameSnapshot: c.vendorNameSnapshot || prev.name, statusEnum: conStatusEnumOf(c), updatedAt: Date.now() }));
         }
       });
     }
@@ -3697,10 +4514,10 @@ import {
   const conQtySold = (c) => Math.max(0, Math.floor(num(c && c.qtySold)));
   const conQtyReturn = (c) => Math.max(0, Math.floor(num(c && c.qtyReturn)));
   const conRemain = (c) => Math.max(0, conQtyIn(c) - conQtySold(c) - conQtyReturn(c));
-  const conUnitPrice = (c) => Math.max(0, num(c && c.unitPrice));
-  const conAmount = (c) => conQtySold(c) * conUnitPrice(c);
-  const conTotal = (c) => conQtyIn(c) * conUnitPrice(c);
-  const conStatusOf = (c) => (c && CON_STATUSES.includes(c.status)) ? c.status : "위탁중";
+  const conUnitPrice = (c) => Math.max(0, toWon(c && c.unitPrice));
+  const conAmount = (c) => toWon(conQtySold(c) * conUnitPrice(c));
+  const conTotal = (c) => toWon(conQtyIn(c) * conUnitPrice(c));
+  const conStatusOf = (c) => { const ko = String((c && c.status) || "").trim(); if (CON_STATUSES.includes(ko)) return ko; const e = conStatusEnumOf(c); return CON_STATUS_KO[e] || "위탁중"; };
   const conNum = (n) => Math.round(num(n)).toLocaleString("ko-KR");
   const conById = (id) => getConsignments().find((c) => c.id === id) || null;
 
@@ -3708,12 +4525,12 @@ import {
     const all = getConsignments();
     const q = String(conUi.search || "").trim().toLowerCase();
     return all.filter((c) => {
-      if (conUi.partner !== "all" && String(c.partner || "").trim() !== conUi.partner) return false;
+      if (conUi.partner !== "all" && String(v29VendorNameOf(c)) !== conUi.partner) return false;
       if (conUi.status !== "all" && conStatusOf(c) !== conUi.status) return false;
       if (conUi.from && String(c.date || "") < conUi.from) return false;
       if (conUi.to && String(c.date || "") > conUi.to) return false;
       if (q) {
-        const hay = `${c.name || ""} ${c.option || ""} ${c.memo || ""} ${c.partner || ""}`.toLowerCase();
+        const hay = `${c.name || ""} ${c.option || ""} ${c.memo || ""} ${v29VendorNameOf(c)} ${c.partner || ""}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -3723,7 +4540,7 @@ import {
   // 업체명 자동완성: 기존 위탁업체 + 출고업체(items.partner)
   function conPartnerSuggestions(all) {
     const set = new Set();
-    (all || getConsignments()).forEach((c) => { const p = String(c.partner || "").trim(); if (p) set.add(p); });
+    (all || getConsignments()).forEach((c) => { const p = String(v29VendorNameOf(c)).trim(); if (p) set.add(p); });
     try {
       getItems().forEach((it) => {
         if (!it || it.type !== "out") return;
@@ -3740,7 +4557,7 @@ import {
     if (!listEl) return;
     renderConVendors(); // v27: 위탁업체 목록(등록 업체 + 미등록(기존) 업체명)
     const all = getConsignments();
-    const partnerSet = new Set(all.map((c) => String(c.partner || "").trim()).filter(Boolean));
+    const partnerSet = new Set(all.map((c) => String(v29VendorNameOf(c)).trim()).filter(Boolean));
     getVendors().forEach((v) => { const n = String(v.name || "").trim(); if (n) partnerSet.add(n); });
     const partners = [...partnerSet].sort((a, b) => a.localeCompare(b, "ko"));
 
@@ -3749,7 +4566,7 @@ import {
       if (conUi.partner !== "all" && !partners.includes(conUi.partner)) conUi.partner = "all";
       sel.innerHTML = `<option value="all">전체 업체 (${partners.length})</option>` +
         partners.map((p) => {
-          const n = all.filter((c) => String(c.partner || "").trim() === p).length;
+          const n = all.filter((c) => String(v29VendorNameOf(c)) === p).length;
           return `<option value="${esc(p)}">${esc(p)} (${n})</option>`;
         }).join("");
       sel.value = conUi.partner;
@@ -3785,6 +4602,7 @@ import {
 
     listEl.innerHTML = filtered.map((c) => {
       const st = conStatusOf(c);
+      const stEnum = conStatusEnumOf(c);
       const tagCls = st === "판매완료" ? "con-tag-sold" : st === "반품완료" ? "con-tag-ret" : "con-tag-wait";
       const photo = safeImg(c.photo);
       const opt = String(c.option || "").trim();
@@ -3800,10 +4618,10 @@ import {
             ${thumb}
             <div style="min-width:0; flex:1;">
               <div class="con-card-name">${linkBadge}${esc(c.name || "")}${opt ? ` <span class="con-card-opt">(${esc(opt)})</span>` : ""}</div>
-              <div class="con-card-sub">${esc(c.partner || "")} · 입고일 ${esc(c.date || "-")}</div>
+              <div class="con-card-sub">${esc(v29VendorNameOf(c))}${c.vendorNameSnapshot ? ` <span class="con-snap-chip" title="거래 당시 업체명 스냅샷(vendorNameSnapshot)">업체명 스냅샷</span>` : ""} · 입고일 ${esc(c.date || "-")}</div>
             </div>
           </div>
-          <span class="con-tag ${tagCls}">${esc(st)}</span>
+          <span class="con-tags"><span class="con-tag ${tagCls}">${esc(st)}</span><span class="con-enum" data-con-enum="${esc(stEnum)}">${esc(stEnum)}</span></span>
         </div>
         <div class="con-nums">
           <span>입고 <strong>${conNum(conQtyIn(c))}</strong></span>
@@ -3856,9 +4674,23 @@ import {
       const next = { ...c, [field]: Math.floor(num(c[field])) + 1, updatedAt: Date.now() };
       // 잔여수량이 0이 되면 상태 자동 마감(판매분이 있으면 판매완료, 반품만이면 반품완료)
       if (conRemain(next) === 0) next.status = conQtySold(next) > 0 ? "판매완료" : "반품완료";
-      saveConsignment(next);
-      renderAll();
-      toast(act === "sold" ? "판매수량 +1" : "반품수량 +1");
+      next.statusEnum = conStatusEnumOf(next);
+      // v29: 위탁 판매(+판매=OUT)·반품(+반품=RETURN)도 txId 원장 이벤트를 같은 트랜잭션에 기록
+      const v29ConTx = v28NewTxId();
+      const v29ConVs = v29VendorSnap(whIdOf(next), v29VendorNameOf(next));
+      const v29ConLed = v29NewLedgerEvent({
+        id: v29ConTx, warehouseId: whIdOf(next), itemId: next.sourceItemId || "", barcode: next.barcode || "",
+        type: act === "sold" ? "OUT" : "RETURN", qtyDelta: act === "sold" ? -1 : 1,
+        unitCost: 0, unitDeposit: conUnitPrice(next), unitSale: conUnitPrice(next),
+        vendorId: next.vendorId || v29ConVs.vendorId, vendorNameSnapshot: next.vendorNameSnapshot || v29ConVs.vendorNameSnapshot,
+        sellerName: "", note: (act === "sold" ? "위탁 판매 · " : "위탁 반품 · ") + (next.name || "") + (next.option ? " (" + next.option + ")" : ""),
+        source: "consignment"
+      });
+      v29ApplyConsignmentAndLedger(next, v29ConLed).then((res) => {
+        renderAll();
+        if (res && res.duplicate) { toast("이미 처리된 위탁 거래예요 (중복 차단)"); return; }
+        toast(act === "sold" ? "판매수량 +1" : "반품수량 +1");
+      });
     }
   }
 
@@ -3971,7 +4803,10 @@ import {
       qtyReturn: qtyReturn,
       unitPrice: unitPrice,
       memo: memo,
+      vendorId: (prev && prev.vendorId) || v29VendorSnap(whId, partner).vendorId,
+      vendorNameSnapshot: (prev && prev.vendorNameSnapshot && normVendorName(prev.partner || "") === normVendorName(partner)) ? prev.vendorNameSnapshot : partner,
       status: conStatusOf({ status: conState.status }),
+      statusEnum: conStatusEnumOf({ status: conState.status }),
       photo: conState.photo || "",
       createdAt: prev && prev.createdAt ? prev.createdAt : Date.now(),
       updatedAt: Date.now()
@@ -3991,6 +4826,8 @@ import {
           photo: rec.photo || "",
           isConsignment: true,
           consignmentId: rec.id,
+          vendorId: rec.vendorId || src.vendorId || "",
+          vendorNameSnapshot: rec.vendorNameSnapshot || src.vendorNameSnapshot || "",
           updatedAt: Date.now()
         });
         saveItem(upd);
@@ -4532,17 +5369,21 @@ import {
       const ret = prev ? conQtyReturn(prev) : 0;
       const partner = String(o.partner || item.partner || "").trim();
       const memoText = String(item.partner || "").trim();
+      const v29InVs = v29VendorSnap(item.warehouseId, partner);
+      const v29KeepSnap = !!(prev && prev.vendorNameSnapshot && normVendorName(prev.partner || "") === normVendorName(partner));
       const rec = {
         id: conId,
         warehouseId: item.warehouseId,
         partner: partner,
+        vendorId: (prev && prev.vendorId) || item.vendorId || v29InVs.vendorId,
+        vendorNameSnapshot: v29KeepSnap ? prev.vendorNameSnapshot : (item.vendorNameSnapshot || v29InVs.vendorNameSnapshot),
         date: item.date || todayStr(),
         name: item.name,
         option: String(item.size || "").trim(),
         qtyIn: Math.max(1, Math.floor(num(item.qty))),
         qtySold: sold,
         qtyReturn: ret,
-        unitPrice: Math.max(0, Math.round(num(o.unitPrice))),
+        unitPrice: Math.max(0, toWon(o.unitPrice)),
         memo: memoText && memoText !== partner ? memoText : "",
         status: prev ? conStatusOf(prev) : "위탁중",
         photo: safeImg(item.photo) || (prev ? safeImg(prev.photo) : ""),
@@ -4553,6 +5394,7 @@ import {
       const remain = conRemain(rec);
       if (sold + ret > 0 && remain === 0) rec.status = sold > 0 ? "판매완료" : "반품완료";
       else if (remain > 0) rec.status = "위탁중";
+      rec.statusEnum = conStatusEnumOf(rec);
       saveConsignment(rec);
       return;
     }
@@ -5184,11 +6026,11 @@ import {
   }
   function calcItemTotals(it) {
     const qty = Math.max(0, num(it.qty));
-    const cost = num(it.cost) * qty;
-    const deposit = num(it.deposit) * qty;
-    const sale = num(it.sale) * qty;
-    const vendorProfit = deposit - cost;
-    const sellerProfit = sale - deposit;
+    const cost = toWon(num(it.cost) * qty);
+    const deposit = toWon(num(it.deposit) * qty);
+    const sale = toWon(num(it.sale) * qty);
+    const vendorProfit = toWon(deposit - cost);
+    const sellerProfit = toWon(sale - deposit);
     return { qty, cost, deposit, sale, vendorProfit, sellerProfit };
   }
 
@@ -5406,6 +6248,7 @@ import {
 
   // Render all
   function renderAll() {
+    if (typeof ensureSyncScope === "function") ensureSyncScope();
     const items = getItems();
     const inCount = items.filter((x) => x.type === "in").length;
     const outCount = items.filter((x) => x.type === "out").length;
@@ -5422,6 +6265,7 @@ import {
     refreshScanPartyLists();
     renderConsignment();
     renderAuditLogs();
+    if (typeof v29RenderLedger === "function") v29RenderLedger();
   }
 
   // 수동정산 폼의 창고 드롭다운을 현재 허용 창고 목록과 맞춘다(값은 가능한 유지).
@@ -5488,7 +6332,7 @@ import {
         : "";
       const metaParts = [it.date || "-", `${c.qty.toLocaleString("ko-KR")}개`];
       // v16: 출고 기록에 셀러명이 있으면 `거래처명 · 셀러명`으로 함께 표시한다.
-      const partyParts = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean);
+      const partyParts = [v29VendorNameOf(it), it.seller].map((v) => String(v || "").trim()).filter(Boolean);
       if (partyParts.length) metaParts.push(partyParts.join(" · "));
       metaParts.push(`원가 ${won(it.cost)} · 입금 ${won(it.deposit)}`);
       const thumb = safeImg(it.photo);
@@ -5588,12 +6432,12 @@ import {
       prev.qty += c.qty; prev.cost += c.cost; prev.dep += c.deposit; prev.sale += c.sale;
       byName.set(key, prev);
     }
-    const vendorProfit = dep - cost;
-    const sellerProfit = sale - dep;
+    const vendorProfit = toWon(dep - cost);
+    const sellerProfit = toWon(sale - dep);
 
-    document.getElementById("hVendorProfit").innerHTML = `${Math.round(vendorProfit).toLocaleString("ko-KR")}<span class="unit">원</span>`;
+    document.getElementById("hVendorProfit").innerHTML = `${toWon(vendorProfit).toLocaleString("ko-KR")}<span class="unit">원</span>`;
     document.getElementById("hVendorRate").textContent = `업체 수익률 ${fmtRate(vendorProfit, dep)}`;
-    document.getElementById("hSellerProfit").innerHTML = `${Math.round(sellerProfit).toLocaleString("ko-KR")}<span class="unit">원</span>`;
+    document.getElementById("hSellerProfit").innerHTML = `${toWon(sellerProfit).toLocaleString("ko-KR")}<span class="unit">원</span>`;
     document.getElementById("hSellerRate").textContent = `셀러 수익률 ${fmtRate(sellerProfit, dep)}`;
     document.getElementById("hCost").textContent = won(cost);
     document.getElementById("hDeposit").textContent = won(dep);
@@ -5624,8 +6468,8 @@ import {
       return;
     }
     rankEl.innerHTML = ranked.slice(0, 12).map((row, idx) => {
-      const rv = row.dep - row.cost;
-      const rs = row.sale - row.dep;
+      const rv = toWon(row.dep - row.cost);
+      const rs = toWon(row.sale - row.dep);
       return `
         <div class="item-row" style="cursor:default; min-height:52px; padding:10px 8px;">
           <div class="item-main">
@@ -5647,7 +6491,7 @@ import {
     const partnerSel = document.getElementById("stPartner");
     const curParty = partnerSel.value;
     // v16: 거래처명·셀러명을 한 드롭다운에서 함께 고른다(partner 또는 seller 값으로 필터).
-    const partyValues = [...new Set(outItems.flatMap((x) => [String(x.partner || "").trim(), String(x.seller || "").trim()]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+    const partyValues = [...new Set(outItems.flatMap((x) => [String(v29VendorNameOf(x) || "").trim(), String(x.seller || "").trim()]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
     partnerSel.innerHTML = `<option value="">전체 거래처/셀러</option>` + partyValues.map((p) => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
     if (partyValues.includes(curParty)) partnerSel.value = curParty;
 
@@ -5658,7 +6502,7 @@ import {
     const filtered = outItems.filter((it) => {
       if (from && String(it.date || "") < from) return false;
       if (to && String(it.date || "") > to) return false;
-      if (partyFilter && String(it.partner || "").trim() !== partyFilter && String(it.seller || "").trim() !== partyFilter) return false;
+      if (partyFilter && String(v29VendorNameOf(it)) !== partyFilter && String(it.seller || "").trim() !== partyFilter) return false;
       return true;
     });
 
@@ -5674,7 +6518,7 @@ import {
       tQty += c.qty; tDep += c.deposit; tSale += c.sale;
       const whTag = curWh === "all" ? ` · ${esc(warehouseName(whIdOf(it)))}` : "";
       // v16: 셀러명이 있으면 행 메타 줄에 `· 셀러명`을 함께 표시한다.
-      const partyMeta = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
+      const partyMeta = [v29VendorNameOf(it), it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
       return `
         <tr>
           <td><strong>${esc(it.name)}${it.size ? ` <span class="caption">(${esc(it.size)})</span>` : ""}</strong><div class="caption">${esc(it.date || "-")}${partyMeta ? " · " + esc(partyMeta) : ""}${whTag}</div></td>
@@ -5684,7 +6528,7 @@ import {
         </tr>`;
     }).join("");
 
-    const tSeller = tSale - tDep;
+    const tSeller = toWon(tSale - tDep);
     document.getElementById("stTbody").innerHTML = filtered.length
       ? rowsHtml + `
         <tr class="sum-row">
@@ -5713,7 +6557,7 @@ import {
       ["날짜", "거래처", "창고", "상품명", "사이즈", "수량", "입(단가)", "판(단가)", "입", "판", "셀러"],
       ...filtered.map((it) => {
         const c = calcItemTotals(it);
-        return [it.date || "", it.partner || "", warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, String(it.seller || "")];
+        return [it.date || "", v29VendorNameOf(it), warehouseName(whIdOf(it)), it.name || "", it.size || "", c.qty, num(it.deposit), num(it.sale), c.deposit, c.sale, String(it.seller || "")];
       }),
       ["합계", "", "", "", "", tQty, "", "", tDep, tSale, ""],
       ["총 수량", tQty],
@@ -5739,7 +6583,7 @@ import {
         const whTag = curWh === "all" ? ` | 창고 ${warehouseName(whIdOf(it))}` : "";
         // v16: 셀러명이 있으면 복사 텍스트에도 거래처명·셀러명을 붙인다(셀러명이 없으면 기존 문구 그대로).
         const sellerTxt = String(it.seller || "").trim();
-        const partyTxt = [it.partner, it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
+        const partyTxt = [v29VendorNameOf(it), it.seller].map((v) => String(v || "").trim()).filter(Boolean).join(" · ");
         const partySuffix = sellerTxt ? ` | 거래처/셀러 ${partyTxt}` : "";
         // v18: 품목 줄에서 셀러 수익(률)을 빼고 입금가·판매가를 입·판으로 줄인다.
         return `${i + 1}. ${it.name}${it.size ? ` (${it.size})` : ""} (${c.qty}개)${whTag} | 입 ${won(c.deposit)} | 판 ${won(c.sale)}${partySuffix}`;
@@ -6131,8 +6975,8 @@ import {
     const n = Number(raw);
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
-  function autoDeposit30(cost) { return Math.round(cost * 1.3); }
-  function autoSale30(deposit) { return Math.round(deposit * 1.3); }
+  function autoDeposit30(cost) { return toWon(num(cost) * 1.3); }
+  function autoSale30(deposit) { return toWon(num(deposit) * 1.3); }
   function applyAutoPriceFromCost() {
     const cost = priceInputValue("fCost");
     if (cost === null) return;
@@ -6200,11 +7044,11 @@ import {
     const unitSale = num(document.getElementById("fSale").value);
     updatePricePctHints(unitCost, unitDep, unitSale);
     const qty = Math.max(0, num(document.getElementById("fQty").value));
-    const cost = unitCost * qty;
-    const dep = unitDep * qty;
-    const sale = unitSale * qty;
-    const vendorProfit = dep - cost;
-    const sellerProfit = sale - dep;
+    const cost = toWon(unitCost * qty);
+    const dep = toWon(unitDep * qty);
+    const sale = toWon(unitSale * qty);
+    const vendorProfit = toWon(dep - cost);
+    const sellerProfit = toWon(sale - dep);
     document.getElementById("pCost").textContent = won(cost);
     document.getElementById("pDeposit").textContent = won(dep);
     document.getElementById("pSale").textContent = won(sale);
@@ -6314,21 +7158,57 @@ import {
       updatedAt: Date.now()
     };
     if (conChecked) item.consignmentId = (linkedCon && linkedCon.id) || (prevItem && prevItem.consignmentId) || ("con_" + uid());
-    if (isNewOutbound) item.txId = v28NewTxId();
-    saveItem(item);
-    syncConsignmentFromInbound(item, prevItem, conChecked, linkedCon, { partner: conPartnerName, unitPrice: conUnitPriceVal, unlinkMode: ioUnlinkCtx ? ioUnlinkCtx.mode : "" });
+    if (conChecked) {
+      const vsIn = v29VendorSnap(whId, conPartnerName);
+      item.vendorId = (prevItem && prevItem.vendorId && normVendorName(prevItem.partner || "") === normVendorName(conPartnerName)) ? prevItem.vendorId : vsIn.vendorId;
+      item.vendorNameSnapshot = (prevItem && prevItem.vendorNameSnapshot && normVendorName(prevItem.partner || "") === normVendorName(conPartnerName)) ? prevItem.vendorNameSnapshot : vsIn.vendorNameSnapshot;
+    } else if (ui.formType === "out") {
+      const vsOut = v29VendorSnap(whId, partnerVal);
+      item.vendorId = vsOut.vendorId;
+      item.vendorNameSnapshot = vsOut.vendorNameSnapshot;
+    }
+    if (wasNew) item.txId = v28NewTxId();
+    // v29: items + stock_ledger/{txId} 를 같은 트랜잭션으로 저장(같은 txId 재제출은 중복 차단)
+    const v29UnlinkMode = ioUnlinkCtx ? ioUnlinkCtx.mode : "";
+    const prevQty = Math.max(0, num(prevItem && prevItem.qty));
+    const qtyDelta = wasNew ? item.qty : (item.qty - prevQty);
+    const needLedger = wasNew || (!!prevItem && qtyDelta !== 0);
+    let ledger = null;
+    if (needLedger) {
+      const ltype = wasNew ? (item.type === "out" ? "OUT" : "IN") : "ADJUST";
+      ledger = v29NewLedgerEvent({
+        id: item.txId, warehouseId: item.warehouseId, itemId: item.id, barcode: item.barcode, type: ltype,
+        qtyDelta: wasNew ? (item.type === "out" ? -item.qty : item.qty) : qtyDelta,
+        unitCost: item.cost, unitDeposit: item.deposit, unitSale: item.sale,
+        vendorId: item.vendorId || (prevItem && prevItem.vendorId) || "",
+        vendorNameSnapshot: item.vendorNameSnapshot || (prevItem && prevItem.vendorNameSnapshot) || "",
+        sellerName: item.seller || "",
+        note: (wasNew ? (item.type === "out" ? "출고 · " : (conChecked ? "위탁 입고 · " : "입고 · ")) : "수량 조정 · ") + item.name + (item.size ? " (" + item.size + ")" : ""),
+        source: conChecked ? "consignment" : "manual"
+      });
+    }
+    const applyAsync = ledger
+      ? v29ApplyItemAndLedger(item, ledger)
+      : (saveItem(item), Promise.resolve({ duplicate: false }));
     clearIoDraft();
     closeIoSheet();
     resetInBarcodeState();
     renderAll();
-    toast(wasNew ? "등록했어요" : "수정했어요");
-    // v28: 변경 이력 기록 + 중복 출고 가드 해제
-    logAudit(wasNew ? "ITEM_CREATE" : "ITEM_UPDATE", item.id, item.warehouseId,
-      (wasNew ? (item.type === "out" ? "출고 등록" : "입고 등록") : "수정") + " · " + item.name + (item.size ? " (" + item.size + ")" : "") + " · " + item.qty + "개",
-      { type: item.type, qty: item.qty, barcode: item.barcode, txId: item.txId || "" });
+    applyAsync.then((res) => {
+      if (res && res.duplicate) {
+        toast("이미 처리된 거래예요 — 중복 저장을 막았어요 (txId " + item.txId + ")");
+        return;
+      }
+      syncConsignmentFromInbound(item, prevItem, conChecked, linkedCon, { partner: conPartnerName, unitPrice: conUnitPriceVal, unlinkMode: v29UnlinkMode });
+      toast(wasNew ? "등록했어요" : "수정했어요");
+      // v28: 변경 이력 기록 + v29 원장 이벤트 요약
+      logAudit(wasNew ? "ITEM_CREATE" : "ITEM_UPDATE", item.id, item.warehouseId,
+        (wasNew ? (item.type === "out" ? "출고 등록" : "입고 등록") : "수정") + " · " + item.name + (item.size ? " (" + item.size + ")" : "") + " · " + item.qty + "개",
+        { type: item.type, qty: item.qty, barcode: item.barcode, txId: item.txId || "", ledger: ledger ? ledger.type + " " + ledger.qtyDelta : "" });
+      if (wasNew && item.type === "in") openLabelSheet(item.id);
+    });
     if (isNewOutbound) { v28OutGuardRelease(700); setTimeout(() => { if (saveBtnEl) saveBtnEl.disabled = false; }, 700); }
     else if (saveBtnEl) saveBtnEl.disabled = false;
-    if (wasNew && item.type === "in") openLabelSheet(item.id);
   }
 
   // Manual Settlement
@@ -6386,15 +7266,15 @@ import {
     for (const ln of ui.manualLines) {
       const q = Math.max(0, num(ln.qty));
       tQty += q;
-      tDep += num(ln.deposit) * q;
-      tSale += num(ln.sale) * q;
+      tDep = toWon(tDep + num(ln.deposit) * q);
+      tSale = toWon(tSale + num(ln.sale) * q);
     }
     const feePct = Math.max(0, num(document.getElementById("mFeePct").value));
-    const extra = num(document.getElementById("mExtraDeduct").value);
-    const feeAmt = tSale * (feePct / 100);
-    const deduct = feeAmt + extra;
-    const settle = tDep - deduct;
-    const sellerProfit = tSale - tDep;
+    const extra = toWon(document.getElementById("mExtraDeduct").value);
+    const feeAmt = toWon(tSale * (feePct / 100));
+    const deduct = toWon(feeAmt + extra);
+    const settle = toWon(tDep - deduct);
+    const sellerProfit = toWon(tSale - tDep);
 
     // v24: 정산서 총 수량(품목 수량 합계)을 요약 박스에 표시
     document.getElementById("mrQty").textContent = `${tQty.toLocaleString("ko-KR")}개`;
@@ -6419,13 +7299,13 @@ import {
       ["상품명", "수량", "입(개당)", "판(개당)", "입", "판"],
       ...ui.manualLines.map((ln) => {
         const q = Math.max(0, num(ln.qty));
-        const ld = num(ln.deposit) * q, ls = num(ln.sale) * q;
+        const ld = toWon(num(ln.deposit) * q), ls = toWon(num(ln.sale) * q);
         return [ln.name || "", q, num(ln.deposit), num(ln.sale), ld, ls];
       }),
       ["합계", tQty, "", "", tDep, tSale],
       ["총 수량", tQty],
-      ["공제(수수료+기타)", "", "", "", "", Math.round(deduct)],
-      ["최종 정산입금예정액", "", "", "", "", Math.round(settle)],
+      ["공제(수수료+기타)", "", "", "", "", toWon(deduct)],
+      ["최종 정산입금예정액", "", "", "", "", toWon(settle)],
       ...(bankText ? [["입금 계좌", bankText]] : [])
     ];
     lastCsvManualUrl = makeCsvHref(csvRows);
@@ -6449,7 +7329,7 @@ import {
       "",
       ...ui.manualLines.filter((l) => l.name || num(l.sale) || num(l.deposit)).map((l, i) => {
         const q = Math.max(0, num(l.qty));
-        const ld = num(l.deposit) * q, ls = num(l.sale) * q;
+        const ld = toWon(num(l.deposit) * q), ls = toWon(num(l.sale) * q);
         // v18: 품목 줄에서 셀러 수익(률)을 빼고 입금가·판매가를 입·판으로 줄인다.
         return `${i + 1}. ${l.name || "항목"} (${q}개) | 입 ${won(ld)} | 판 ${won(ls)}`;
       }),
@@ -6489,11 +7369,11 @@ import {
       const snapLines = d.snapshotLineCount != null ? num(d.snapshotLineCount) : (d.lines || []).length;
       const pending = v28ManualUi.pendingLockId === d.id;
       return `
-      <div class="item-row manual-row${locked ? " locked-manual" : ""}" data-manual-id="${esc(d.id)}" data-locked="${locked ? "1" : "0"}" style="cursor:default; flex-direction:column; align-items:stretch; gap:8px;">
+      <div class="item-row manual-row${locked ? " locked-manual" : ""}" data-manual-id="${esc(d.id)}" data-locked="${locked ? "1" : "0"}" data-settlement-status="${esc(settlementStatusOf(d))}" style="cursor:default; flex-direction:column; align-items:stretch; gap:8px;">
         <div style="display:flex; align-items:center; gap:6px; min-width:0;">
           <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
-            <div class="item-name">${locked ? `<span class="lock-badge">🔒 확정됨</span> ` : ""}${srcTag}${adjTag}${esc(d.title || "수동 정산서")}</div>
-            <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목 · 총 ${dQty.toLocaleString("ko-KR")}개</div>
+            <div class="item-name">${locked ? `<span class="lock-badge">🔒 확정됨</span> ` : ""}${srcTag}${adjTag}<span class="enum-chip" data-settlement-enum="${esc(settlementStatusOf(d))}">${esc(settlementStatusOf(d))}</span> ${esc(d.title || "수동 정산서")}</div>
+            <div class="item-meta">${esc(d.date || "-")}${v29VendorNameOf(d) ? " · " + esc(v29VendorNameOf(d)) : ""}${d.vendorNameSnapshot ? ` <span class="con-snap-chip">업체명 스냅샷</span>` : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목 · 총 ${dQty.toLocaleString("ko-KR")}개</div>
             <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
             ${locked ? `<div class="manual-lock-meta">확정 ${esc(fmtAuditTime(d.confirmedAt))}${d.confirmedBy ? " · " + esc(d.confirmedBy) : ""} · 스냅샷 총 ${snapQty.toLocaleString("ko-KR")}개 · 입금 ${won(snapDep)} · 판매 ${won(snapSale)} · ${snapLines}항목</div>` : ""}
             ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
@@ -6860,6 +7740,10 @@ import {
       mWh = fallbackWh ? fallbackWh.id : "";
     }
     if (!mWh) { toast("저장할 창고가 없어요"); return; }
+    const partnerVal = document.getElementById("mPartner").value.trim();
+    const prevManualDoc = ui.editingManualId ? v28FindManual(ui.editingManualId) : null;
+    const manualKeepSnap = !!(prevManualDoc && prevManualDoc.vendorNameSnapshot && String(prevManualDoc.partner || "").trim() === partnerVal);
+    const manualVs = v29VendorSnap(mWh, partnerVal);
     const doc = {
       id: ui.editingManualId || uid(),
       warehouseId: mWh,
@@ -6867,7 +7751,10 @@ import {
       bankAccountText: c.bankText || "",
       title: document.getElementById("mTitle").value.trim() || `${document.getElementById("mDate").value || todayStr()} 정산서`,
       date: document.getElementById("mDate").value || todayStr(),
-      partner: document.getElementById("mPartner").value.trim(),
+      partner: partnerVal,
+      vendorId: (prevManualDoc && prevManualDoc.vendorId) || manualVs.vendorId,
+      vendorNameSnapshot: manualKeepSnap ? prevManualDoc.vendorNameSnapshot : manualVs.vendorNameSnapshot,
+      settlementStatus: prevManualDoc ? settlementStatusOf(prevManualDoc) : "DRAFT",
       seller: document.getElementById("mSeller").value.trim(),
       feePct: document.getElementById("mFeePct").value,
       extra: document.getElementById("mExtraDeduct").value,
@@ -7173,7 +8060,7 @@ import {
     const saleNum = num(item.sale);
     let leftTxt = "";
     if (o.showMargin !== false) {
-      leftTxt = "소비자가 " + (saleNum > 0 ? won(Math.round(saleNum * 3)) : "-");
+      leftTxt = "소비자가 " + (saleNum > 0 ? won(toWon(saleNum * 3)) : "-");
     }
     // 판매가 기본 표시(o.showSale !== false). 원가·입금가는 어떤 경우에도 그리지 않는다.
     const rightTxt = (o.showSale !== false && saleNum > 0) ? ("판매가 " + won(saleNum)) : "";
@@ -9323,9 +10210,11 @@ import {
     let created = 0, total = 0;
     const txIds = [];
     let auditWh = "";
+    const pendingOps = [];
     lines.forEach((l, idx) => {
       const src = getItemById(l.itemId) || findItemByBarcode(l.code);
       if (!src) return;
+      const v29ScanVs = v29VendorSnap(whIdOf(src), partner);
       const rec = {
         id: uid(),
         txId: v28NewTxId(),
@@ -9345,9 +10234,18 @@ import {
         barcode: l.code,
         sourceId: src.id,
         scanned: true,
+        vendorId: src.vendorId || v29ScanVs.vendorId,
+        vendorNameSnapshot: src.vendorNameSnapshot || v29ScanVs.vendorNameSnapshot,
         updatedAt: Date.now() + idx
       };
-      saveItem(rec);
+      // v29: 스캔 출고도 stock_ledger/{txId} OUT(-수량) 이벤트를 같은 트랜잭션·멱등성으로 기록
+      const led = v29NewLedgerEvent({
+        id: rec.txId, warehouseId: rec.warehouseId, itemId: src.id, barcode: rec.barcode, type: "OUT", qtyDelta: -l.qty,
+        unitCost: rec.cost, unitDeposit: rec.deposit, unitSale: rec.sale,
+        vendorId: rec.vendorId, vendorNameSnapshot: rec.vendorNameSnapshot, sellerName: seller || "",
+        note: "스캔 출고 · " + (rec.name || "") + (rec.size ? " (" + rec.size + ")" : ""), source: "scan"
+      });
+      pendingOps.push(v29ApplyItemAndLedger(rec, led).then((res) => ({ rec: rec, res: res })));
       txIds.push(rec.txId);
       if (!auditWh) auditWh = whIdOf(src);
       created++;
@@ -9360,8 +10258,13 @@ import {
     // v16: 입력한 거래처명·셀러명을 출고 완료 토스트에 표시 (예: 커머스링크 · 신은경 — 2건 출고 완료)
     const partyLabel = [partner, seller].filter(Boolean).join(" · ");
     toast(`${partyLabel ? partyLabel + " — " : ""}${created}건 출고 완료`);
-    // v28: 스캔 출고 변경 이력 + 중복 가드 해제
-    logAudit("OUTBOUND_SCAN", txIds.join(","), auditWh, `출고 스캔 확정 · ${created}건 · 총 ${total}개${partyLabel ? " · " + partyLabel : ""}`, { count: created, qty: total, partner: partner, seller: seller, txIds: txIds });
+    // v28: 스캔 출고 변경 이력 + 중복 가드 해제 (v29: 중복 txId로 건너뛴 건은 이력에서 제외)
+    Promise.all(pendingOps).then((results) => {
+      const dupCount = results.filter((x) => x.res && x.res.duplicate).length;
+      const okIds = results.filter((x) => !(x.res && x.res.duplicate)).map((x) => x.rec.txId);
+      if (dupCount) toast("이미 처리된 출고 " + dupCount + "건은 건너뛰었어요 (중복 차단)");
+      if (okIds.length) logAudit("OUTBOUND_SCAN", okIds.join(","), auditWh, `출고 스캔 확정 · ${okIds.length}건 · 총 ${total}개${partyLabel ? " · " + partyLabel : ""}`, { count: okIds.length, qty: total, partner: partner, seller: seller, txIds: okIds });
+    });
     v28OutGuardRelease(700);
     setTimeout(() => { if (scanConfirmBtn) scanConfirmBtn.disabled = false; }, 700);
   }
@@ -9678,6 +10581,7 @@ import {
 
   // Init (form is ready before login; data renders after sign-in)
   wireV28(); // v28: 오프라인 배지 · 변경 이력 · 확정 잠금 · JSON 백업
+  wireV29(); // v29: JSON 복원 · 원장(stock_ledger) · 창고별 읽기 · 스냅샷/enum/toWon
   resetManualForm();
   renderAll();
   wireBarcodeFeatures();
@@ -9719,70 +10623,72 @@ import {
     if (unsubConsignments) { unsubConsignments(); unsubConsignments = null; }
     if (unsubVendors) { unsubVendors(); unsubVendors = null; }
     if (unsubAudit) { unsubAudit(); unsubAudit = null; }
+    if (unsubLedger) { unsubLedger(); unsubLedger = null; }
+    v29SyncScope = null;
   }
-  function startSync() {
+  // v29: 현재 선택/배정 창고 기준으로 구독 범위를 좁힌다.
+  //  - scope === "all"(총괄 관리자 전체 보기만): 전체 컬렉션 구독
+  //  - scope === whId: where("warehouseId","==",scope) 쿼리로만 구독(일반 창고 관리자는 항상 이 경로, 전체 컬렉션 구독 금지)
+  function startSync(scopeWh) {
     stopSync();
-    unsubItems = onSnapshot(itemsCol, (snap) => {
+    const scope = (scopeWh && scopeWh !== "all") ? String(scopeWh) : "all";
+    v29SyncScope = scope;
+    const superAdmin = isSuper();
+    const qFor = (col) => (scope === "all" ? col : query(col, where("warehouseId", "==", scope)));
+    const auditRef = scope === "all"
+      ? auditCol
+      : (superAdmin ? query(auditCol, where("warehouseId", "in", [scope, "all"])) : query(auditCol, where("warehouseId", "==", scope)));
+    const autofix = (colName, list) => {
+      // 총괄 관리자의 전체 보기에서만 warehouseId 없는 레거시 문서를 wh1로 1회 기록(하위호환·목록 필터용)
+      if (!(superAdmin && scope === "all")) return;
+      list.forEach((x) => {
+        if (!x.warehouseId) setDoc(doc(db, colName, x.id), JSON.parse(JSON.stringify({ ...x, warehouseId: "wh1" }))).catch(() => {});
+      });
+    };
+    unsubItems = onSnapshot(qFor(itemsCol), (snap) => {
       itemsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-      // 총괄 관리자가 열 때 warehouseId 없는 기존 문서를 wh1로 1회 기록해 둔다(하위호환·목록 필터용).
-      if (isSuper()) {
-        itemsCache.forEach((it) => {
-          if (!it.warehouseId) {
-            setDoc(doc(db, "items", it.id), JSON.parse(JSON.stringify({ ...it, warehouseId: "wh1" }))).catch(() => {});
-          }
-        });
-      }
+      autofix("items", itemsCache);
       renderAll();
       maybeRestoreIoDraft(); // v19: 수정 드래프트 복원은 상품 스냅샷이 도착한 뒤에 가능
     }, (err) => {
       console.error(err);
       toast("실시간 데이터를 불러오지 못했어요");
     });
-    unsubManuals = onSnapshot(manualsCol, (snap) => {
+    unsubManuals = onSnapshot(qFor(manualsCol), (snap) => {
       manualsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-      if (isSuper()) {
-        manualsCache.forEach((d) => {
-          if (!d.warehouseId) {
-            setDoc(doc(db, "manual_settlements", d.id), JSON.parse(JSON.stringify({ ...d, warehouseId: "wh1" }))).catch(() => {});
-          }
-        });
-      }
+      autofix("manual_settlements", manualsCache);
       renderManualSaved();
       refreshScanPartyLists(); // v17: 수동 정산서(partner·seller)도 업체명/셀러명 datalist 후보에 반영
     }, (err) => {
       console.error(err);
     });
     // v25 위탁관리: Firestore "consignments" 실시간 구독 (반드시 허용 창고만 렌더)
-    unsubConsignments = onSnapshot(consignmentsCol, (snap) => {
+    unsubConsignments = onSnapshot(qFor(consignmentsCol), (snap) => {
       consignmentsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-      if (isSuper()) {
-        consignmentsCache.forEach((c) => {
-          if (!c.warehouseId) {
-            setDoc(doc(db, "consignments", c.id), JSON.parse(JSON.stringify({ ...c, warehouseId: "wh1" }))).catch(() => {});
-          }
-        });
-      }
+      autofix("consignments", consignmentsCache);
       renderConsignment();
     }, (err) => {
       console.error(err);
     });
     // v27 위탁업체 마스터: Firestore "consignment_vendors" 실시간 구독
-    unsubVendors = onSnapshot(vendorsCol, (snap) => {
+    unsubVendors = onSnapshot(qFor(vendorsCol), (snap) => {
       vendorsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
-      if (isSuper()) {
-        vendorsCache.forEach((v) => {
-          if (!v.warehouseId) {
-            setDoc(doc(db, "consignment_vendors", v.id), JSON.parse(JSON.stringify({ ...v, warehouseId: "wh1" }))).catch(() => {});
-          }
-        });
-      }
+      autofix("consignment_vendors", vendorsCache);
       renderConsignment();
       refreshVendorSelectsAfterChange();
     }, (err) => {
       console.error(err);
     });
+    // v29: 입출고 원장(stock_ledger) 실시간 구독 — 창고 스코프 동일
+    unsubLedger = onSnapshot(qFor(ledgerCol), (snap) => {
+      v29LedgerCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+        .sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, 1000);
+      v29RenderLedger();
+    }, (err) => {
+      try { console.warn("stock_ledger sync skipped", err && err.code); } catch (_) {}
+    });
     // v28: 변경 이력(audit_logs) 실시간 구독 — 기록 실패가 저장을 막지 않도록 조용히 처리
-    unsubAudit = onSnapshot(auditCol, (snap) => {
+    unsubAudit = onSnapshot(auditRef, (snap) => {
       v28AuditLogs = snap.docs.map((d) => ({ ...d.data(), id: d.id }))
         .sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, V28_AUDIT_MAX);
       renderAuditLogs();
@@ -9889,6 +10795,7 @@ import {
     vendorsCache = [];
     warehousesCache = [];
     v28AuditLogs = [];
+    v29LedgerCache = [];
     allowedWarehouseIds = new Set();
     warehousesLoaded = false;
     warehousesFallback = false;
@@ -9903,7 +10810,7 @@ import {
       showGate("loading");
       renderWarehouseBar();
       startWarehousesSync(normEmail(user.email));
-      startSync();
+      // v29: 창고 목록 로드 후 renderAll → ensureSyncScope 가 현재 창고 기준 where(warehouseId ==) 구독을 시작한다
     } else {
       authRole = null;
       elUser.textContent = "";
