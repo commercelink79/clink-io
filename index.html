@@ -1469,6 +1469,44 @@
   .con-vendor-empty-note[hidden] { display: none !important; }
   .con-inbound-guide { display: flex; flex-direction: column; gap: 8px; margin: 0 0 10px; padding: 10px 12px; border-radius: 14px; background: var(--blue-bg); color: var(--blue); font-size: 12.5px; font-weight: 600; line-height: 1.5; }
   .con-inbound-guide .btn { align-self: flex-start; min-height: 38px; }
+  /* ===== v28 보안·데이터 무결성 강화 ===== */
+  .net-badge { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; padding: 4px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 800; border: 1px solid transparent; line-height: 1.2; white-space: nowrap; }
+  .net-badge .net-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 auto; }
+  .net-badge.online { background: var(--green-bg); color: var(--green); border-color: rgb(20 128 74 / .22); }
+  .net-badge.offline { background: var(--amber-bg); color: var(--amber); border-color: rgb(161 92 7 / .28); }
+  .net-badge.offline .net-dot { animation: netPulse 1.2s ease-in-out infinite; }
+  @keyframes netPulse { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+  .lock-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; background: var(--green-bg); color: var(--green); font-size: 11px; font-weight: 800; white-space: nowrap; vertical-align: 1px; }
+  .lock-badge.blue { background: var(--blue-bg); color: var(--blue); }
+  .item-row.locked-manual { border: 1.5px solid rgb(20 128 74 / .35); }
+  .manual-lock-note { margin-top: 2px; font-size: 11.5px; font-weight: 700; color: var(--amber); line-height: 1.45; }
+  .manual-lock-meta { margin-top: 3px; font-size: 11.5px; color: var(--quiet); font-weight: 600; line-height: 1.45; }
+  .manual-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+  .manual-actions .btn { min-height: 36px; padding: 0 12px; font-size: 12.5px; white-space: nowrap; }
+  .lock-confirm { margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--amber-bg); color: var(--amber); font-size: 12.5px; font-weight: 700; line-height: 1.45; display: flex; flex-direction: column; gap: 8px; }
+  .lock-confirm[hidden] { display: none !important; }
+  .lock-confirm-btns { display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
+  .lock-confirm-btns .btn { min-height: 36px; }
+  .audit-list { display: flex; flex-direction: column; gap: 6px; }
+  .audit-list.compact { max-height: 170px; overflow-y: auto; }
+  .audit-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-radius: 10px; background: var(--fill); font-size: 12px; line-height: 1.4; min-width: 0; }
+  .audit-act { flex: 0 0 auto; padding: 2px 6px; border-radius: 6px; font-size: 10.5px; font-weight: 800; white-space: nowrap; background: var(--fill-strong); color: var(--text); }
+  .audit-act.act-out { background: var(--green-bg); color: var(--green); }
+  .audit-act.act-in { background: var(--amber-bg); color: var(--amber); }
+  .audit-act.act-lock { background: var(--blue-bg); color: var(--blue); }
+  .audit-act.act-del { background: var(--red-bg); color: var(--red); }
+  .audit-act.act-audit { background: var(--fill-strong); color: var(--quiet); }
+  .audit-main { min-width: 0; flex: 1 1 auto; }
+  .audit-summary { font-weight: 700; color: var(--text); word-break: break-word; }
+  .audit-meta { font-size: 11px; color: var(--quiet); margin-top: 1px; word-break: break-all; }
+  .audit-empty { padding: 14px 10px; text-align: center; font-size: 12px; color: var(--quiet); }
+  .wh-audit-box { margin-bottom: 10px; padding: 10px 12px; border-radius: 14px; background: var(--fill); display: flex; flex-direction: column; gap: 8px; }
+  .wh-audit-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+  .wh-audit-head strong { font-size: 13px; font-weight: 800; }
+  .wh-audit-head .btn { min-height: 36px; }
+  .wh-audit-btn { flex: 0 0 auto; min-height: 36px; white-space: nowrap; padding: 0 6px; font-size: 12px; }
+  .audit-sheet .audit-list { max-height: 52vh; overflow-y: auto; margin: 8px 0 10px; }
+  .audit-note { font-size: 11.5px; color: var(--quiet); line-height: 1.45; }
 </style>
 <style id="labelPrintPageStyle"></style>
 </head>
@@ -1506,6 +1544,7 @@
         <div class="sub-count" id="headerCount">등록 0건 · 입고 0 · 출고 0</div>
       </div>
     </div>
+    <span class="net-badge online" id="netBadge" data-state="online" role="status" aria-live="polite" title="온라인 — 변경 내용이 바로 저장돼요"><span class="net-dot"></span><span id="netBadgeText">온라인</span></span>
     <button type="button" class="btn btn-key" id="btnOpenAdd">
       <svg class="glyph" aria-hidden="true"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
       등록
@@ -1516,6 +1555,7 @@
   <div class="wh-bar" id="whBar" hidden>
     <div class="wh-chips" id="whChips" role="tablist" aria-label="창고 선택"></div>
     <button type="button" class="btn btn-sm btn-ghost wh-admin-btn" id="btnOpenWhAdmin" hidden>⚙ 창고·관리자</button>
+    <button type="button" class="btn btn-sm btn-ghost wh-audit-btn" id="btnOpenAudit" title="최근 변경 이력 · 전체 JSON 백업">🕘 이력</button>
   </div>
 
   <div class="user-bar">
@@ -1741,6 +1781,11 @@
           <svg class="glyph" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           CSV 저장
         </a>
+        <button type="button" class="btn" id="btnLockAutoSt">📸 스냅샷 확정 저장</button>
+      </div>
+      <div class="lock-confirm" id="autoSettleLockConfirm" hidden>
+        <span>지금 이 출고 정산을 <strong>확정 스냅샷</strong>으로 저장할까요? 저장 후에는 수정·삭제할 수 없고, 조정이 필요하면 ‘조정본 복사’로 새 정산서를 만들어요.</span>
+        <span class="lock-confirm-btns"><button type="button" class="btn btn-sm" id="btnLockAutoCancel">취소</button> <button type="button" class="btn btn-sm btn-key" id="btnLockAutoOk">확정 저장</button></span>
       </div>
     </div>
   </section>
@@ -2607,6 +2652,14 @@
       <div class="wh-notice-sub">처음 쓰는 이메일은 Firebase 콘솔(Authentication → 사용자 추가)에 1회 등록해야 실제 메일이 도착합니다.</div>
       <a class="wh-notice-link" id="whConsoleLink" href="https://console.firebase.google.com/project/clink-io/authentication/users" target="_blank" rel="noopener">Firebase 사용자 추가 열기</a>
     </div>
+    <!-- v28: 최근 변경 이력 · 전체 JSON 백업 -->
+    <div class="wh-audit-box" id="whAuditBox">
+      <div class="wh-audit-head">
+        <strong>🕘 최근 변경 이력</strong>
+        <button type="button" class="btn btn-sm btn-key" id="btnWhBackup">💾 전체 JSON 백업</button>
+      </div>
+      <div class="audit-list compact" id="whAuditMiniList"></div>
+    </div>
     <div class="wh-new-box">
       <label class="wh-name-label" for="whNewName">새 창고 추가</label>
       <div class="wh-add-row">
@@ -2633,6 +2686,21 @@
   <div class="auth-card">
     <img class="auth-icon" src="./icons/icon-192.png" alt="">
     <p class="auth-sub" style="margin:0;">창고 권한을 확인하고 있어요…</p>
+  </div>
+</div>
+
+<!-- v28 최근 변경 이력 · 전체 JSON 백업 시트 -->
+<div class="sheet-backdrop" id="auditSheetBackdrop" aria-hidden="true">
+  <div class="sheet audit-sheet" role="dialog" aria-modal="true" aria-labelledby="auditSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="auditSheetTitle">🕘 최근 변경 이력</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseAuditSheet" aria-label="닫기">✕</button>
+    </div>
+    <div class="audit-note" id="auditSheetNote">입출고·정산 확정·위탁업체·백업 기록이 최신순으로 보여요 (최대 200건).</div>
+    <div class="audit-list" id="auditSheetList"></div>
+    <div class="actions-row">
+      <button type="button" class="btn btn-key" id="btnAuditBackup">💾 전체 JSON 백업</button>
+    </div>
   </div>
 </div>
 
@@ -2689,6 +2757,7 @@ import {
   let unsubWarehouses = null;
   let unsubConsignments = null;
   let unsubVendors = null; // v27 위탁업체 마스터
+  let unsubAudit = null; // v28 변경 이력
   let currentUser = null;
   let authRole = null; // "super" | "member" | null
   let allowedWarehouseIds = new Set();
@@ -2721,6 +2790,331 @@ import {
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[c]));
+
+  /* ============================================================
+     v28 보안 · 데이터 무결성 강화
+     1) 중복 출고 방지 — txId 발급 · 저장 버튼 잠금 · 3초 중복 가드
+     2) 변경 이력(audit_logs · 미니앱은 localStorage clink_io_audit_logs_v1)
+     3) 정산 확정 잠금(locked) · 조정본 복사 · 출고 스냅샷 확정 저장
+     4) 오프라인 상태 배지 · 전체 JSON 백업(clink-io-backup-v28)
+     ============================================================ */
+  const V28_BACKUP_SCHEMA = "clink-io-backup-v28";
+  const V28_AUDIT_MAX = 200;
+  const V28_OUT_GUARD_MS = 3000;
+  let v28AuditLogs = [];
+  let v28AutoSettleCtx = null;
+  const v28OutGuard = { busy: false, key: "", at: 0 };
+  const v28ManualUi = { pendingLockId: null };
+
+  function v28NewTxId() {
+    return "TX-" + Date.now() + "-" + Math.random().toString(36).slice(2, 7).toUpperCase();
+  }
+  function v28OutboundKey(barcode, name, qty, partner, seller) {
+    return [String(barcode || name || "").trim().toUpperCase(), String(Math.max(0, num(qty))), String(partner || "").trim(), String(seller || "").trim()].join("|");
+  }
+  function v28OutGuardBlocked(key) {
+    const now = Date.now();
+    return v28OutGuard.busy || (!!key && v28OutGuard.key === key && now - v28OutGuard.at < V28_OUT_GUARD_MS);
+  }
+  function v28OutGuardStart(key) {
+    v28OutGuard.busy = true;
+    v28OutGuard.key = key || "";
+    v28OutGuard.at = Date.now();
+  }
+  function v28OutGuardRelease(ms) {
+    setTimeout(() => { v28OutGuard.busy = false; }, ms || 700);
+  }
+
+  /* ---------- v28 변경 이력 ---------- */
+  function logAudit(action, targetId, warehouseId, summary, meta) {
+    try {
+      const rec = {
+        id: "au_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 7),
+        action: String(action || ""),
+        targetId: String(targetId || ""),
+        warehouseId: v28AuditWh(warehouseId),
+        summary: String(summary || ""),
+        meta: (meta && typeof meta === "object") ? meta : {},
+        actorEmail: v28AuditActor(),
+        createdAt: Date.now()
+      };
+      v28AuditLogs = [rec].concat(v28AuditLogs.filter((x) => x && x.id !== rec.id))
+        .sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, V28_AUDIT_MAX);
+      v28AuditPersist(rec);
+      renderAuditLogs();
+      return rec;
+    } catch (_) { return null; }
+  }
+  function v28AuditActionMeta(action, meta) {
+    const a = String(action || "");
+    const m = meta || {};
+    if (a === "ITEM_CREATE") return m.type === "out" ? { label: "출고 등록", cls: "act-out" } : { label: "입고 등록", cls: "act-in" };
+    if (a === "ITEM_UPDATE") return { label: "수정", cls: "act-audit" };
+    if (a === "ITEM_DELETE") return { label: "삭제", cls: "act-del" };
+    if (a === "OUTBOUND_SCAN") return { label: "스캔 출고", cls: "act-out" };
+    if (a === "SETTLEMENT_CONFIRM") return { label: "정산 확정", cls: "act-lock" };
+    if (a === "SETTLEMENT_COPY_ADJUST") return { label: "조정본 복사", cls: "act-lock" };
+    if (a === "VENDOR_CREATE") return { label: "위탁업체 등록", cls: "act-in" };
+    if (a === "VENDOR_UPDATE") return { label: "위탁업체 수정", cls: "act-audit" };
+    if (a === "VENDOR_DELETE") return { label: "위탁업체 삭제", cls: "act-del" };
+    if (a === "BACKUP_EXPORT") return { label: "JSON 백업", cls: "act-audit" };
+    return { label: a || "기록", cls: "act-audit" };
+  }
+  function fmtAuditTime(ts) {
+    const t = num(ts);
+    if (!t) return "-";
+    const d = new Date(t);
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const dd = String(d.getDate()).padStart(2, "0");
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return mm + "-" + dd + " " + hh + ":" + mi;
+  }
+  function v28AuditVisible(list) {
+    const a = activeWh();
+    const hasAllowed = (typeof allowedWarehouseIds !== "undefined") && allowedWarehouseIds && typeof allowedWarehouseIds.has === "function";
+    return (list || []).filter((l) => {
+      if (!l) return false;
+      const w = String(l.warehouseId || "wh1");
+      if (w === "all") return true;
+      if (hasAllowed && !allowedWarehouseIds.has(w)) return false;
+      if (a === "all" || a == null) return true;
+      return w === a;
+    }).sort((x, y) => num(y.createdAt) - num(x.createdAt)).slice(0, V28_AUDIT_MAX);
+  }
+  function v28AuditRowHtml(l) {
+    const am = v28AuditActionMeta(l.action, l.meta);
+    const wn = l.warehouseId === "all" ? "전체" : warehouseName(l.warehouseId || "wh1");
+    return `<div class="audit-row" data-audit-id="${esc(l.id)}" data-audit-action="${esc(l.action)}">`
+      + `<span class="audit-act ${am.cls}">${esc(am.label)}</span>`
+      + `<div class="audit-main"><div class="audit-summary">${esc(l.summary || "")}</div>`
+      + `<div class="audit-meta">${esc(fmtAuditTime(l.createdAt))} · ${esc(wn)}${l.actorEmail ? " · " + esc(l.actorEmail) : ""}</div></div></div>`;
+  }
+  function renderAuditLogs() {
+    const emptyHtml = `<div class="audit-empty">아직 기록된 변경 이력이 없어요.</div>`;
+    const list = v28AuditVisible(v28AuditLogs);
+    const full = list.length ? list.map(v28AuditRowHtml).join("") : emptyHtml;
+    const sheetList = document.getElementById("auditSheetList");
+    if (sheetList) sheetList.innerHTML = full;
+    const miniList = document.getElementById("whAuditMiniList");
+    if (miniList) {
+      const top = list.slice(0, 5);
+      miniList.innerHTML = top.length ? top.map(v28AuditRowHtml).join("") : emptyHtml;
+    }
+  }
+  function openAuditSheet() {
+    renderAuditLogs();
+    const bd = document.getElementById("auditSheetBackdrop");
+    if (!bd) return;
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    navPushSheet("auditSheet");
+  }
+  function closeAuditSheet() {
+    const bd = document.getElementById("auditSheetBackdrop");
+    if (!bd) return;
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("auditSheet");
+  }
+
+  /* ---------- v28 정산 확정 잠금 ---------- */
+  function v28FindManual(id) {
+    return getManuals().find((x) => x.id === id) || null;
+  }
+  function v28LockManualSettlement(id) {
+    v28ManualUi.pendingLockId = null;
+    const d = v28FindManual(id);
+    if (!d) { toast("정산서를 찾지 못했어요"); renderManualSaved(); return null; }
+    if (d.locked === true) { toast("이미 확정된 정산서예요"); renderManualSaved(); return null; }
+    const now = Date.now();
+    const dQty = (d.lines || []).reduce((s, l) => s + Math.max(0, num(l.qty)), 0);
+    const lockedDoc = Object.assign({}, d, {
+      locked: true,
+      confirmedAt: now,
+      confirmedBy: v28AuditActor(),
+      snapshotTotalQty: num(d.totalQty != null ? d.totalQty : dQty),
+      snapshotDepositTotal: num(d.totalDeposit),
+      snapshotSaleTotal: num(d.totalSale),
+      snapshotLineCount: (d.lines || []).length,
+      updatedAt: now
+    });
+    saveManual(lockedDoc);
+    if (ui.editingManualId === id) resetManualForm();
+    renderManualSaved();
+    logAudit("SETTLEMENT_CONFIRM", id, whIdOf(d), "정산 확정 · " + (d.title || "수동 정산서") + " · 총 " + num(lockedDoc.snapshotTotalQty).toLocaleString("ko-KR") + "개 · 입금 " + won(lockedDoc.snapshotDepositTotal) + " · 판매 " + won(lockedDoc.snapshotSaleTotal), { totalQty: lockedDoc.snapshotTotalQty, deposit: lockedDoc.snapshotDepositTotal, sale: lockedDoc.snapshotSaleTotal, lineCount: lockedDoc.snapshotLineCount });
+    toast("정산을 확정했어요 — 이제 수정·삭제할 수 없어요");
+    return lockedDoc;
+  }
+  function v28AdjustFromManual(id) {
+    const d = v28FindManual(id);
+    if (!d) { toast("정산서를 찾지 못했어요"); return; }
+    if (d.locked !== true) { toast("확정된 정산서에서만 조정본을 만들 수 있어요"); return; }
+    ui.editingManualId = null;
+    ui.manualAdjustedFrom = d.id;
+    ui.manualBankSnapshot = Object.prototype.hasOwnProperty.call(d, "bankAccountText") ? String(d.bankAccountText || "") : null;
+    document.getElementById("mTitle").value = (d.title || "수동 정산서") + " (조정)";
+    document.getElementById("mDate").value = todayStr();
+    document.getElementById("mPartner").value = d.partner || "";
+    document.getElementById("mSeller").value = d.seller || "";
+    document.getElementById("mFeePct").value = d.feePct || "";
+    document.getElementById("mExtraDeduct").value = d.extra || "";
+    document.getElementById("mMemo").value = d.memo || "";
+    ui.manualLines = (d.lines || []).length
+      ? d.lines.map((l) => ({ id: uid(), name: l.name || "", qty: l.qty, deposit: l.deposit, sale: l.sale }))
+      : [{ id: uid(), name: "", qty: 1, deposit: "", sale: "" }];
+    fillWarehouseSelect(document.getElementById("mWarehouse"), d.warehouseId || null);
+    renderManualLines();
+    calcManualTotals();
+    logAudit("SETTLEMENT_COPY_ADJUST", d.id, whIdOf(d), "조정본 작성 · " + (d.title || "수동 정산서") + " 원본에서 새 조정 정산서 초안 열기", { adjustedFrom: d.id });
+    toast("조정본 초안을 열었어요 — 내용을 고친 뒤 ‘저장’을 눌러 새 정산서로 등록하세요");
+    const panel = document.getElementById("panel-manual");
+    if (panel && panel.scrollIntoView) { try { panel.scrollIntoView({ block: "start", behavior: "smooth" }); } catch (_) {} }
+  }
+  function v28HideAutoLockConfirm() {
+    const box = document.getElementById("autoSettleLockConfirm");
+    if (box) box.hidden = true;
+  }
+  function v28ConfirmAutoSnapshot() {
+    v28HideAutoLockConfirm();
+    const c = v28AutoSettleCtx;
+    if (!c) { toast("정산 내용을 불러오지 못했어요"); return null; }
+    if (c.curWh === "all" || !c.curWh) { toast("스냅샷은 창고를 하나 선택했을 때 저장할 수 있어요"); return null; }
+    if (!c.count || !c.lines.length) { toast("저장할 출고 내역이 없어요"); return null; }
+    const now = Date.now();
+    const doc = {
+      id: uid(),
+      warehouseId: c.curWh,
+      warehouseName: c.curWhName,
+      bankAccountText: c.bankText || "",
+      title: "출고 정산 확정 · " + c.periodText + (c.partyFilter ? " · " + c.partyFilter : ""),
+      date: todayStr(),
+      partner: c.partyFilter || "",
+      seller: "",
+      feePct: "",
+      extra: "",
+      memo: "출고정산 화면 스냅샷 (" + c.count + "건)",
+      lines: c.lines,
+      totalQty: c.tQty,
+      totalDeposit: c.tDep,
+      totalSale: c.tSale,
+      sellerProfit: c.tSeller,
+      source: "outbound_snapshot",
+      locked: true,
+      confirmedAt: now,
+      confirmedBy: v28AuditActor(),
+      snapshotTotalQty: c.tQty,
+      snapshotDepositTotal: c.tDep,
+      snapshotSaleTotal: c.tSale,
+      snapshotLineCount: c.lines.length,
+      updatedAt: now
+    };
+    saveManual(doc);
+    renderManualSaved();
+    logAudit("SETTLEMENT_CONFIRM", doc.id, c.curWh, "출고 스냅샷 확정 저장 · " + c.periodText + (c.partyFilter ? " · " + c.partyFilter : "") + " · " + c.count + "건 · 총 " + c.tQty.toLocaleString("ko-KR") + "개", { source: "outbound_snapshot", count: c.count, totalQty: c.tQty, deposit: c.tDep, sale: c.tSale });
+    toast("출고 정산을 스냅샷으로 확정 저장했어요 (‘수동정산’ 목록에 확정됨으로 보여요)");
+    return doc;
+  }
+
+  /* ---------- v28 오프라인 상태 배지 · JSON 백업 ---------- */
+  function v28NetOnline() { return !(typeof navigator !== "undefined" && navigator.onLine === false); }
+  function updateNetBadge() {
+    const el = document.getElementById("netBadge");
+    if (!el) return;
+    const on = v28NetOnline();
+    el.classList.toggle("online", on);
+    el.classList.toggle("offline", !on);
+    el.setAttribute("data-state", on ? "online" : "offline");
+    const t = document.getElementById("netBadgeText");
+    if (t) t.textContent = on ? "온라인" : "오프라인";
+    el.title = on ? "온라인 — 변경 내용이 바로 저장돼요" : "오프라인 — 연결이 돌아오면 그대로 저장돼요";
+  }
+  function exportJsonBackup() {
+    try {
+      const c = v28CollectBackup();
+      const now = new Date();
+      const ymd = now.getFullYear() + String(now.getMonth() + 1).padStart(2, "0") + String(now.getDate()).padStart(2, "0");
+      const hm = String(now.getHours()).padStart(2, "0") + String(now.getMinutes()).padStart(2, "0");
+      const filename = "clink-io-backup-" + ymd + "-" + hm + ".json";
+      const payload = {
+        schema: V28_BACKUP_SCHEMA,
+        exportedAt: now.toISOString(),
+        warehouseScope: c.warehouseScope,
+        items: c.items,
+        manual_settlements: c.manual_settlements,
+        consignments: c.consignments,
+        consignment_vendors: c.consignment_vendors,
+        warehouses: c.warehouses,
+        audit_logs: c.audit_logs
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => { try { URL.revokeObjectURL(url); } catch (_) {} }, 5000);
+      logAudit("BACKUP_EXPORT", filename, (c.warehouseScope === "all" ? "all" : String(c.warehouseScope).split(",")[0]), "전체 JSON 백업 내보내기 · 상품 " + c.items.length + "건 · 정산서 " + c.manual_settlements.length + "건", { filename: filename, counts: { items: c.items.length, manual_settlements: c.manual_settlements.length, consignments: c.consignments.length, consignment_vendors: c.consignment_vendors.length, warehouses: c.warehouses.length, audit_logs: c.audit_logs.length } });
+      toast("JSON 백업을 내보냈어요 (" + filename + ")");
+      return payload;
+    } catch (_) {
+      toast("백업 파일을 만들지 못했어요");
+      return null;
+    }
+  }
+  function wireV28() {
+    const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
+    on("btnOpenAudit", "click", openAuditSheet);
+    on("btnCloseAuditSheet", "click", closeAuditSheet);
+    const bd = document.getElementById("auditSheetBackdrop");
+    if (bd) bd.addEventListener("click", (e) => { if (e.target === e.currentTarget) closeAuditSheet(); });
+    on("btnAuditBackup", "click", exportJsonBackup);
+    on("btnWhBackup", "click", exportJsonBackup);
+    on("btnLockAutoSt", "click", () => {
+      const c = v28AutoSettleCtx;
+      if (!c || !c.count) { toast("저장할 출고 내역이 없어요"); return; }
+      if (c.curWh === "all" || !c.curWh) { toast("스냅샷은 창고를 하나 선택했을 때 저장할 수 있어요"); return; }
+      const box = document.getElementById("autoSettleLockConfirm");
+      if (box) box.hidden = false;
+    });
+    on("btnLockAutoCancel", "click", v28HideAutoLockConfirm);
+    on("btnLockAutoOk", "click", v28ConfirmAutoSnapshot);
+    window.addEventListener("online", updateNetBadge);
+    window.addEventListener("offline", updateNetBadge);
+    updateNetBadge();
+    renderAuditLogs();
+  }
+
+  /* v28 웹 어댑터 — Firestore audit_logs 쓰기 · 전체 JSON 백업 데이터 수집 */
+  const auditCol = collection(db, "audit_logs");
+  function v28AuditActor() { return normEmail(currentUser && currentUser.email) || "unknown"; }
+  function v28AuditWh(whId) {
+    const raw = whId ? String(whId) : "";
+    if (isSuper()) return raw || ((activeWh() && activeWh() !== "all") ? activeWh() : "all");
+    if (raw && allowedWarehouseIds.has(raw)) return raw;
+    return activeWh() || (Array.from(allowedWarehouseIds)[0] || "wh1");
+  }
+  function v28AuditPersist(rec) {
+    try { setDoc(doc(db, "audit_logs", rec.id), JSON.parse(JSON.stringify(rec))).catch(() => {}); } catch (_) {}
+  }
+  function v28CollectBackup() {
+    const scopeIds = new Set(Array.from(allowedWarehouseIds));
+    const inScope = (x) => scopeIds.has(whIdOf(x));
+    const whs = sortedWarehouses().filter((w) => scopeIds.has(w.id));
+    const scopeLabel = isSuper() ? "all" : (scopeIds.size === 1 ? Array.from(scopeIds)[0] : Array.from(scopeIds).join(","));
+    return {
+      warehouseScope: scopeLabel,
+      items: itemsCache.filter(inScope),
+      manual_settlements: manualsCache.filter(inScope),
+      consignments: consignmentsCache.filter(inScope),
+      consignment_vendors: vendorsCache.filter(inScope),
+      warehouses: whs,
+      audit_logs: v28AuditLogs.filter((l) => l && (l.warehouseId === "all" || scopeIds.has(whIdOf(l))))
+    };
+  }
 
   let toastTimer = null;
   function toast(msg) {
@@ -2842,6 +3236,7 @@ import {
       case "conSheet": closeConSheet(); break;
       case "conExport": closeConExport(); break;
       case "conVendorSheet": closeVendorSheet(); break;
+      case "auditSheet": closeAuditSheet(); break;
     }
   }
   // 로그아웃 등으로 로그인 화면이 뜰 때: 쌓아 둔 층을 비우고, 쌓인 항목 수만큼 한 번에 되돌려 유령 항목을 남기지 않는다.
@@ -3129,6 +3524,7 @@ import {
       if (act === "del-ok") {
         vendorState.confirmDelId = null;
         deleteVendor(vid); // 위탁상품(consignments) 기록은 지우지 않는다
+        logAudit("VENDOR_DELETE", vid, v ? whIdOf(v) : "", "위탁업체 삭제 · " + ((v && v.name) || vid) + " (위탁상품 기록은 보존)", { name: v ? v.name : "" });
         renderAll();
         refreshVendorSelectsAfterChange();
         toast("위탁업체를 삭제했어요 (위탁상품 기록은 그대로 남아요)");
@@ -3247,6 +3643,7 @@ import {
     closeVendorSheet();
     renderAll();
     refreshVendorSelectsAfterChange(rec.name, rec.warehouseId);
+    logAudit(prev ? "VENDOR_UPDATE" : "VENDOR_CREATE", rec.id, rec.warehouseId, (prev ? "위탁업체 수정" : "위탁업체 등록") + " · " + rec.name + " (" + warehouseName(rec.warehouseId) + ")", { name: rec.name, phone: rec.phone, warehouseId: rec.warehouseId });
     toast(prev ? "위탁업체를 수정했어요" : "위탁업체를 등록했어요");
   }
 
@@ -3259,7 +3656,9 @@ import {
       if (!vendorState.editingId) return;
       if (!vendorState.confirmSheetDel) { setVendorSheetDeleteState(true); return; }
       const id = vendorState.editingId;
+      const vvDel = vendorById(id);
       deleteVendor(id);
+      logAudit("VENDOR_DELETE", id, vvDel ? whIdOf(vvDel) : "", "위탁업체 삭제 · " + ((vvDel && vvDel.name) || id) + " (위탁상품 기록은 보존)", { name: vvDel ? vvDel.name : "" });
       closeVendorSheet();
       renderAll();
       refreshVendorSelectsAfterChange();
@@ -5022,6 +5421,7 @@ import {
     refreshBarcodeListIfOpen();
     refreshScanPartyLists();
     renderConsignment();
+    renderAuditLogs();
   }
 
   // 수동정산 폼의 창고 드롭다운을 현재 허용 창고 목록과 맞춘다(값은 가능한 유지).
@@ -5355,6 +5755,20 @@ import {
             : ["", `입금 계좌: ${bankEntries[0].text}`])
         : [])
     ].join("\n");
+    // v28: 출고 스냅샷 확정 저장용 — 현재 필터·집계 결과 보관
+    v28AutoSettleCtx = {
+      curWh: curWh,
+      curWhName: curWhName,
+      periodText: periodText,
+      partyFilter: partyFilter,
+      count: filtered.length,
+      tQty: tQty, tDep: tDep, tSale: tSale, tSeller: tSeller,
+      bankText: bankEntries.length ? (curWh === "all" ? bankEntries.map((e) => `${e.whName}: ${e.text}`).join(" / ") : bankEntries[0].text) : "",
+      lines: filtered.map((it) => {
+        const cTot = calcItemTotals(it);
+        return { id: uid(), name: it.name + (it.size ? " (" + it.size + ")" : ""), qty: cTot.qty, deposit: num(it.deposit), sale: num(it.sale) };
+      })
+    };
   }
 
   // IO Sheet Modal
@@ -5870,6 +6284,16 @@ import {
       openInConUnlinkConfirm(linkedCon); // v26: 판매·반품 이력이 있으면 기록을 남기고 연결만 해제하도록 확인
       return;
     }
+    // v28: 중복 출고 방지 — 새 출고 등록은 3초 가드 · 저장 버튼 잠금 · txId 기록
+    const isNewOutbound = wasNew && ui.formType === "out";
+    const partnerVal = document.getElementById("fPartner").value.trim();
+    if (isNewOutbound) {
+      const outboundKey = v28OutboundKey(bcRaw, name, qtyNow, partnerVal, "");
+      if (v28OutGuardBlocked(outboundKey)) { toast("이미 처리 중인 출고입니다"); return; }
+      v28OutGuardStart(outboundKey);
+    }
+    const saveBtnEl = document.getElementById("btnSaveIo");
+    if (saveBtnEl) saveBtnEl.disabled = true;
     const item = {
       id: ui.editingId || uid(),
       type: ui.formType,
@@ -5890,6 +6314,7 @@ import {
       updatedAt: Date.now()
     };
     if (conChecked) item.consignmentId = (linkedCon && linkedCon.id) || (prevItem && prevItem.consignmentId) || ("con_" + uid());
+    if (isNewOutbound) item.txId = v28NewTxId();
     saveItem(item);
     syncConsignmentFromInbound(item, prevItem, conChecked, linkedCon, { partner: conPartnerName, unitPrice: conUnitPriceVal, unlinkMode: ioUnlinkCtx ? ioUnlinkCtx.mode : "" });
     clearIoDraft();
@@ -5897,6 +6322,12 @@ import {
     resetInBarcodeState();
     renderAll();
     toast(wasNew ? "등록했어요" : "수정했어요");
+    // v28: 변경 이력 기록 + 중복 출고 가드 해제
+    logAudit(wasNew ? "ITEM_CREATE" : "ITEM_UPDATE", item.id, item.warehouseId,
+      (wasNew ? (item.type === "out" ? "출고 등록" : "입고 등록") : "수정") + " · " + item.name + (item.size ? " (" + item.size + ")" : "") + " · " + item.qty + "개",
+      { type: item.type, qty: item.qty, barcode: item.barcode, txId: item.txId || "" });
+    if (isNewOutbound) { v28OutGuardRelease(700); setTimeout(() => { if (saveBtnEl) saveBtnEl.disabled = false; }, 700); }
+    else if (saveBtnEl) saveBtnEl.disabled = false;
     if (wasNew && item.type === "in") openLabelSheet(item.id);
   }
 
@@ -5904,6 +6335,7 @@ import {
   function resetManualForm() {
     ui.editingManualId = null;
     ui.manualBankSnapshot = null;
+    ui.manualAdjustedFrom = null;
     document.getElementById("mTitle").value = "";
     document.getElementById("mDate").value = todayStr();
     document.getElementById("mPartner").value = "";
@@ -6041,22 +6473,45 @@ import {
       wrap.innerHTML = `<div class="empty" style="padding:24px 12px;"><p style="margin:0;">저장한 수동 정산서가 없어요.<br>왼쪽에서 입력하고 저장해 두세요.</p></div>`;
       return;
     }
+    const trashSvg = `<svg class="glyph" style="width:18px;height:18px;" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>`;
     wrap.innerHTML = docs.map((d) => {
       const ds = d.sellerProfit != null ? num(d.sellerProfit) : (num(d.totalSale) - num(d.totalDeposit));
       const bankText = manualDocBankText(d);
       // v24: 저장본 품목 수량 합계
       const dQty = (d.lines || []).reduce((s, l) => s + Math.max(0, num(l.qty)), 0);
+      // v28: 확정(locked) 정산서 — 확정됨 배지 · 스냅샷 · 수정/삭제 차단 · 조정본 복사
+      const locked = d.locked === true;
+      const srcTag = d.source === "outbound_snapshot" ? `<span class="lock-badge blue">📸 출고 스냅샷</span> ` : "";
+      const adjTag = d.adjustedFrom ? `<span class="lock-badge blue">조정본</span> ` : "";
+      const snapQty = d.snapshotTotalQty != null ? num(d.snapshotTotalQty) : dQty;
+      const snapDep = d.snapshotDepositTotal != null ? num(d.snapshotDepositTotal) : num(d.totalDeposit);
+      const snapSale = d.snapshotSaleTotal != null ? num(d.snapshotSaleTotal) : num(d.totalSale);
+      const snapLines = d.snapshotLineCount != null ? num(d.snapshotLineCount) : (d.lines || []).length;
+      const pending = v28ManualUi.pendingLockId === d.id;
       return `
-      <div class="item-row" style="cursor:default;">
-        <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
-          <div class="item-name">${esc(d.title || "수동 정산서")}</div>
-          <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목 · 총 ${dQty.toLocaleString("ko-KR")}개</div>
-          <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
-          ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
-        </button>
-        <button type="button" class="btn btn-sm btn-ghost" data-del-manual="${esc(d.id)}" aria-label="삭제">
-          <svg class="glyph" style="width:18px;height:18px;" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></svg>
-        </button>
+      <div class="item-row manual-row${locked ? " locked-manual" : ""}" data-manual-id="${esc(d.id)}" data-locked="${locked ? "1" : "0"}" style="cursor:default; flex-direction:column; align-items:stretch; gap:8px;">
+        <div style="display:flex; align-items:center; gap:6px; min-width:0;">
+          <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
+            <div class="item-name">${locked ? `<span class="lock-badge">🔒 확정됨</span> ` : ""}${srcTag}${adjTag}${esc(d.title || "수동 정산서")}</div>
+            <div class="item-meta">${esc(d.date || "-")}${d.partner ? " · " + esc(d.partner) : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목 · 총 ${dQty.toLocaleString("ko-KR")}개</div>
+            <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
+            ${locked ? `<div class="manual-lock-meta">확정 ${esc(fmtAuditTime(d.confirmedAt))}${d.confirmedBy ? " · " + esc(d.confirmedBy) : ""} · 스냅샷 총 ${snapQty.toLocaleString("ko-KR")}개 · 입금 ${won(snapDep)} · 판매 ${won(snapSale)} · ${snapLines}항목</div>` : ""}
+            ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
+          </button>
+          ${locked ? "" : `<button type="button" class="btn btn-sm btn-ghost" data-del-manual="${esc(d.id)}" aria-label="삭제">${trashSvg}</button>`}
+        </div>
+        ${locked
+          ? `<div class="manual-lock-note">확정된 정산서는 수정/삭제할 수 없어요. 조정이 필요하면 복사해서 새 조정 정산서로 등록하세요.</div>
+             <div class="manual-actions" style="flex-direction:row; justify-content:flex-end;">
+               <button type="button" class="btn btn-sm btn-key" data-adjust-manual="${esc(d.id)}">📋 조정본 복사</button>
+             </div>`
+          : `<div class="manual-actions" style="flex-direction:row; justify-content:flex-end;">
+               <button type="button" class="btn btn-sm" data-lock-manual="${esc(d.id)}">🔒 정산 확정</button>
+             </div>`}
+        ${pending ? `<div class="lock-confirm" data-lock-confirm-box="${esc(d.id)}">
+            <span>이 정산서를 <strong>확정</strong>할까요? 확정 후에는 수정·삭제할 수 없고, 조정이 필요하면 ‘조정본 복사’로 새 정산서를 만들어요.</span>
+            <span class="lock-confirm-btns"><button type="button" class="btn btn-sm" data-lock-cancel="${esc(d.id)}">취소</button> <button type="button" class="btn btn-sm btn-key" data-lock-confirm="${esc(d.id)}">정산 확정</button></span>
+          </div>` : ""}
       </div>`;
     }).join("");
 
@@ -6064,7 +6519,12 @@ import {
       btn.addEventListener("click", () => {
         const d = getManuals().find((x) => x.id === btn.dataset.load);
         if (!d) return;
+        if (d.locked === true) {
+          toast("확정된 정산서는 수정할 수 없어요. ‘조정본 복사’로 새 정산서를 등록하세요");
+          return;
+        }
         ui.editingManualId = d.id;
+        ui.manualAdjustedFrom = null;
         ui.manualBankSnapshot = Object.prototype.hasOwnProperty.call(d, "bankAccountText") ? String(d.bankAccountText || "") : null;
         document.getElementById("mTitle").value = d.title || "";
         document.getElementById("mDate").value = d.date || todayStr();
@@ -6082,12 +6542,33 @@ import {
     });
     wrap.querySelectorAll("[data-del-manual]").forEach((btn) => {
       btn.addEventListener("click", () => {
+        const d0 = getManuals().find((x) => x.id === btn.dataset.delManual);
+        if (d0 && d0.locked === true) { toast("확정된 정산서는 삭제할 수 없어요. 조정이 필요하면 ‘조정본 복사’를 해요"); return; }
         deleteManualKey(btn.dataset.delManual);
         if (ui.editingManualId === btn.dataset.delManual) ui.editingManualId = null;
         renderManualSaved();
         refreshScanPartyLists();
         toast("삭제했어요");
       });
+    });
+    // v28: 정산 확정(2단계 확인) · 조정본 복사
+    wrap.querySelectorAll("[data-lock-manual]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        v28ManualUi.pendingLockId = btn.dataset.lockManual;
+        renderManualSaved();
+      });
+    });
+    wrap.querySelectorAll("[data-lock-cancel]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        v28ManualUi.pendingLockId = null;
+        renderManualSaved();
+      });
+    });
+    wrap.querySelectorAll("[data-lock-confirm]").forEach((btn) => {
+      btn.addEventListener("click", () => v28LockManualSettlement(btn.dataset.lockConfirm));
+    });
+    wrap.querySelectorAll("[data-adjust-manual]").forEach((btn) => {
+      btn.addEventListener("click", () => v28AdjustFromManual(btn.dataset.adjustManual));
     });
   }
 
@@ -6293,6 +6774,7 @@ import {
           deleteConsignment(c.id); // v26: 이력이 없으면 연동 위탁물건도 함께 삭제
         }
       }
+      logAudit("ITEM_DELETE", id, it ? whIdOf(it) : "", "삭제 · " + ((it && it.name) || "(이름 없음)") + (it && it.size ? " (" + it.size + ")" : "") + " · " + (it ? num(it.qty) : 0) + "개", { type: it ? it.type : "", qty: it ? num(it.qty) : 0, barcode: it ? (it.barcode || "") : "" });
       deleteItemKey(id);
     }
     closeIoSheet();
@@ -6365,6 +6847,11 @@ import {
   });
   document.getElementById("btnNewManual").addEventListener("click", resetManualForm);
   document.getElementById("btnSaveManual").addEventListener("click", () => {
+    const editingDoc = ui.editingManualId ? v28FindManual(ui.editingManualId) : null;
+    if (editingDoc && editingDoc.locked === true) {
+      toast("확정된 정산서는 수정할 수 없어요. ‘조정본 복사’로 새 정산서를 등록하세요");
+      return;
+    }
     const c = calcManualTotals();
     const mWhSel = document.getElementById("mWarehouse");
     let mWh = mWhSel ? mWhSel.value : "";
@@ -6392,6 +6879,7 @@ import {
       sellerProfit: c.sellerProfit,
       updatedAt: Date.now()
     };
+    if (ui.manualAdjustedFrom) doc.adjustedFrom = ui.manualAdjustedFrom;
     saveManual(doc);
     ui.editingManualId = doc.id;
     renderManualSaved();
@@ -8826,12 +9314,21 @@ import {
     // v16: 거래처명·셀러명 둘 다 비었을 때만 기존 기본값("바코드 출고")으로 폴백한다.
     const partner = typedPartner || (seller ? "" : SCAN_DEFAULT_PARTNER);
     const today = todayStr();
+    // v28: 중복 출고 방지 — 같은 스캔 목록 확정을 3초 안에 두 번 누르면 무시
+    const scanKey = "SCAN|" + lines.map((l) => l.code + ":" + l.qty).join(",") + "|" + typedPartner + "|" + seller;
+    if (v28OutGuardBlocked(scanKey)) { toast("이미 처리 중인 출고입니다"); return; }
+    v28OutGuardStart(scanKey);
+    const scanConfirmBtn = document.getElementById("btnScanConfirm");
+    if (scanConfirmBtn) scanConfirmBtn.disabled = true;
     let created = 0, total = 0;
+    const txIds = [];
+    let auditWh = "";
     lines.forEach((l, idx) => {
       const src = getItemById(l.itemId) || findItemByBarcode(l.code);
       if (!src) return;
       const rec = {
         id: uid(),
+        txId: v28NewTxId(),
         type: "out",
         warehouseId: whIdOf(src),
         date: today,
@@ -8851,16 +9348,22 @@ import {
         updatedAt: Date.now() + idx
       };
       saveItem(rec);
+      txIds.push(rec.txId);
+      if (!auditWh) auditWh = whIdOf(src);
       created++;
       total += l.qty;
     });
-    if (!created) { toast("출고할 상품을 찾지 못했어요"); return; }
+    if (!created) { if (scanConfirmBtn) scanConfirmBtn.disabled = false; v28OutGuardRelease(400); toast("출고할 상품을 찾지 못했어요"); return; }
     stopScanCamera();
     closeScanSheet();
     renderAll();
     // v16: 입력한 거래처명·셀러명을 출고 완료 토스트에 표시 (예: 커머스링크 · 신은경 — 2건 출고 완료)
     const partyLabel = [partner, seller].filter(Boolean).join(" · ");
     toast(`${partyLabel ? partyLabel + " — " : ""}${created}건 출고 완료`);
+    // v28: 스캔 출고 변경 이력 + 중복 가드 해제
+    logAudit("OUTBOUND_SCAN", txIds.join(","), auditWh, `출고 스캔 확정 · ${created}건 · 총 ${total}개${partyLabel ? " · " + partyLabel : ""}`, { count: created, qty: total, partner: partner, seller: seller, txIds: txIds });
+    v28OutGuardRelease(700);
+    setTimeout(() => { if (scanConfirmBtn) scanConfirmBtn.disabled = false; }, 700);
   }
 
   /* ---------- 스캔 실패 대비 직접 입력 폴백 (v2) ----------
@@ -9174,6 +9677,7 @@ import {
   }
 
   // Init (form is ready before login; data renders after sign-in)
+  wireV28(); // v28: 오프라인 배지 · 변경 이력 · 확정 잠금 · JSON 백업
   resetManualForm();
   renderAll();
   wireBarcodeFeatures();
@@ -9214,6 +9718,7 @@ import {
     if (unsubManuals) { unsubManuals(); unsubManuals = null; }
     if (unsubConsignments) { unsubConsignments(); unsubConsignments = null; }
     if (unsubVendors) { unsubVendors(); unsubVendors = null; }
+    if (unsubAudit) { unsubAudit(); unsubAudit = null; }
   }
   function startSync() {
     stopSync();
@@ -9275,6 +9780,14 @@ import {
       refreshVendorSelectsAfterChange();
     }, (err) => {
       console.error(err);
+    });
+    // v28: 변경 이력(audit_logs) 실시간 구독 — 기록 실패가 저장을 막지 않도록 조용히 처리
+    unsubAudit = onSnapshot(auditCol, (snap) => {
+      v28AuditLogs = snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+        .sort((a, b) => num(b.createdAt) - num(a.createdAt)).slice(0, V28_AUDIT_MAX);
+      renderAuditLogs();
+    }, (err) => {
+      try { console.warn("audit_logs sync skipped", err && err.code); } catch (_) {}
     });
   }
 
@@ -9375,6 +9888,7 @@ import {
     consignmentsCache = [];
     vendorsCache = [];
     warehousesCache = [];
+    v28AuditLogs = [];
     allowedWarehouseIds = new Set();
     warehousesLoaded = false;
     warehousesFallback = false;
@@ -9474,6 +9988,7 @@ import {
     if (!requireSuper()) return;
     whAdminPendingDelete = null;
     whBankOpen.clear();
+    renderAuditLogs();
     renderWarehouseAdminSheet();
     const bd = document.getElementById("whAdminBackdrop");
     if (!bd) return;

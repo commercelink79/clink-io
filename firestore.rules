@@ -1,0 +1,122 @@
+rules_version = '2';
+// clink-io (입출고 관리) Cloud Firestore 보안 규칙 v28
+// 스키마: warehouses/{whId}(admins: 이메일 소문자 배열), items/{id}, manual_settlements/{id},
+//        consignments/{id}, consignment_vendors/{id} — 모두 warehouseId 보유(v9 이전 문서는 wh1 취급)
+//        audit_logs/{id}: action, targetId, warehouseId, summary, meta, actorEmail, createdAt (append-only)
+// 총괄: alwayssiho@gmail.com · alwayslove79@naver.com (앱 SUPER_ADMINS와 동일) → 전체 창고·창고 관리
+// 창고 관리자: warehouses/{whId}.admins 에 이메일이 든 계정 → 자기 창고 문서만 만들기·수정·삭제
+// 읽기: 로그인한 관리자 허용(앱이 컬렉션 전체를 구독하므로 문서별 get() 읽기 규칙은 목록 구독을 거부시킴).
+//       창고별 읽기 범위는 앱이 allowedWarehouseIds로 강제, 서버는 쓰기·삭제를 창고별로 엄격히 제한.
+// audit_logs: 수정 불가, 삭제는 총괄만. 규칙에 없는 경로와 비로그인 접근은 모두 거부.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null
+        && request.auth.token.email is string
+        && request.auth.token.email != '';
+    }
+    function emailLower() {
+      return request.auth.token.email.lower();
+    }
+    function isSuperAdmin() {
+      return isSignedIn()
+        && emailLower() in ['alwayssiho@gmail.com', 'alwayslove79@naver.com'];
+    }
+    function validWhId(whId) {
+      return whId is string && whId.size() > 0 && whId.size() <= 64
+        && whId.matches('^[A-Za-z0-9_\\-]+$');
+    }
+    function isWarehouseAdmin(whId) {
+      return isSignedIn()
+        && validWhId(whId)
+        && exists(/databases/$(database)/documents/warehouses/$(whId))
+        && emailLower() in get(/databases/$(database)/documents/warehouses/$(whId)).data.admins;
+    }
+    function canManageWh(whId) {
+      return isSuperAdmin() || isWarehouseAdmin(whId);
+    }
+    function whOf(data) {
+      return data.get('warehouseId', 'wh1');
+    }
+    function canCreateWarehouseDoc() {
+      return isSignedIn()
+        && request.resource.data.keys().hasAll(['warehouseId'])
+        && validWhId(request.resource.data.warehouseId)
+        && canManageWh(request.resource.data.warehouseId);
+    }
+    function canUpdateWarehouseDoc() {
+      return isSignedIn()
+        && canManageWh(whOf(resource.data))
+        && request.resource.data.keys().hasAll(['warehouseId'])
+        && validWhId(request.resource.data.warehouseId)
+        && (
+          isSuperAdmin()
+          || (
+            request.resource.data.warehouseId == whOf(resource.data)
+            && canManageWh(request.resource.data.warehouseId)
+          )
+        );
+    }
+    function canDeleteWarehouseDoc() {
+      return isSignedIn() && canManageWh(whOf(resource.data));
+    }
+
+    match /warehouses/{whId} {
+      allow read: if isSignedIn();
+      allow create: if isSuperAdmin() && validWhId(whId);
+      allow update: if isSuperAdmin() && validWhId(whId);
+      allow delete: if isSuperAdmin() && whId != 'wh1';
+    }
+
+    match /items/{itemId} {
+      allow read: if isSignedIn();
+      allow create: if canCreateWarehouseDoc();
+      allow update: if canUpdateWarehouseDoc();
+      allow delete: if canDeleteWarehouseDoc();
+    }
+
+    // 정산 확정 잠금(locked:true) 문서는 총괄만 수정·삭제(창고 관리자는 조정본 복사로 새로 만든다)
+    match /manual_settlements/{docId} {
+      allow read: if isSignedIn();
+      allow create: if canCreateWarehouseDoc();
+      allow update: if canUpdateWarehouseDoc()
+        && (isSuperAdmin() || resource.data.get('locked', false) != true);
+      allow delete: if canDeleteWarehouseDoc()
+        && (isSuperAdmin() || resource.data.get('locked', false) != true);
+    }
+
+    match /consignments/{conId} {
+      allow read: if isSignedIn();
+      allow create: if canCreateWarehouseDoc();
+      allow update: if canUpdateWarehouseDoc();
+      allow delete: if canDeleteWarehouseDoc();
+    }
+
+    match /consignment_vendors/{vendorId} {
+      allow read: if isSignedIn();
+      allow create: if canCreateWarehouseDoc();
+      allow update: if canUpdateWarehouseDoc();
+      allow delete: if canDeleteWarehouseDoc();
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.keys().hasAll(['action', 'targetId', 'warehouseId', 'summary', 'actorEmail', 'createdAt'])
+        && request.resource.data.actorEmail is string
+        && request.resource.data.actorEmail.lower() == emailLower()
+        && (
+          isSuperAdmin()
+          || (validWhId(request.resource.data.warehouseId)
+              && isWarehouseAdmin(request.resource.data.warehouseId))
+        );
+      allow update: if false;
+      allow delete: if isSuperAdmin();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
