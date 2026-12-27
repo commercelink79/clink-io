@@ -169,8 +169,8 @@
   /* Tabs */
   nav.tabs {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
     background: var(--card);
     padding: 6px;
     border-radius: 16px;
@@ -183,12 +183,14 @@
     justify-content: center;
     gap: 3px;
     min-height: 50px;
-    padding: 6px 4px;
+    padding: 6px 2px;
     border: 0;
     border-radius: 12px;
     background: transparent;
     color: var(--quiet);
-    font-size: 12px;
+    font-size: 11px;
+    letter-spacing: -0.03em;
+    white-space: nowrap;
     font-weight: 600;
     cursor: pointer;
     transition: transform 120ms ease-out, background 120ms ease-out, color 120ms ease-out;
@@ -1347,6 +1349,86 @@
   }
   .scan-usb-row .btn { flex: 0 0 auto; min-height: 38px; border-radius: 10px; font-weight: 700; }
 
+  /* ============================================================
+     v25 위탁관리 탭 · 등록 시트 · 업체 발송용 내보내기(미리보기/PDF/인쇄)
+     ============================================================ */
+  .con-filter-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; align-items: end; }
+  .con-filter-row .field { margin-bottom: 0; }
+  .con-sum-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .con-sum-item { background: var(--fill); border-radius: 12px; padding: 8px 4px; text-align: center; min-width: 0; }
+  .con-sum-item .caption { font-size: 11px; }
+  .con-sum-item strong { display: block; font-size: 14px; margin-top: 2px; white-space: nowrap; }
+  .con-export-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .con-export-btns .btn { min-height: 44px; font-size: 13px; padding: 0 8px; white-space: normal; line-height: 1.25; text-align: center; }
+  .con-card { border-radius: 14px; background: var(--card); border: 1px solid var(--fill-strong); padding: 10px 12px; margin-bottom: 8px; }
+  .con-card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+  .con-card-thumb { width: 46px; height: 46px; border-radius: 10px; object-fit: cover; background: var(--fill); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; font-size: 20px; }
+  .con-card-name { font-size: 14px; font-weight: 700; line-height: 1.3; word-break: break-word; }
+  .con-card-opt { font-weight: 600; color: var(--quiet); font-size: 12px; }
+  .con-card-sub { font-size: 12px; color: var(--quiet); margin-top: 2px; word-break: break-all; }
+  .con-tag { flex: 0 0 auto; font-size: 11px; font-weight: 800; padding: 4px 8px; border-radius: 999px; white-space: nowrap; }
+  .con-tag-wait { background: var(--blue-bg); color: var(--blue); }
+  .con-tag-sold { background: var(--green-bg); color: var(--green); }
+  .con-tag-ret { background: var(--amber-bg); color: var(--amber); }
+  .con-nums { display: flex; flex-wrap: wrap; gap: 3px 10px; margin: 8px 0 6px; font-size: 12px; color: var(--quiet); }
+  .con-nums strong { color: var(--text); font-weight: 700; }
+  .con-nums .con-remain-hot { color: var(--blue); }
+  .con-memo { font-size: 12px; color: var(--quiet); margin-bottom: 6px; word-break: break-word; }
+  .con-card-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .con-card-actions .btn { flex: 1 1 0; min-width: 52px; min-height: 38px; padding: 0 6px; font-size: 12.5px; }
+  .con-card-actions .btn-danger, .con-card-actions .btn-ghost { flex: 0 0 auto; }
+  .con-remain-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: var(--fill); border-radius: 12px; padding: 8px 12px; margin: 0 0 12px; }
+  .con-remain-row strong { font-size: 15px; }
+  .con-remain-row strong.zero { color: var(--quiet); }
+  .con-export-sheet .con-preview-scroll { max-height: 60vh; overflow-y: auto; background: var(--fill); border-radius: 14px; padding: 8px; margin-bottom: 10px; -webkit-overflow-scrolling: touch; }
+  .con-stmt { background: #FFFFFF; color: #111214; border-radius: 12px; padding: 14px 12px; font-size: 12px; line-height: 1.45; }
+  .con-stmt-inner { width: 100%; }
+  .con-stmt-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; border-bottom: 2px solid #111214; padding-bottom: 8px; margin-bottom: 10px; }
+  .con-stmt-title { font-size: 19px; font-weight: 800; letter-spacing: -0.02em; }
+  .con-stmt-issued { font-size: 11px; color: #6B7280; }
+  .con-stmt-meta { width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 11.5px; }
+  .con-stmt-meta th { width: 16%; text-align: left; color: #6B7280; font-weight: 600; padding: 3px 4px; white-space: nowrap; }
+  .con-stmt-meta td { width: 34%; font-weight: 700; padding: 3px 4px; word-break: break-all; }
+  .con-stmt-table { width: 100%; border-collapse: collapse; table-layout: fixed; font-size: 10.5px; }
+  .con-stmt-table th { background: #F3F4F6; color: #374151; font-weight: 700; padding: 5px 2px; border: 1px solid #D1D5DB; text-align: center; line-height: 1.25; word-break: keep-all; }
+  .con-stmt-table td { padding: 5px 3px; border: 1px solid #E5E7EB; text-align: center; vertical-align: middle; word-break: break-word; }
+  .con-stmt-table td.con-c-name { text-align: left; font-weight: 700; }
+  .con-stmt-table td.con-c-num { text-align: right; }
+  .con-stmt-table td.con-c-memo { text-align: left; font-size: 9.5px; color: #374151; }
+  .con-stmt-table tr.con-stmt-total td { background: #F9FAFB; font-weight: 800; }
+  .con-stmt-table td.con-stmt-empty { text-align: center; color: #6B7280; padding: 14px 4px; }
+  .con-stmt-summary { display: flex; flex-direction: column; gap: 4px; margin-top: 10px; }
+  .con-stmt-summary > div { display: flex; justify-content: space-between; gap: 8px; background: #F3F4F6; border-radius: 8px; padding: 6px 10px; font-size: 11.5px; }
+  .con-stmt-summary strong { font-weight: 800; }
+  .con-stmt-note { margin-top: 8px; font-size: 10px; color: #6B7280; }
+
+  @media screen and (max-width: 600px) {
+    .con-stmt { padding: 12px 10px; }
+    .con-stmt-table, .con-stmt-table tbody, .con-stmt-table tfoot { display: block; width: 100%; }
+    .con-stmt-table thead { display: none; }
+    .con-stmt-table tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 2px; border: 1px solid #E5E7EB; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; }
+    .con-stmt-table td { display: flex; justify-content: space-between; gap: 6px; border: 0; padding: 1px 0; text-align: right; min-width: 0; font-size: 11px; }
+    .con-stmt-table td::before { content: attr(data-label); color: #6B7280; font-weight: 600; flex: 0 0 auto; }
+    .con-stmt-table td.con-c-name { grid-column: 1 / -1; justify-content: flex-start; text-align: left; font-size: 12.5px; padding-bottom: 4px; border-bottom: 1px solid #EEF0F3; margin-bottom: 3px; }
+    .con-stmt-table td.con-c-name::before { content: none; }
+    .con-stmt-table td.con-c-memo { grid-column: 1 / -1; justify-content: flex-start; text-align: left; }
+    .con-stmt-table td.con-stmt-total-tail { display: none; }
+    .con-stmt-table tr.con-stmt-total { background: #F9FAFB; }
+    .con-stmt-table tr.con-stmt-total td:first-child { grid-column: 1 / -1; justify-content: flex-start; font-weight: 800; }
+    .con-stmt-table tr.con-stmt-total td:first-child::before { content: none; }
+  }
+
+  /* PDF(html2canvas) 렌더 전용: 원본 문서가 좁은 폭이어도 data-label 의사요소를 복사하지 않게 한다 */
+  .con-pdf-render .con-stmt-table td::before { content: none !important; display: none !important; }
+  .con-pdf-render .con-stmt-table { font-size: 11px; }
+  .con-pdf-render .con-stmt { padding: 0; }
+
+  @media print {
+    html.printing #printArea.con-print { display: block !important; padding: 0 !important; margin: 0 !important; background: #FFFFFF !important; color: #111214 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    html.printing #printArea.con-print .con-stmt { padding: 0 !important; border-radius: 0 !important; }
+    html.printing #printArea.con-print .con-stmt-table tr { page-break-inside: avoid; break-inside: avoid; }
+    html.printing #printArea.con-print .con-stmt-table thead { display: table-header-group; }
+  }
 </style>
 <style id="labelPrintPageStyle"></style>
 </head>
@@ -1417,6 +1499,10 @@
     <button type="button" class="tab-btn" data-tab="manual" role="tab">
       <svg class="glyph" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/><path d="m15 5 4 4"/></svg>
       수동정산
+    </button>
+    <button type="button" class="tab-btn" data-tab="consignment" role="tab">
+      <svg class="glyph" aria-hidden="true"><path d="M21 8v13H3V8"/><path d="M1 3h22v5H1z"/><path d="M10 12h4"/></svg>
+      위탁관리
     </button>
   </nav>
 
@@ -1707,6 +1793,79 @@
       </div>
     </div>
   </section>
+
+  <!-- 5. 위탁관리 (v25 · 업체별 위탁물건 별도 등록 · 엑셀/PDF 내보내기) -->
+  <section class="panel" id="panel-consignment">
+    <div class="card" style="padding:12px;">
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+        <div style="min-width:0;">
+          <h2 class="card-title" style="font-size:17px;">위탁관리</h2>
+          <div class="caption" id="conMeta">등록 0건 · 잔여 0개</div>
+        </div>
+        <button type="button" class="btn btn-sm btn-key" id="btnOpenConAdd" style="flex:0 0 auto;">+ 위탁 등록</button>
+      </div>
+
+      <div class="con-filter-row">
+        <label class="field">
+          <span class="field-label">업체명</span>
+          <select class="input" id="conPartnerFilter">
+            <option value="all">전체 업체</option>
+          </select>
+        </label>
+        <div class="field">
+          <span class="field-label">입고일 기간 (선택)</span>
+          <div style="display:flex; align-items:center; gap:4px; min-width:0;">
+            <input type="date" class="input" id="conFrom" aria-label="시작일" style="min-width:0; flex:1; padding-left:6px; padding-right:6px;">
+            <span class="caption">~</span>
+            <input type="date" class="input" id="conTo" aria-label="종료일" style="min-width:0; flex:1; padding-left:6px; padding-right:6px;">
+          </div>
+        </div>
+      </div>
+
+      <div class="chip-group" id="conStatusFilter" role="tablist" aria-label="위탁 상태" style="margin:10px 0 8px;">
+        <button type="button" class="chip active" data-val="all">전체</button>
+        <button type="button" class="chip" data-val="위탁중">위탁중</button>
+        <button type="button" class="chip" data-val="판매완료">판매완료</button>
+        <button type="button" class="chip" data-val="반품완료">반품완료</button>
+      </div>
+
+      <div class="search-wrap">
+        <svg class="glyph" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+        <input type="search" id="conSearch" placeholder="상품명·옵션·메모 검색" autocomplete="off">
+      </div>
+    </div>
+
+    <div class="card" id="conSummaryCard">
+      <div class="con-sum-grid">
+        <div class="con-sum-item"><div class="caption">품목 수</div><strong id="conSumCount">0품목</strong></div>
+        <div class="con-sum-item"><div class="caption">총 입고수량</div><strong id="conSumIn">0개</strong></div>
+        <div class="con-sum-item"><div class="caption">판매 / 반품</div><strong id="conSumSoldRet">0 / 0</strong></div>
+        <div class="con-sum-item"><div class="caption">잔여수량</div><strong id="conSumRemain">0개</strong></div>
+      </div>
+      <div class="preview-box" style="margin:10px 0 0;">
+        <div class="kv-row"><span>정산예정액 <span class="caption">(판매수량 × 위탁단가)</span></span><strong id="conSumSettle" class="pos">0원</strong></div>
+        <div class="kv-row"><span>전체 위탁금액 <span class="caption">(입고수량 × 위탁단가)</span></span><strong id="conSumTotal">0원</strong></div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:10px 8px;">
+      <div id="conList" class="list"></div>
+    </div>
+
+    <div class="card" id="conExportCard">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h2 class="card-title" style="font-size:16px;">업체 발송용 내보내기</h2>
+        <span class="caption" id="conExportMeta">표시 중 0품목</span>
+      </div>
+      <div class="con-export-btns">
+        <button type="button" class="btn btn-key" id="btnConExportOpen">📄 PDF 저장 / 인쇄</button>
+        <button type="button" class="btn" id="btnConExcel">📊 엑셀 다운로드</button>
+        <button type="button" class="btn" id="btnConText">💬 문자·카톡용 텍스트</button>
+        <button type="button" class="btn" id="btnConShare">📤 공유</button>
+      </div>
+      <div class="caption" style="margin-top:8px;">지금 필터에 보이는 위탁물건만 담기고, 업체에 보낼 위탁 정보만 들어가요.</div>
+    </div>
+  </section>
 </div>
 
 <!-- Add / Edit IO Sheet -->
@@ -1874,6 +2033,136 @@
     </div>
 
     <button type="button" class="btn btn-key btn-block" id="btnSaveIo">저장하기</button>
+  </div>
+</div>
+
+<!-- v25 위탁물건 등록 / 수정 시트 -->
+<div class="sheet-backdrop" id="conSheetBackdrop" aria-hidden="true">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="conSheetTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="conSheetTitle">위탁 등록</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseConSheet" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+
+    <label class="field" id="fConWarehouseField">
+      <span class="field-label">창고</span>
+      <select class="input" id="fConWarehouse"></select>
+    </label>
+
+    <div class="grid-2">
+      <label class="field">
+        <span class="field-label">업체명 (필수)</span>
+        <input type="text" class="input" id="fConPartner" list="conPartnerList" placeholder="예: 옥샵♡" autocomplete="off" spellcheck="false">
+      </label>
+      <label class="field">
+        <span class="field-label">입고일</span>
+        <input type="date" class="input" id="fConDate">
+      </label>
+    </div>
+
+    <label class="field">
+      <span class="field-label">상품명 (필수)</span>
+      <input type="text" class="input" id="fConName" placeholder="예: 코듀로이 카고 팬츠" autocomplete="off">
+    </label>
+
+    <label class="field">
+      <span class="field-label">옵션 / 사이즈 (선택)</span>
+      <input type="text" class="input" id="fConOption" maxlength="30" placeholder="예: 블랙 / M" autocomplete="off" spellcheck="false">
+    </label>
+
+    <div class="grid-3">
+      <label class="field">
+        <span class="field-label">입고수량</span>
+        <input type="number" class="input" id="fConQtyIn" inputmode="numeric" min="1" step="1" value="1">
+      </label>
+      <label class="field">
+        <span class="field-label">판매수량</span>
+        <input type="number" class="input" id="fConQtySold" inputmode="numeric" min="0" step="1" value="0">
+      </label>
+      <label class="field">
+        <span class="field-label">반품수량</span>
+        <input type="number" class="input" id="fConQtyReturn" inputmode="numeric" min="0" step="1" value="0">
+      </label>
+    </div>
+
+    <div class="con-remain-row">
+      <span class="caption">잔여수량 (입고 − 판매 − 반품)</span>
+      <strong id="fConRemain">1개</strong>
+    </div>
+
+    <div class="grid-2">
+      <label class="field">
+        <span class="field-label">위탁단가 (정산가, 선택)</span>
+        <input type="number" class="input" id="fConPrice" inputmode="numeric" min="0" step="1" placeholder="0">
+      </label>
+      <div class="field">
+        <span class="field-label">상태</span>
+        <div class="chip-group" id="fConStatusChips">
+          <button type="button" class="chip on-fill active" data-val="위탁중">위탁중</button>
+          <button type="button" class="chip on-fill" data-val="판매완료">판매완료</button>
+          <button type="button" class="chip on-fill" data-val="반품완료">반품완료</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="preview-box" style="margin-top:2px;">
+      <div class="kv-row"><span>정산예정액 (판매 × 단가)</span><strong id="fConSettlePrev">0원</strong></div>
+      <div class="kv-row"><span>전체 위탁금액 (입고 × 단가)</span><strong id="fConTotalPrev">0원</strong></div>
+    </div>
+
+    <div class="field">
+      <span class="field-label">사진 (선택 · 자동 압축)</span>
+      <div class="photo-box">
+        <img id="fConPhotoPrev" class="photo-prev" alt="위탁 상품 사진 미리보기">
+        <div style="flex:1; min-width:0;">
+          <input type="file" id="fConPhotoCapture" accept="image/*" capture="environment" style="display:none;">
+          <input type="file" id="fConPhotoInput" accept="image/*" style="display:none;">
+          <div class="photo-actions">
+            <button type="button" class="btn btn-sm btn-key" id="btnConCapturePhoto">사진 바로 찍기</button>
+            <button type="button" class="btn btn-sm" id="btnConPickPhoto" style="background:var(--card);">앨범에서 선택</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnConRemovePhoto" style="display:none;">사진 삭제</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <label class="field">
+      <span class="field-label">메모 (선택)</span>
+      <textarea class="input" id="fConMemo" placeholder="예: 검품 완료 · 박스 2개"></textarea>
+    </label>
+
+    <div id="conEditActions" style="display:none; margin-bottom:10px;">
+      <button type="button" class="btn btn-danger btn-block" id="btnConSheetDelete">삭제</button>
+    </div>
+
+    <button type="button" class="btn btn-key btn-block" id="btnSaveCon">저장하기</button>
+  </div>
+</div>
+<datalist id="conPartnerList"></datalist>
+
+<!-- v25 위탁 내역서 미리보기 · PDF 저장 / 인쇄 시트 -->
+<div class="sheet-backdrop" id="conExportBackdrop" aria-hidden="true">
+  <div class="sheet con-export-sheet" role="dialog" aria-modal="true" aria-labelledby="conExportTitle">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="conExportTitle">📄 위탁 내역서 미리보기</h2>
+      <button type="button" class="btn btn-ghost" id="btnCloseConExport" aria-label="닫기">
+        <svg class="glyph" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="con-preview-scroll">
+      <div class="con-stmt" id="conStmt"></div>
+    </div>
+    <div class="actions-row" style="margin-top:0;">
+      <button type="button" class="btn btn-key" id="btnConPdf">📄 PDF 저장</button>
+      <button type="button" class="btn" id="btnConPrint">🖨 A4 인쇄</button>
+    </div>
+    <div class="actions-row" style="margin-top:6px;">
+      <button type="button" class="btn btn-sm" id="btnConExcel2">📊 엑셀</button>
+      <button type="button" class="btn btn-sm" id="btnConText2">💬 텍스트</button>
+      <button type="button" class="btn btn-sm" id="btnConShare2">📤 공유</button>
+    </div>
   </div>
 </div>
 
@@ -2254,6 +2543,7 @@ import {
   const itemsCol = collection(db, "items");
   const manualsCol = collection(db, "manual_settlements");
   const warehousesCol = collection(db, "warehouses");
+  const consignmentsCol = collection(db, "consignments"); // v25 위탁관리
   // 총괄 관리자(하드코딩 기본값 — 이 두 계정은 절대 잠기지 않는다)
   const SUPER_ADMINS = ["alwayssiho@gmail.com", "alwayslove79@naver.com"];
   const DEFAULT_WAREHOUSES = [
@@ -2263,10 +2553,12 @@ import {
   ];
   let itemsCache = [];
   let manualsCache = [];
+  let consignmentsCache = [];
   let warehousesCache = [];
   let unsubItems = null;
   let unsubManuals = null;
   let unsubWarehouses = null;
+  let unsubConsignments = null;
   let currentUser = null;
   let authRole = null; // "super" | "member" | null
   let allowedWarehouseIds = new Set();
@@ -2417,6 +2709,8 @@ import {
       case "scanSheet": closeScanSheet(); break;
       case "scanManual": closeScanManual(); break;
       case "whAdmin": closeWarehouseAdminSheet(); break;
+      case "conSheet": closeConSheet(); break;
+      case "conExport": closeConExport(); break;
     }
   }
   // 로그아웃 등으로 로그인 화면이 뜰 때: 쌓아 둔 층을 비우고, 쌓인 항목 수만큼 한 번에 되돌려 유령 항목을 남기지 않는다.
@@ -2516,6 +2810,734 @@ import {
       toast("삭제에 실패했어요 (권한·네트워크 확인)");
     });
   }
+
+  /* v25 위탁관리 저장소 — Firestore "consignments" 컬렉션(items·manual_settlements와 같은 패턴, warehouseId 포함) */
+  function getConsignments() {
+    return [...consignmentsCache].filter(inWarehouseScope).sort((a, b) => {
+      const d = String(b.date || "").localeCompare(String(a.date || ""));
+      if (d !== 0) return d;
+      return (b.updatedAt || 0) - (a.updatedAt || 0);
+    });
+  }
+  function saveConsignment(rec) {
+    const i = consignmentsCache.findIndex((x) => x.id === rec.id);
+    if (i >= 0) consignmentsCache[i] = rec; else consignmentsCache.push(rec);
+    setDoc(doc(db, "consignments", rec.id), JSON.parse(JSON.stringify(rec))).catch((e) => {
+      console.error(e);
+      toast("저장에 실패했어요 (권한·네트워크 확인)");
+    });
+  }
+  function deleteConsignment(id) {
+    consignmentsCache = consignmentsCache.filter((x) => x.id !== id);
+    deleteDoc(doc(db, "consignments", id)).catch((e) => {
+      console.error(e);
+      toast("삭제에 실패했어요 (권한·네트워크 확인)");
+    });
+  }
+  /* ============================================================
+     v25 위탁관리 · 업체 발송용 내보내기(엑셀 .xlsx / CSV 폴백 · PDF / 인쇄 · 텍스트 / 공유)
+     - 위탁물건은 입출고(items)와 분리된 별도 데이터
+       (웹: Firestore "consignments" 컬렉션 · 미니: localStorage clink_io_consignments_v1)
+     - 창고 스코프(inWarehouseScope)와 허용 창고만 조회·저장한다(창고별 관리 격리 동일 적용)
+     - 내보내기에는 위탁물건 정보만 담는다(내부 구매 정보 필드는 위탁 데이터에 아예 없다)
+     - 엑셀: SheetJS(CDN) 로 한글 안 깨지는 .xlsx 우선, 오프라인/차단 시 UTF-8 BOM .csv 폴백
+     - PDF: html2canvas + jsPDF 로 A4 PDF 저장, 라이브러리 미지원/차단 시 window.print() A4 인쇄 폴백
+     ============================================================ */
+  const CON_STATUSES = ["위탁중", "판매완료", "반품완료"];
+  const conUi = { partner: "all", status: "all", search: "", from: "", to: "" };
+  const conState = { editingId: null, photo: "", status: "위탁중", confirmDelId: null, pdfBusy: false };
+
+  const conQtyIn = (c) => Math.max(0, Math.floor(num(c && c.qtyIn)));
+  const conQtySold = (c) => Math.max(0, Math.floor(num(c && c.qtySold)));
+  const conQtyReturn = (c) => Math.max(0, Math.floor(num(c && c.qtyReturn)));
+  const conRemain = (c) => Math.max(0, conQtyIn(c) - conQtySold(c) - conQtyReturn(c));
+  const conUnitPrice = (c) => Math.max(0, num(c && c.unitPrice));
+  const conAmount = (c) => conQtySold(c) * conUnitPrice(c);
+  const conTotal = (c) => conQtyIn(c) * conUnitPrice(c);
+  const conStatusOf = (c) => (c && CON_STATUSES.includes(c.status)) ? c.status : "위탁중";
+  const conNum = (n) => Math.round(num(n)).toLocaleString("ko-KR");
+  const conById = (id) => getConsignments().find((c) => c.id === id) || null;
+
+  function conFilteredList() {
+    const all = getConsignments();
+    const q = String(conUi.search || "").trim().toLowerCase();
+    return all.filter((c) => {
+      if (conUi.partner !== "all" && String(c.partner || "").trim() !== conUi.partner) return false;
+      if (conUi.status !== "all" && conStatusOf(c) !== conUi.status) return false;
+      if (conUi.from && String(c.date || "") < conUi.from) return false;
+      if (conUi.to && String(c.date || "") > conUi.to) return false;
+      if (q) {
+        const hay = `${c.name || ""} ${c.option || ""} ${c.memo || ""} ${c.partner || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+  }
+
+  // 업체명 자동완성: 기존 위탁업체 + 출고업체(items.partner)
+  function conPartnerSuggestions(all) {
+    const set = new Set();
+    (all || getConsignments()).forEach((c) => { const p = String(c.partner || "").trim(); if (p) set.add(p); });
+    try {
+      getItems().forEach((it) => {
+        if (!it || it.type !== "out") return;
+        const p = String(it.partner || "").trim();
+        if (p) set.add(p);
+      });
+    } catch (_) {}
+    return [...set].sort((a, b) => a.localeCompare(b, "ko"));
+  }
+
+  /* ---------- 위탁관리 탭 렌더 ---------- */
+  function renderConsignment() {
+    const listEl = document.getElementById("conList");
+    if (!listEl) return;
+    const all = getConsignments();
+    const partners = [...new Set(all.map((c) => String(c.partner || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ko"));
+
+    const sel = document.getElementById("conPartnerFilter");
+    if (sel) {
+      if (conUi.partner !== "all" && !partners.includes(conUi.partner)) conUi.partner = "all";
+      sel.innerHTML = `<option value="all">전체 업체 (${partners.length})</option>` +
+        partners.map((p) => {
+          const n = all.filter((c) => String(c.partner || "").trim() === p).length;
+          return `<option value="${esc(p)}">${esc(p)} (${n})</option>`;
+        }).join("");
+      sel.value = conUi.partner;
+    }
+    const dl = document.getElementById("conPartnerList");
+    if (dl) dl.innerHTML = conPartnerSuggestions(all).map((p) => `<option value="${esc(p)}"></option>`).join("");
+
+    const filtered = conFilteredList();
+    let sumIn = 0, sumSold = 0, sumReturn = 0, sumRemain = 0, sumAmount = 0, sumTotal = 0;
+    for (const c of filtered) {
+      sumIn += conQtyIn(c); sumSold += conQtySold(c); sumReturn += conQtyReturn(c); sumRemain += conRemain(c);
+      sumAmount += conAmount(c); sumTotal += conTotal(c);
+    }
+    const setText = (id, v) => { const e = document.getElementById(id); if (e) e.textContent = v; };
+    setText("conMeta", `등록 ${all.length}건 · 잔여 ${conNum(all.reduce((s, c) => s + conRemain(c), 0))}개`);
+    setText("conSumCount", `${filtered.length}품목`);
+    setText("conSumIn", `${conNum(sumIn)}개`);
+    setText("conSumSoldRet", `${conNum(sumSold)} / ${conNum(sumReturn)}`);
+    setText("conSumRemain", `${conNum(sumRemain)}개`);
+    setText("conSumSettle", won(sumAmount));
+    setText("conSumTotal", won(sumTotal));
+    setText("conExportMeta", `표시 중 ${filtered.length}품목`);
+    document.querySelectorAll("#conStatusFilter .chip").forEach((b) => b.classList.toggle("active", (b.dataset.val || "all") === conUi.status));
+
+    if (!filtered.length) {
+      listEl.innerHTML = `<div class="empty"><p>${all.length
+        ? "조건에 맞는 위탁물건이 없어요.<br>업체·상태·검색어 필터를 바꿔 보세요."
+        : "아직 등록된 위탁물건이 없어요.<br>‘+ 위탁 등록’으로 업체별 위탁물건을 따로 등록하고<br>엑셀·PDF로 업체에 보내 보세요."}</p>${all.length ? "" : `<div class="empty-actions"><button type="button" class="btn btn-key" id="btnConEmptyAdd">+ 위탁 등록</button></div>`}</div>`;
+      const ea = document.getElementById("btnConEmptyAdd");
+      if (ea) ea.addEventListener("click", () => openConSheet(null));
+      return;
+    }
+
+    listEl.innerHTML = filtered.map((c) => {
+      const st = conStatusOf(c);
+      const tagCls = st === "판매완료" ? "con-tag-sold" : st === "반품완료" ? "con-tag-ret" : "con-tag-wait";
+      const photo = safeImg(c.photo);
+      const opt = String(c.option || "").trim();
+      const memo = String(c.memo || "").trim();
+      const price = conUnitPrice(c);
+      const remain = conRemain(c);
+      const confirming = conState.confirmDelId === c.id;
+      const thumb = photo ? `<img class="con-card-thumb" src="${photo}" alt="위탁 상품 사진" data-con-photo="1">` : `<span class="con-card-thumb" aria-hidden="true">📦</span>`;
+      return `<div class="con-card" data-con-id="${esc(c.id)}">
+        <div class="con-card-top">
+          <div style="display:flex; gap:8px; min-width:0; flex:1;">
+            ${thumb}
+            <div style="min-width:0; flex:1;">
+              <div class="con-card-name">${esc(c.name || "")}${opt ? ` <span class="con-card-opt">(${esc(opt)})</span>` : ""}</div>
+              <div class="con-card-sub">${esc(c.partner || "")} · 입고일 ${esc(c.date || "-")}</div>
+            </div>
+          </div>
+          <span class="con-tag ${tagCls}">${esc(st)}</span>
+        </div>
+        <div class="con-nums">
+          <span>입고 <strong>${conNum(conQtyIn(c))}</strong></span>
+          <span>판매 <strong>${conNum(conQtySold(c))}</strong></span>
+          <span>반품 <strong>${conNum(conQtyReturn(c))}</strong></span>
+          <span>잔여 <strong class="${remain > 0 ? "con-remain-hot" : ""}">${conNum(remain)}</strong></span>
+          <span>단가 <strong>${price ? won(price) : "-"}</strong></span>
+          <span>금액 <strong>${price ? won(conAmount(c)) : "-"}</strong></span>
+        </div>
+        ${memo ? `<div class="con-memo">메모: ${esc(memo)}</div>` : ""}
+        <div class="con-card-actions">
+          ${confirming
+            ? `<button type="button" class="btn btn-sm btn-ghost" data-con-act="del-cancel">취소</button>
+               <button type="button" class="btn btn-sm btn-danger" data-con-act="del-ok" style="flex:1;">정말 삭제할까요?</button>`
+            : `<button type="button" class="btn btn-sm" data-con-act="edit">수정</button>
+               <button type="button" class="btn btn-sm" data-con-act="sold">+판매</button>
+               <button type="button" class="btn btn-sm" data-con-act="ret">+반품</button>
+               <button type="button" class="btn btn-sm btn-danger" data-con-act="del">삭제</button>`}
+        </div>
+      </div>`;
+    }).join("");
+
+    listEl.querySelectorAll("[data-con-act]").forEach((b) => {
+      b.addEventListener("click", () => onConCardAction(b.closest("[data-con-id]"), b.dataset.conAct));
+    });
+    listEl.querySelectorAll("[data-con-photo]").forEach((img) => {
+      img.addEventListener("click", () => openPhotoModal(img.getAttribute("src")));
+    });
+  }
+
+  function onConCardAction(card, act) {
+    const id = card && card.dataset.conId;
+    if (!id) return;
+    const c = conById(id);
+    if (!c) { conState.confirmDelId = null; renderConsignment(); return; }
+    if (act === "edit") { openConSheet(id); return; }
+    if (act === "del") { conState.confirmDelId = id; renderConsignment(); return; }
+    if (act === "del-cancel") { conState.confirmDelId = null; renderConsignment(); return; }
+    if (act === "del-ok") {
+      conState.confirmDelId = null;
+      deleteConsignment(id);
+      renderAll();
+      toast("위탁물건을 삭제했어요");
+      return;
+    }
+    if (act === "sold" || act === "ret") {
+      if (conRemain(c) <= 0) { toast("잔여수량이 없어요 (입고수량을 전부 판매·반품했어요)"); return; }
+      const field = act === "sold" ? "qtySold" : "qtyReturn";
+      const next = { ...c, [field]: Math.floor(num(c[field])) + 1, updatedAt: Date.now() };
+      // 잔여수량이 0이 되면 상태 자동 마감(판매분이 있으면 판매완료, 반품만이면 반품완료)
+      if (conRemain(next) === 0) next.status = conQtySold(next) > 0 ? "판매완료" : "반품완료";
+      saveConsignment(next);
+      renderAll();
+      toast(act === "sold" ? "판매수량 +1" : "반품수량 +1");
+    }
+  }
+
+  /* ---------- 위탁물건 등록 / 수정 시트 ---------- */
+  function syncConStatusChips() {
+    document.querySelectorAll("#fConStatusChips .chip").forEach((b) => b.classList.toggle("active", b.dataset.val === conState.status));
+  }
+  function syncConPhotoPreview() {
+    const img = document.getElementById("fConPhotoPrev");
+    const rm = document.getElementById("btnConRemovePhoto");
+    const ok = safeImg(conState.photo);
+    if (img) {
+      if (ok) { img.src = ok; img.classList.add("show"); }
+      else { img.removeAttribute("src"); img.classList.remove("show"); }
+    }
+    if (rm) rm.style.display = ok ? "inline-flex" : "none";
+  }
+  function updateConPreview() {
+    const qIn = Math.floor(num((document.getElementById("fConQtyIn") || {}).value));
+    const qSold = Math.floor(num((document.getElementById("fConQtySold") || {}).value));
+    const qRet = Math.floor(num((document.getElementById("fConQtyReturn") || {}).value));
+    const price = Math.max(0, num((document.getElementById("fConPrice") || {}).value));
+    const remain = Math.max(0, qIn - qSold - qRet);
+    const over = qSold + qRet > qIn;
+    const rEl = document.getElementById("fConRemain");
+    if (rEl) { rEl.textContent = `${conNum(remain)}개${over ? " ⚠ 입고수량 초과" : ""}`; rEl.classList.toggle("zero", remain === 0); }
+    const s = document.getElementById("fConSettlePrev"); if (s) s.textContent = won(Math.max(0, qSold) * price);
+    const t = document.getElementById("fConTotalPrev"); if (t) t.textContent = won(Math.max(0, qIn) * price);
+  }
+  function openConSheet(id) {
+    const c = id ? conById(id) : null;
+    if (id && !c) { toast("위탁물건을 찾을 수 없어요"); return; }
+    conState.editingId = c ? c.id : null;
+    conState.photo = c ? safeImg(c.photo) : "";
+    conState.status = c ? conStatusOf(c) : "위탁중";
+    conState.confirmDelId = null;
+    const set = (eid, v) => { const e = document.getElementById(eid); if (e) e.value = v; };
+    const title = document.getElementById("conSheetTitle");
+    if (title) title.textContent = c ? "위탁 수정" : "위탁 등록";
+    const whSel = document.getElementById("fConWarehouse");
+    if (whSel) fillWarehouseSelect(whSel, c ? whIdOf(c) : null);
+    set("fConPartner", c ? (c.partner || "") : (conUi.partner !== "all" ? conUi.partner : ""));
+    set("fConDate", c ? (c.date || todayStr()) : todayStr());
+    set("fConName", c ? (c.name || "") : "");
+    set("fConOption", c ? (c.option || "") : "");
+    set("fConQtyIn", c ? String(conQtyIn(c) || 1) : "1");
+    set("fConQtySold", c ? String(conQtySold(c)) : "0");
+    set("fConQtyReturn", c ? String(conQtyReturn(c)) : "0");
+    set("fConPrice", c && conUnitPrice(c) > 0 ? String(Math.round(conUnitPrice(c))) : "");
+    set("fConMemo", c ? (c.memo || "") : "");
+    const delBox = document.getElementById("conEditActions");
+    if (delBox) delBox.style.display = c ? "" : "none";
+    syncConStatusChips();
+    syncConPhotoPreview();
+    updateConPreview();
+    const bd = document.getElementById("conSheetBackdrop");
+    if (!bd) return;
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    navPushSheet("conSheet");
+  }
+  function closeConSheet() {
+    const bd = document.getElementById("conSheetBackdrop");
+    if (!bd) return;
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+    conState.editingId = null;
+    conState.photo = "";
+    conState.confirmDelId = null;
+    navReleaseSheet("conSheet");
+  }
+  function saveConForm() {
+    const partner = String((document.getElementById("fConPartner") || {}).value || "").trim();
+    const name = String((document.getElementById("fConName") || {}).value || "").trim();
+    const date = (document.getElementById("fConDate") || {}).value || todayStr();
+    const option = String((document.getElementById("fConOption") || {}).value || "").trim();
+    const qtyIn = Math.floor(num((document.getElementById("fConQtyIn") || {}).value));
+    const qtySold = Math.floor(num((document.getElementById("fConQtySold") || {}).value));
+    const qtyReturn = Math.floor(num((document.getElementById("fConQtyReturn") || {}).value));
+    const unitPrice = Math.max(0, Math.round(num((document.getElementById("fConPrice") || {}).value)));
+    const memo = String((document.getElementById("fConMemo") || {}).value || "").trim();
+    if (!partner) { toast("업체명을 입력해 주세요"); const e = document.getElementById("fConPartner"); if (e) e.focus(); return; }
+    if (!name) { toast("상품명을 입력해 주세요"); const e = document.getElementById("fConName"); if (e) e.focus(); return; }
+    if (!(qtyIn >= 1)) { toast("입고수량은 1개 이상이어야 해요"); const e = document.getElementById("fConQtyIn"); if (e) e.focus(); return; }
+    if (qtySold < 0 || qtyReturn < 0) { toast("판매·반품 수량은 0 이상이어야 해요"); return; }
+    if (qtySold + qtyReturn > qtyIn) { toast("판매+반품 수량이 입고수량을 넘을 수 없어요"); return; }
+    const whSel = document.getElementById("fConWarehouse");
+    let whId = whSel && whSel.value ? whSel.value : "";
+    if (!whId) { const a = activeWh(); whId = a && a !== "all" ? a : ((sortedWarehouses()[0] || {}).id || "wh1"); }
+    const whAllowed = (typeof allowedWarehouseIds !== "undefined" && allowedWarehouseIds && typeof allowedWarehouseIds.has === "function")
+      ? allowedWarehouseIds.has(whId)
+      : sortedWarehouses().some((w) => w.id === whId);
+    if (!whAllowed) {
+      toast("이 창고에는 등록할 권한이 없어요");
+      return;
+    }
+    const prev = conState.editingId ? conById(conState.editingId) : null;
+    const rec = {
+      id: prev ? prev.id : ("con_" + uid()),
+      warehouseId: whId,
+      partner: partner,
+      date: date,
+      name: name,
+      option: option,
+      qtyIn: qtyIn,
+      qtySold: qtySold,
+      qtyReturn: qtyReturn,
+      unitPrice: unitPrice,
+      memo: memo,
+      status: conStatusOf({ status: conState.status }),
+      photo: conState.photo || "",
+      createdAt: prev && prev.createdAt ? prev.createdAt : Date.now(),
+      updatedAt: Date.now()
+    };
+    saveConsignment(rec);
+    closeConSheet();
+    renderAll();
+    toast(prev ? "위탁물건을 수정했어요" : "위탁물건을 등록했어요");
+  }
+
+  /* ---------- 내보내기 데이터 · 파일명 ---------- */
+  function conStmtData() {
+    const list = conFilteredList();
+    let sumIn = 0, sumSold = 0, sumReturn = 0, sumRemain = 0, sumAmount = 0, sumTotal = 0;
+    for (const c of list) {
+      sumIn += conQtyIn(c); sumSold += conQtySold(c); sumReturn += conQtyReturn(c); sumRemain += conRemain(c);
+      sumAmount += conAmount(c); sumTotal += conTotal(c);
+    }
+    const partner = conUi.partner !== "all" ? conUi.partner : "전체";
+    const period = (conUi.from || conUi.to) ? `${conUi.from || "처음"} ~ ${conUi.to || todayStr()}` : "전체 기간";
+    const whId = activeWh();
+    const whName = whId === "all" ? "전체 창고" : warehouseName(whId);
+    return { list, sumIn, sumSold, sumReturn, sumRemain, sumAmount, sumTotal, partner, period, whName, issued: todayStr() };
+  }
+  function conFileBase() {
+    const partnerRaw = conUi.partner !== "all" ? conUi.partner : "전체";
+    const safe = String(partnerRaw).replace(/[\\/:*?"<>|\s]+/g, "").slice(0, 20) || "전체";
+    return `위탁내역_${safe}_${todayStr().replace(/-/g, "")}`;
+  }
+  function conRowsAoa(d) {
+    const head = ["입고일", "상품명", "옵션·사이즈", "입고", "판매", "반품", "잔여", "위탁단가", "금액", "상태", "메모"];
+    const aoa = [];
+    aoa.push(["위탁 내역서"]);
+    aoa.push(["업체명", d.partner]);
+    aoa.push(["기간", d.period, "", "창고", d.whName, "", "발행일", d.issued]);
+    aoa.push([]);
+    aoa.push(head);
+    d.list.forEach((c) => {
+      const price = conUnitPrice(c);
+      aoa.push([c.date || "", c.name || "", c.option || "", conQtyIn(c), conQtySold(c), conQtyReturn(c), conRemain(c),
+        price || "", price ? conAmount(c) : "", conStatusOf(c), c.memo || ""]);
+    });
+    aoa.push(["합계", "", "", d.sumIn, d.sumSold, d.sumReturn, d.sumRemain, "", d.sumAmount, "", ""]);
+    aoa.push(["정산예정액(판매 기준)", d.sumAmount]);
+    aoa.push(["전체 위탁금액(입고 기준)", d.sumTotal]);
+    return aoa;
+  }
+  function conCsvText(aoa) {
+    return aoa.map((r) => r.map((cell) => {
+      const s = String(cell ?? "");
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }).join(",")).join("\r\n");
+  }
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    a.style.display = "none";
+    document.body.appendChild(a);
+    try { a.click(); } catch (_) {}
+    setTimeout(() => { try { a.remove(); } catch (_) {} try { URL.revokeObjectURL(url); } catch (_) {} }, 60000);
+  }
+  function downloadConCsv(aoa, base) {
+    const blob = new Blob(["\uFEFF" + conCsvText(aoa)], { type: "text/csv;charset=utf-8;" });
+    triggerDownload(blob, base + ".csv");
+  }
+
+  const CON_SCRIPT_CACHE = {};
+  function loadExternalScript(src) {
+    if (CON_SCRIPT_CACHE[src]) return CON_SCRIPT_CACHE[src];
+    const p = new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = src;
+      s.async = true;
+      let done = false;
+      const fail = () => { if (done) return; done = true; try { s.remove(); } catch (_) {} reject(new Error("script load failed: " + src)); };
+      s.onload = () => { if (done) return; done = true; resolve(); };
+      s.onerror = fail;
+      setTimeout(fail, 9000);
+      document.head.appendChild(s);
+    });
+    CON_SCRIPT_CACHE[src] = p;
+    p.catch(() => { try { delete CON_SCRIPT_CACHE[src]; } catch (_) {} });
+    return p;
+  }
+  const CON_SHEETJS_URL = "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js";
+  const CON_HTML2CANVAS_URL = "https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js";
+  const CON_JSPDF_URL = "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js";
+  async function loadSheetJs() {
+    if (window.XLSX) return window.XLSX;
+    await loadExternalScript(CON_SHEETJS_URL);
+    if (!window.XLSX) throw new Error("XLSX unavailable");
+    return window.XLSX;
+  }
+  function conJsPdfCtor() {
+    return (window.jspdf && window.jspdf.jsPDF) || window.jsPDF || null;
+  }
+  async function loadPdfLibs() {
+    if (!window.html2canvas) await loadExternalScript(CON_HTML2CANVAS_URL);
+    if (!conJsPdfCtor()) await loadExternalScript(CON_JSPDF_URL);
+    if (!window.html2canvas) throw new Error("html2canvas unavailable");
+    const JsPDF = conJsPdfCtor();
+    if (!JsPDF) throw new Error("jsPDF unavailable");
+    return { html2canvas: window.html2canvas, JsPDF: JsPDF };
+  }
+
+  async function buildConXlsxBlob() {
+    const XLSX = window.XLSX;
+    if (!XLSX) return null;
+    const aoa = conRowsAoa(conStmtData());
+    const ws = XLSX.utils.aoa_to_sheet(aoa);
+    ws["!cols"] = [{ wch: 11 }, { wch: 24 }, { wch: 14 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 6 }, { wch: 11 }, { wch: 12 }, { wch: 9 }, { wch: 22 }];
+    ws["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 10 } }];
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "위탁내역");
+    const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
+    return new Blob([out], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  }
+  async function exportConExcel() {
+    const d = conStmtData();
+    if (!d.list.length) { toast("내보낼 위탁물건이 없어요"); return; }
+    const base = conFileBase();
+    try {
+      if (!window.XLSX) await loadSheetJs();
+      const blob = await buildConXlsxBlob();
+      if (!blob) throw new Error("xlsx unavailable");
+      triggerDownload(blob, base + ".xlsx");
+      toast("엑셀 파일(.xlsx)을 저장했어요");
+    } catch (err) {
+      console.warn("위탁 엑셀 생성 실패 → CSV 폴백", err);
+      downloadConCsv(conRowsAoa(d), base);
+      toast("엑셀 라이브러리를 불러오지 못해 CSV(.csv)로 저장했어요");
+    }
+  }
+
+  /* ---------- A4 위탁 내역서 HTML (미리보기 · PDF · 인쇄 공용) ---------- */
+  function buildConStmtHtml(d) {
+    const rows = d.list.map((c) => {
+      const opt = String(c.option || "").trim();
+      const memo = String(c.memo || "").trim();
+      const price = conUnitPrice(c);
+      return `<tr>
+        <td data-label="입고일">${esc(c.date || "")}</td>
+        <td data-label="상품명" class="con-c-name">${esc(c.name || "")}</td>
+        <td data-label="옵션·사이즈">${esc(opt || "-")}</td>
+        <td data-label="입고" class="con-c-num">${conNum(conQtyIn(c))}</td>
+        <td data-label="판매" class="con-c-num">${conNum(conQtySold(c))}</td>
+        <td data-label="반품" class="con-c-num">${conNum(conQtyReturn(c))}</td>
+        <td data-label="잔여" class="con-c-num">${conNum(conRemain(c))}</td>
+        <td data-label="위탁단가" class="con-c-num">${price ? won(price) : "-"}</td>
+        <td data-label="금액" class="con-c-num">${price ? won(conAmount(c)) : "-"}</td>
+        <td data-label="상태">${esc(conStatusOf(c))}</td>
+        <td data-label="메모" class="con-c-memo">${esc(memo || "-")}</td>
+      </tr>`;
+    }).join("");
+    return `<div class="con-stmt-inner">
+      <div class="con-stmt-head">
+        <div class="con-stmt-title">위탁 내역서</div>
+        <div class="con-stmt-issued">발행일 ${esc(d.issued)}</div>
+      </div>
+      <table class="con-stmt-meta"><tbody>
+        <tr><th>업체명</th><td>${esc(d.partner)}</td><th>기간</th><td>${esc(d.period)}</td></tr>
+        <tr><th>창고</th><td>${esc(d.whName)}</td><th>발행일</th><td>${esc(d.issued)}</td></tr>
+      </tbody></table>
+      <table class="con-stmt-table">
+        <thead><tr>
+          <th style="width:9%">입고일</th><th style="width:19%">상품명</th><th style="width:11%">옵션·사이즈</th>
+          <th style="width:6%">입고</th><th style="width:6%">판매</th><th style="width:6%">반품</th><th style="width:6%">잔여</th>
+          <th style="width:10%">위탁단가</th><th style="width:10%">금액</th><th style="width:8%">상태</th><th style="width:9%">메모</th>
+        </tr></thead>
+        <tbody>${rows || `<tr><td colspan="11" class="con-stmt-empty">표시할 위탁 내역이 없어요</td></tr>`}</tbody>
+        <tfoot>
+          <tr class="con-stmt-total">
+            <td colspan="3" data-label="합계">합계 (${d.list.length}품목)</td>
+            <td data-label="입고">${conNum(d.sumIn)}</td>
+            <td data-label="판매">${conNum(d.sumSold)}</td>
+            <td data-label="반품">${conNum(d.sumReturn)}</td>
+            <td data-label="잔여">${conNum(d.sumRemain)}</td>
+            <td data-label="위탁단가"></td>
+            <td data-label="금액">${won(d.sumAmount)}</td>
+            <td colspan="2" class="con-stmt-total-tail"></td>
+          </tr>
+        </tfoot>
+      </table>
+      <div class="con-stmt-summary">
+        <div><span>정산예정액 (판매 기준)</span><strong>${won(d.sumAmount)}</strong></div>
+        <div><span>전체 위탁금액 (입고 기준)</span><strong>${won(d.sumTotal)}</strong></div>
+      </div>
+      <div class="con-stmt-note">금액 = 판매수량 × 위탁단가 · 잔여수량 = 입고 − 판매 − 반품</div>
+    </div>`;
+  }
+
+  function renderConExport() {
+    const box = document.getElementById("conStmt");
+    if (!box) return;
+    box.innerHTML = buildConStmtHtml(conStmtData());
+  }
+  function openConExport() {
+    const d = conStmtData();
+    if (!d.list.length) { toast("내보낼 위탁물건이 없어요"); return; }
+    renderConExport();
+    const bd = document.getElementById("conExportBackdrop");
+    if (!bd) return;
+    bd.classList.add("open");
+    bd.setAttribute("aria-hidden", "false");
+    navPushSheet("conExport");
+  }
+  function closeConExport() {
+    const bd = document.getElementById("conExportBackdrop");
+    if (!bd) return;
+    bd.classList.remove("open");
+    bd.setAttribute("aria-hidden", "true");
+    navReleaseSheet("conExport");
+  }
+
+  async function exportConPdf() {
+    if (conState.pdfBusy) return;
+    const d = conStmtData();
+    if (!d.list.length) { toast("내보낼 위탁물건이 없어요"); return; }
+    conState.pdfBusy = true;
+    try {
+      const libs = await loadPdfLibs();
+      const wrap = document.createElement("div");
+      wrap.className = "con-pdf-render";
+      wrap.setAttribute("aria-hidden", "true");
+      wrap.style.cssText = "position:absolute; left:-10000px; top:0; width:794px; background:#FFFFFF; padding:32px; box-sizing:border-box;";
+      wrap.innerHTML = buildConStmtHtml(d);
+      document.body.appendChild(wrap);
+      let canvas;
+      try {
+        canvas = await libs.html2canvas(wrap, { scale: 2, backgroundColor: "#FFFFFF", windowWidth: 900, logging: false, useCORS: true });
+      } finally {
+        try { wrap.remove(); } catch (_) {}
+      }
+      const pdf = new libs.JsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const PAGE_W = 210, PAGE_H = 297;
+      const pxPerMm = canvas.width / PAGE_W;
+      const pageHeightPx = Math.floor(PAGE_H * pxPerMm);
+      let y = 0, first = true;
+      while (y < canvas.height) {
+        const h = Math.min(pageHeightPx, canvas.height - y);
+        if (h <= 0) break;
+        const part = document.createElement("canvas");
+        part.width = canvas.width;
+        part.height = h;
+        try {
+          part.getContext("2d").drawImage(canvas, 0, y, canvas.width, h, 0, 0, canvas.width, h);
+          if (!first) pdf.addPage();
+          pdf.addImage(part.toDataURL("image/jpeg", 0.95), "JPEG", 0, 0, PAGE_W, h / pxPerMm);
+        } finally {
+          part.width = 0; part.height = 0;
+        }
+        y += h;
+        first = false;
+      }
+      canvas.width = 0; canvas.height = 0;
+      pdf.save(conFileBase() + ".pdf");
+      toast("PDF 파일을 저장했어요");
+    } catch (err) {
+      console.warn("위탁 내역서 PDF 생성 실패 → 인쇄 폴백", err);
+      toast("PDF 저장을 지원하지 않아 인쇄 화면으로 전환할게요");
+      printConStatement();
+    } finally {
+      conState.pdfBusy = false;
+    }
+  }
+
+  function printConStatement() {
+    const d = conStmtData();
+    if (!d.list.length) { toast("인쇄할 위탁물건이 없어요"); return; }
+    const area = document.getElementById("printArea");
+    if (!area) return;
+    if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
+    area.className = "con-print";
+    area.innerHTML = buildConStmtHtml(d);
+    const ps = document.getElementById("labelPrintPageStyle");
+    if (ps) ps.textContent = "@page { size: A4 portrait; margin: 10mm; }";
+    document.documentElement.classList.add("printing");
+    window.addEventListener("afterprint", () => {
+      const p2 = document.getElementById("labelPrintPageStyle");
+      if (p2) p2.textContent = "";
+    }, { once: true });
+    setTimeout(() => {
+      if (printCleanupTimer) { clearTimeout(printCleanupTimer); printCleanupTimer = null; }
+      try {
+        window.print();
+      } catch (_) {
+        cleanupPrint();
+        const p2 = document.getElementById("labelPrintPageStyle");
+        if (p2) p2.textContent = "";
+        toast("이 환경에서는 인쇄 창을 열 수 없어요. PDF 저장이나 엑셀을 써 주세요");
+        return;
+      }
+      printCleanupTimer = setTimeout(cleanupPrint, PRINT_SAFE_CLEANUP_MS);
+    }, 80);
+  }
+
+  /* ---------- 문자·카톡용 텍스트 · 공유 ---------- */
+  function formatConText() {
+    const d = conStmtData();
+    const out = [];
+    out.push(`[위탁 내역서] ${d.partner}`);
+    out.push(`기간: ${d.period} · 창고: ${d.whName}`);
+    out.push(`발행일: ${d.issued}`);
+    out.push("────────────────────");
+    if (!d.list.length) {
+      out.push("표시할 위탁 내역이 없습니다.");
+    } else {
+      d.list.forEach((c, i) => {
+        const opt = String(c.option || "").trim();
+        const price = conUnitPrice(c);
+        const parts = [`입고 ${conQtyIn(c)}`, `판매 ${conQtySold(c)}`, `반품 ${conQtyReturn(c)}`, `잔여 ${conRemain(c)}`];
+        if (price) { parts.push(`단가 ${won(price)}`); parts.push(`금액 ${won(conAmount(c))}`); }
+        parts.push(conStatusOf(c));
+        out.push(`${i + 1}. ${c.name || ""}${opt ? " (" + opt + ")" : ""} · ${parts.join(" · ")}`);
+        const memo = String(c.memo || "").trim();
+        if (memo) out.push(`   메모: ${memo}`);
+      });
+      out.push("────────────────────");
+      out.push(`총 ${d.list.length}품목 · 입고 ${d.sumIn} · 판매 ${d.sumSold} · 반품 ${d.sumReturn} · 잔여 ${d.sumRemain}`);
+      out.push(`정산예정액(판매 기준): ${won(d.sumAmount)}`);
+      out.push(`전체 위탁금액(입고 기준): ${won(d.sumTotal)}`);
+    }
+    return out.join("\n");
+  }
+  function showConText() {
+    if (!conStmtData().list.length) { toast("표시할 위탁 내역이 없어요"); return; }
+    showCopySheet("위탁 내역 텍스트", formatConText());
+  }
+  async function shareCon() {
+    const d = conStmtData();
+    if (!d.list.length) { toast("공유할 위탁 내역이 없어요"); return; }
+    const text = formatConText();
+    if (typeof navigator.share !== "function") {
+      showCopySheet("위탁 내역 텍스트", text);
+      toast("이 기기에서는 공유 창이 없어 텍스트 복사 시트로 열었어요");
+      return;
+    }
+    try {
+      const title = `위탁 내역서 - ${d.partner}`;
+      if (typeof navigator.canShare === "function" && window.XLSX) {
+        try {
+          const blob = await buildConXlsxBlob();
+          if (blob) {
+            const file = new File([blob], conFileBase() + ".xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+            if (navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: title, text: text }); return; }
+          }
+        } catch (_) {}
+      }
+      await navigator.share({ title: title, text: text });
+    } catch (err) {
+      if (err && err.name === "AbortError") return;
+      showCopySheet("위탁 내역 텍스트", text);
+    }
+  }
+
+  /* ---------- 위탁관리 이벤트 연결 ---------- */
+  function wireConsignmentFeatures() {
+    const on = (id, ev, fn) => { const e = document.getElementById(id); if (e) e.addEventListener(ev, fn); };
+    on("btnOpenConAdd", "click", () => openConSheet(null));
+    on("btnCloseConSheet", "click", closeConSheet);
+    on("conSheetBackdrop", "click", (e) => { if (e.target === e.currentTarget) closeConSheet(); });
+    on("btnSaveCon", "click", saveConForm);
+    on("btnConSheetDelete", "click", () => {
+      if (!conState.editingId) return;
+      const id = conState.editingId;
+      deleteConsignment(id);
+      closeConSheet();
+      renderAll();
+      toast("위탁물건을 삭제했어요");
+    });
+    ["fConQtyIn", "fConQtySold", "fConQtyReturn", "fConPrice"].forEach((id) => on(id, "input", updateConPreview));
+    document.querySelectorAll("#fConStatusChips .chip").forEach((b) => {
+      b.addEventListener("click", () => {
+        conState.status = CON_STATUSES.includes(b.dataset.val) ? b.dataset.val : "위탁중";
+        syncConStatusChips();
+      });
+    });
+    on("conPartnerFilter", "change", (e) => { conUi.partner = e.target.value || "all"; renderConsignment(); });
+    document.querySelectorAll("#conStatusFilter .chip").forEach((b) => {
+      b.addEventListener("click", () => { conUi.status = b.dataset.val || "all"; renderConsignment(); });
+    });
+    on("conSearch", "input", (e) => { conUi.search = e.target.value || ""; renderConsignment(); });
+    on("conFrom", "change", (e) => { conUi.from = e.target.value || ""; renderConsignment(); });
+    on("conTo", "change", (e) => { conUi.to = e.target.value || ""; renderConsignment(); });
+
+    on("btnConCapturePhoto", "click", () => openPhotoCam("con"));
+    on("btnConPickPhoto", "click", () => { const i = document.getElementById("fConPhotoInput"); if (i) i.click(); });
+    ["fConPhotoCapture", "fConPhotoInput"].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.addEventListener("change", async (e) => {
+        const file = e.target.files && e.target.files[0];
+        e.target.value = "";
+        if (!file) return;
+        try {
+          conState.photo = await compressImage(file);
+          syncConPhotoPreview();
+          toast("사진을 압축해 넣었어요");
+        } catch (_) {
+          toast("사진을 불러오지 못했어요");
+        }
+      });
+    });
+    on("btnConRemovePhoto", "click", () => { conState.photo = ""; syncConPhotoPreview(); });
+
+    on("btnConExportOpen", "click", openConExport);
+    on("btnCloseConExport", "click", closeConExport);
+    on("conExportBackdrop", "click", (e) => { if (e.target === e.currentTarget) closeConExport(); });
+    on("btnConPdf", "click", exportConPdf);
+    on("btnConPrint", "click", printConStatement);
+    on("btnConExcel", "click", exportConExcel);
+    on("btnConExcel2", "click", exportConExcel);
+    on("btnConText", "click", showConText);
+    on("btnConText2", "click", showConText);
+    on("btnConShare", "click", shareCon);
+    on("btnConShare2", "click", shareCon);
+  }
+
 
   // State (UI-only in memory)
   const ui = {
@@ -2691,7 +3713,8 @@ import {
   const photoCam = { purpose: null, stream: null, opening: false, shooting: false };
   const PHOTOCAM_CFG = {
     form:      { title: "상품 사진 촬영", maxDim: IMG_MAX_DIM_PHOTO,   quality: 0.72, limit: IMG_PHOTO_DATA_LIMIT, hint: "상품 전체가 잘 보이게 비춰 주세요" },
-    inBarcode: { title: "바코드 사진 촬영", maxDim: IMG_MAX_DIM_BARCODE, quality: 0.85, limit: 0,                   hint: "바코드가 화면 가운데에 반듯하게 보이도록 비춰 주세요" }
+    inBarcode: { title: "바코드 사진 촬영", maxDim: IMG_MAX_DIM_BARCODE, quality: 0.85, limit: 0,                   hint: "바코드가 화면 가운데에 반듯하게 보이도록 비춰 주세요" },
+    con:       { title: "위탁 상품 사진 촬영", maxDim: IMG_MAX_DIM_PHOTO, quality: 0.72, limit: IMG_PHOTO_DATA_LIMIT, hint: "위탁 상품 전체가 잘 보이게 비춰 주세요" }
   };
   function photoCamEl(id) { return document.getElementById(id); }
   function isPhotoCamOpen() {
@@ -2724,7 +3747,7 @@ import {
     }
   }
   async function openPhotoCam(purpose) {
-    const p = purpose === "inBarcode" ? "inBarcode" : "form";
+    const p = (purpose === "inBarcode" || purpose === "con") ? purpose : "form";
     const cfg = PHOTOCAM_CFG[p];
     const bd = photoCamEl("photoCamBackdrop");
     if (!bd) return;
@@ -2852,6 +3875,11 @@ import {
     if (purpose === "inBarcode") {
       // 바코드 사진은 상품 대표 사진(#fPhotoPrev / ui.formPhoto)을 절대 덮어쓰지 않는다.
       await handleInBarcodePhotoFile(dataUrl);
+    } else if (purpose === "con") {
+      // v25 위탁 상품 사진: 입출고 폼 사진(ui.formPhoto)과 분리된 conState.photo 에 담는다.
+      conState.photo = dataUrl;
+      syncConPhotoPreview();
+      toast("사진을 넣었어요");
     } else {
       ui.formPhoto = dataUrl;
       syncPhotoPreview();
@@ -2862,13 +3890,13 @@ import {
   function photoCamFallbackExternal() {
     const p = photoCam.purpose;
     closePhotoCam();
-    const inp = photoCamEl(p === "inBarcode" ? "fInBarcodePhoto" : "fPhotoCapture");
+    const inp = photoCamEl(p === "inBarcode" ? "fInBarcodePhoto" : p === "con" ? "fConPhotoCapture" : "fPhotoCapture");
     if (inp) inp.click();
   }
   function photoCamFallbackAlbum() {
     const p = photoCam.purpose;
     closePhotoCam();
-    const inp = photoCamEl(p === "inBarcode" ? "fInBarcodeAlbum" : "fPhotoInput");
+    const inp = photoCamEl(p === "inBarcode" ? "fInBarcodeAlbum" : p === "con" ? "fConPhotoInput" : "fPhotoInput");
     if (inp) inp.click();
   }
 
@@ -3296,6 +4324,7 @@ import {
     renderManualBankBox();
     refreshBarcodeListIfOpen();
     refreshScanPartyLists();
+    renderConsignment();
   }
 
   // 수동정산 폼의 창고 드롭다운을 현재 허용 창고 목록과 맞춘다(값은 가능한 유지).
@@ -7372,6 +8401,7 @@ import {
   resetManualForm();
   renderAll();
   wireBarcodeFeatures();
+  wireConsignmentFeatures();
 
   // ---------- Admin Login Gate & realtime sync ----------
   const elGate = document.getElementById("authGate");
@@ -7404,6 +8434,7 @@ import {
   function stopSync() {
     if (unsubItems) { unsubItems(); unsubItems = null; }
     if (unsubManuals) { unsubManuals(); unsubManuals = null; }
+    if (unsubConsignments) { unsubConsignments(); unsubConsignments = null; }
   }
   function startSync() {
     stopSync();
@@ -7434,6 +8465,20 @@ import {
       }
       renderManualSaved();
       refreshScanPartyLists(); // v17: 수동 정산서(partner·seller)도 업체명/셀러명 datalist 후보에 반영
+    }, (err) => {
+      console.error(err);
+    });
+    // v25 위탁관리: Firestore "consignments" 실시간 구독 (반드시 허용 창고만 렌더)
+    unsubConsignments = onSnapshot(consignmentsCol, (snap) => {
+      consignmentsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      if (isSuper()) {
+        consignmentsCache.forEach((c) => {
+          if (!c.warehouseId) {
+            setDoc(doc(db, "consignments", c.id), JSON.parse(JSON.stringify({ ...c, warehouseId: "wh1" }))).catch(() => {});
+          }
+        });
+      }
+      renderConsignment();
     }, (err) => {
       console.error(err);
     });
@@ -7533,6 +8578,7 @@ import {
     stopWarehousesSync();
     itemsCache = [];
     manualsCache = [];
+    consignmentsCache = [];
     warehousesCache = [];
     allowedWarehouseIds = new Set();
     warehousesLoaded = false;
