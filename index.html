@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v30">
+<meta name="app-version" content="v31">
 <title>입고출고 관리</title>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
@@ -2190,10 +2190,10 @@
     </div>
 
     <!-- v22: 각 가격 입력란 아래 실시간 % 힌트 — 입금가=원가 대비, 판매가=입금가 대비(셀러 수익률과 같은 분모) -->
-    <!-- v20: 원가 → +30% 입금가 → +30% 판매가 자동계산 · 담당자가 직접 수정한 값은 유지 · [+30% 자동계산] 재계산 -->
+    <!-- v31: 실제 마진 30% 기준 자동계산 (÷0.7 · 100원 올림) · 담당자가 직접 수정한 값은 유지 · [마진 30% 자동계산] 재계산 -->
     <div class="price-auto-row" id="priceAutoRow" style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin:2px 0 12px;">
-      <span class="caption" id="priceAutoHint">원가 × 1.3 → 입금가 · 입금가 × 1.3 → 판매가</span>
-      <button type="button" class="btn btn-sm" id="btnAutoPrice30" style="white-space:nowrap; flex:0 0 auto;">+30% 자동계산</button>
+      <span class="caption" id="priceAutoHint">실제 마진 30% 기준 · 100원 올림<br>원가 ÷0.7 → 입금가 · 입금가 ÷0.7 → 판매가</span>
+      <button type="button" class="btn btn-sm" id="btnAutoPrice30" style="white-space:nowrap; flex:0 0 auto;">마진 30% 자동계산</button>
     </div>
 
     <div class="preview-box">
@@ -6664,7 +6664,7 @@ import {
       document.getElementById("fCost").value = "";
       document.getElementById("fDeposit").value = "";
       document.getElementById("fSale").value = "";
-      priceAuto.depositManual = false; priceAuto.saleManual = false; // v20: 신규 등록은 원가 → +30% 자동계산
+      priceAuto.depositManual = false; priceAuto.saleManual = false; // v31: 신규 등록은 원가 → 마진 30% 자동계산(÷0.7 · 100원 올림)
       document.getElementById("fBarcode").value = "";
       ui.formPhoto = "";
       ui.formWarehouse = null;
@@ -6969,10 +6969,12 @@ import {
     }
   }
 
-  /* ---------- v20: 입고등록 가격 자동계산 (원가 → 입금가 +30% → 판매가 +30%) ----------
-     · 원가 입력: 입금가 = Math.round(원가 × 1.3) · 판매가 = Math.round(입금가 × 1.3)
+  /* ---------- v31: 입고등록 가격 자동계산 — 실제 마진 30% 기준 (÷0.7 · 100원 올림) ----------
+     · 원가 입력: 입금가 = ceil100(원가 ÷ 0.7) · 판매가 = ceil100(입금가 ÷ 0.7)
+       예) 3,000 → 4,300 → 6,200 · 7,000 → 10,000 → 14,300 · 10,000 → 14,300 → 20,500
+     · ceil100(v): v > 0 이면 100원 단위 올림(정확히 100원 배수는 그대로 — 1e-9 여유), 0 이하면 0
      · 담당자가 입금가/판매가를 직접 고치면 그 값은 유지(Manual) — 원가·다른 가격 변경으로 덮어쓰지 않는다.
-     · [+30% 자동계산] 버튼: 수동 상태를 풀고 원가 기준으로 다시 계산한다. */
+     · [마진 30% 자동계산] 버튼: 수동 상태를 풀고 원가 기준으로 다시 계산한다. */
   function priceInputValue(id) {
     const el = document.getElementById(id);
     if (!el) return null;
@@ -6981,8 +6983,13 @@ import {
     const n = Number(raw);
     return Number.isFinite(n) && n >= 0 ? n : null;
   }
-  function autoDeposit30(cost) { return toWon(num(cost) * 1.3); }
-  function autoSale30(deposit) { return toWon(num(deposit) * 1.3); }
+  function ceil100(v) {
+    const n = num(v);
+    if (!(n > 0)) return 0;
+    return Math.ceil((n - 1e-9) / 100) * 100;
+  }
+  function autoDeposit30(cost) { return ceil100(num(cost) / 0.7); }
+  function autoSale30(deposit) { return ceil100(num(deposit) / 0.7); }
   function applyAutoPriceFromCost() {
     const cost = priceInputValue("fCost");
     if (cost === null) return;
@@ -7013,7 +7020,7 @@ import {
     document.getElementById("fSale").value = String(autoSale30(dep));
     updateFormPreview();
     scheduleIoDraftSave();
-    toast("원가 기준으로 +30% 자동계산했어요");
+    toast("원가 기준으로 마진 30% 자동계산했어요 (100원 올림)");
   }
   /* v22: 가격 입력란 아래 실시간 % 힌트 — 입금가 = 원가 대비 %, 판매가 = 입금가 대비 % (셀러 수익률과 같은 분모) */
   function fmtSignedPct(diffPct) {
@@ -7519,7 +7526,7 @@ import {
   ["fQty", "fCost", "fDeposit", "fSale"].forEach((id) => {
     document.getElementById(id).addEventListener("input", updateFormPreview);
   });
-  // v20: 원가 → 입금가(+30%) → 판매가(+30%) 자동계산 · 직접 고친 값은 수동으로 유지
+  // v31: 원가 → 입금가(실제 마진 30% · ÷0.7 · 100원 올림) → 판매가(같은 기준) 자동계산 · 직접 고친 값은 수동으로 유지
   document.getElementById("fCost").addEventListener("input", () => { applyAutoPriceFromCost(); updateFormPreview(); });
   document.getElementById("fDeposit").addEventListener("input", () => { priceAuto.depositManual = true; applyAutoPriceFromDeposit(); updateFormPreview(); });
   document.getElementById("fSale").addEventListener("input", () => { priceAuto.saleManual = true; });
