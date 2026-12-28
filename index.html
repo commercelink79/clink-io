@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v29">
+<meta name="app-version" content="v30">
 <title>입고출고 관리</title>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
@@ -344,6 +344,8 @@
     max-width: 100%;
     padding-bottom: 2px;
   }
+  /* v30: 사이즈 빠른 선택 칩 7개(FREE~3XL)는 좁은 화면에서 줄바꿈으로 표시 */
+  #fSizeChips, #labelSizeChips { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
   .chip {
     min-height: 36px;
     padding: 0 13px;
@@ -2088,6 +2090,8 @@
         <button type="button" class="chip on-fill" data-size="M">M</button>
         <button type="button" class="chip on-fill" data-size="L">L</button>
         <button type="button" class="chip on-fill" data-size="XL">XL</button>
+        <button type="button" class="chip on-fill" data-size="2XL">2XL</button>
+        <button type="button" class="chip on-fill" data-size="3XL">3XL</button>
       </div>
     </div>
 
@@ -2526,6 +2530,8 @@
         <button type="button" class="chip on-fill" data-size="M">M</button>
         <button type="button" class="chip on-fill" data-size="L">L</button>
         <button type="button" class="chip on-fill" data-size="XL">XL</button>
+        <button type="button" class="chip on-fill" data-size="2XL">2XL</button>
+        <button type="button" class="chip on-fill" data-size="3XL">3XL</button>
       </div>
     </div>
     <div class="caption" id="labelEditStatus" style="margin:-4px 0 10px; color:var(--green); font-weight:600; min-height:16px;"></div>
