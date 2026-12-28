@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v32">
+<meta name="app-version" content="v33">
 <title>입고출고 관리</title>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
@@ -609,7 +609,7 @@
   /* v21: 등록 시트 미리보기 셀러 수익 — 라벨 caption은 아랫줄, 금액·%는 한 줄 고정 */
   .kv-seller-row .caption { display: block; margin-top: 1px; word-break: keep-all; }
   .kv-seller-row strong { white-space: nowrap; flex: 0 0 auto; }
-  /* v32: 정산서 셀러 수익 아래 매출대비·입금가 대비 수익률 병기 */
+  /* v32: 정산서 셀러 수익 아래 매출대비·입금가 대비 수익률 병기 — v33: 입고등록 미리보기 업체·셀러 수익 아래 매출액대비 표시에도 재사용 */
   .kv-rate-sub { font-size: 12px; line-height: 1.4; color: var(--quiet); text-align: right; margin: -3px 0 5px; word-break: keep-all; }
 
   /* Bar chart */
@@ -794,6 +794,47 @@
     white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* v33: 새 버전 자동 업데이트 배너 — 입력 시트/모달을 열어 작업 중일 때 상단에 안내 */
+  .sw-update-banner {
+    position: fixed;
+    left: 50%;
+    top: calc(10px + env(safe-area-inset-top));
+    transform: translate(-50%, -140%);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    max-width: calc(100vw - 24px);
+    box-sizing: border-box;
+    padding: 7px 8px 7px 14px;
+    border-radius: 999px;
+    background: var(--text);
+    color: var(--on-key);
+    font-size: 13px;
+    font-weight: 700;
+    box-shadow: var(--shadow);
+    z-index: 210;
+    opacity: 0;
+    pointer-events: none;
+    transition: transform 200ms ease-out, opacity 200ms ease-out;
+    white-space: nowrap;
+  }
+  .sw-update-banner.show { transform: translate(-50%, 0); opacity: 1; pointer-events: auto; }
+  .sw-update-banner[hidden] { display: none; }
+  .sw-update-text { white-space: nowrap; }
+  .sw-update-btn {
+    flex: 0 0 auto;
+    min-height: 34px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--on-key);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
 
   /* ===== 바코드 라벨 · 출고 스캔 ===== */
   .row-barcode-btn {
@@ -2204,8 +2245,10 @@
       <div class="kv-row"><span>원가 합계</span><strong id="pCost">0원</strong></div>
       <div class="kv-row"><span>입금가 합계</span><strong id="pDeposit">0원</strong></div>
       <div class="kv-row"><span>판매가 합계</span><strong id="pSale">0원</strong></div>
-      <div class="kv-row"><span>업체 수익 (입금가 − 원가)</span><strong id="pVendorProfit" class="pos">0원 (0.0%)</strong></div>
-      <div class="kv-row kv-seller-row"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="pSellerProfit" class="pos">0원 (0.0%)</strong></div>
+      <div class="kv-row"><span>업체 수익 (입금가 − 원가)</span><strong id="pVendorProfit" class="pos">0원</strong></div>
+      <div class="kv-rate-sub" id="pVendorRates">매출액대비 -</div>
+      <div class="kv-row kv-seller-row"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="pSellerProfit" class="pos">0원</strong></div>
+      <div class="kv-rate-sub" id="pSellerRates">매출액대비 - · 입금가 대비 -</div>
     </div>
 
     <div id="editOnlyActions" style="display:none; margin-bottom:10px;">
@@ -2825,6 +2868,11 @@
 <div id="printArea" aria-hidden="true"></div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<!-- v33: 새 버전이 준비됐을 때 안내 배너 (입력 시트/모달을 열고 있을 때는 새로고침 대신 이 배너로 안내) -->
+<div class="sw-update-banner" id="swUpdateBanner" role="status" aria-live="polite" hidden>
+  <span class="sw-update-text">새 버전이 준비됐어요</span>
+  <button type="button" class="sw-update-btn" id="btnSwUpdateNow">지금 업데이트</button>
+</div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
@@ -6028,6 +6076,7 @@ import {
   // 수익 기준(사용자 지정): 업체 수익 = 입금가 − 원가, 셀러 수익 = 판매가 − 입금가
   // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률은 입금가 — v20에서 정산서(출고정산·수동정산), v21에서 앱 전체(등록 미리보기·입출고 목록·수익현황·상품별 순위)로 통일: (판매가 − 입금가) ÷ 입금가. 분모가 0이면 "-"로 표시한다.
   // v32: 정산서(출고정산·수동정산·복사·저장 목록)의 셀러 수익률은 매출대비 (판매가 − 입금가) ÷ 판매가와 입금가 대비 ÷ 입금가를 둘 다 병기한다(원가·업체 수익률은 넣지 않음).
+  // v33: 입고등록 미리보기(#pVendorProfit·#pSellerProfit)는 금액 단독 표시 + 아래 작은 줄(.kv-rate-sub)에 매출액대비 — 업체 수익은 입금가 기준, 셀러 수익은 매출액대비(판매가 기준) · 입금가 대비 병기.
   function ratePct(profit, base) {
     return base > 0 ? (profit / base) * 100 : NaN;
   }
@@ -7072,12 +7121,15 @@ import {
     document.getElementById("pCost").textContent = won(cost);
     document.getElementById("pDeposit").textContent = won(dep);
     document.getElementById("pSale").textContent = won(sale);
+    // v33: 금액 단독 표시 + 아래 작은 줄에 매출액대비 % (업체 수익 = 입금가 기준, 셀러 수익 = 매출액대비 · 입금가 대비)
     const pv = document.getElementById("pVendorProfit");
-    pv.textContent = `${won(vendorProfit)} (${fmtRate(vendorProfit, dep)})`;
+    pv.textContent = won(vendorProfit);
     pv.className = vendorProfit >= 0 ? "pos" : "neg";
+    document.getElementById("pVendorRates").textContent = `매출액대비 ${fmtRate(vendorProfit, dep)}`;
     const ps = document.getElementById("pSellerProfit");
-    ps.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, dep)})`;
+    ps.textContent = won(sellerProfit);
     ps.className = sellerProfit >= 0 ? "pos" : "neg";
+    document.getElementById("pSellerRates").textContent = `매출액대비 ${fmtRate(sellerProfit, sale)} · 입금가 대비 ${fmtRate(sellerProfit, dep)}`;
   }
 
   function saveIoForm(opts) {
@@ -11229,9 +11281,59 @@ import {
   }
   wireWarehouseFeatures();
 
+  /* v33: 홈 화면 추가(PWA)·다중 사용자 실시간 앱 버전 자동 갱신
+     - register("./sw.js", { updateViaCache: "none" }) · 화면이 보이고 온라인일 때 3분마다 + 등록 직후·visibilitychange·online 시 reg.update()
+     - 기존 컨트롤러가 있던 경우에만(hadController) controllerchange 1회 처리(swReloaded 가드 — 최초 설치·무한 리로드 방지)
+     - 입력 시트/모달(.sheet-backdrop.open·.photo-modal.open)이 없으면 바로 새로고침, 열려 있으면 작성 내용 보호를 위해
+       상단 배너 '새 버전이 준비됐어요 · 지금 업데이트'로 안내하고 시트가 닫히면 대기 중이던 새로고침을 실행한다. */
   if ("serviceWorker" in navigator) {
+    const SW_UPDATE_CHECK_MS = 3 * 60 * 1000;
+    const hadController = !!navigator.serviceWorker.controller;
+    let swReloaded = false;
+    let swPendingReload = false;
+    let swReg = null;
+    const swBanner = document.getElementById("swUpdateBanner");
+    const swBtnUpdate = document.getElementById("btnSwUpdateNow");
+    const swOverlayOpen = () => !!document.querySelector(".sheet-backdrop.open, .photo-modal.open, .modal.open");
+    const swShowBanner = () => {
+      if (!swBanner || swBanner.classList.contains("show")) return;
+      swBanner.hidden = false;
+      requestAnimationFrame(() => swBanner.classList.add("show"));
+    };
+    const swApplyUpdate = () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      swPendingReload = false;
+      location.reload();
+    };
+    if (swBtnUpdate) swBtnUpdate.addEventListener("click", swApplyUpdate);
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      if (!hadController || swReloaded) return;
+      swPendingReload = true;
+      if (!swOverlayOpen()) { swApplyUpdate(); return; }
+      swShowBanner();
+    });
+    // 입력 시트가 닫히면 대기 중이던 새로고침을 안전하게 실행한다.
+    try {
+      new MutationObserver(() => {
+        if (!swPendingReload || swReloaded) return;
+        if (!swOverlayOpen()) swApplyUpdate();
+      }).observe(document.body, { attributes: true, attributeFilter: ["class"], subtree: true });
+    } catch (_) {}
+    const swCheckNow = () => {
+      if (!swReg) return;
+      if (document.visibilityState !== "visible") return;
+      if (navigator.onLine === false) return;
+      swReg.update().catch(() => {});
+    };
     window.addEventListener("load", () => {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
+        swReg = reg;
+        swCheckNow();
+        document.addEventListener("visibilitychange", swCheckNow);
+        window.addEventListener("online", swCheckNow);
+        setInterval(swCheckNow, SW_UPDATE_CHECK_MS);
+      }).catch(() => {});
     });
   }
 })();
