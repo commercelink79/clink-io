@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v31">
+<meta name="app-version" content="v32">
 <title>입고출고 관리</title>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
@@ -609,6 +609,8 @@
   /* v21: 등록 시트 미리보기 셀러 수익 — 라벨 caption은 아랫줄, 금액·%는 한 줄 고정 */
   .kv-seller-row .caption { display: block; margin-top: 1px; word-break: keep-all; }
   .kv-seller-row strong { white-space: nowrap; flex: 0 0 auto; }
+  /* v32: 정산서 셀러 수익 아래 매출대비·입금가 대비 수익률 병기 */
+  .kv-rate-sub { font-size: 12px; line-height: 1.4; color: var(--quiet); text-align: right; margin: -3px 0 5px; word-break: keep-all; }
 
   /* Bar chart */
   .bar-group { display: flex; flex-direction: column; gap: 12px; margin-top: 6px; }
@@ -1822,7 +1824,8 @@
         <div class="kv-row"><span>총 수량</span><strong id="stSumQty">0개</strong></div>
         <div class="kv-row"><span>총 입금가</span><strong id="stSumDep">0원</strong></div>
         <div class="kv-row"><span>총 판매가</span><strong id="stSumSale">0원</strong></div>
-        <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="stSumSellerProfit" class="pos">0원 (0.0%)</strong></div>
+        <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="stSumSellerProfit" class="pos">0원</strong></div>
+        <div class="kv-rate-sub" id="stSumSellerRates">매출대비 - · 입금가 대비 -</div>
       </div>
 
       <div class="bank-info-box" id="stBankBox" hidden>
@@ -1910,7 +1913,8 @@
           <div class="kv-row"><span>총 수량</span><strong id="mrQty">0개</strong></div>
           <div class="kv-row"><span>총 입금가</span><strong id="mrDep">0원</strong></div>
           <div class="kv-row"><span>총 판매가</span><strong id="mrSale">0원</strong></div>
-          <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가 · 입금가 대비 %)</span></span><strong id="mrSellerProfit" class="pos">0원 (0.0%)</strong></div>
+          <div class="kv-row kv-big"><span>셀러 수익 <span class="caption">(판매가 − 입금가)</span></span><strong id="mrSellerProfit" class="pos">0원</strong></div>
+          <div class="kv-rate-sub" id="mrSellerRates">매출대비 - · 입금가 대비 -</div>
           <div class="kv-row"><span>수수료 · 기타 공제</span><strong id="mrDeduct">0원</strong></div>
           <div class="kv-row"><span>최종 정산 입금예정액 (입금가 − 공제)</span><strong id="mrSettle">0원</strong></div>
         </div>
@@ -6022,7 +6026,8 @@ import {
   let lastCsvManualUrl = null;
 
   // 수익 기준(사용자 지정): 업체 수익 = 입금가 − 원가, 셀러 수익 = 판매가 − 입금가
-  // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률도 입금가 — v20에서 정산서(출고정산·수동정산), v21에서 앱 전체(등록 미리보기·입출고 목록·수익현황·상품별 순위)로 통일: (판매가 − 입금가) ÷ 입금가. 분모가 0이면 "-"로 표시한다.
+  // 수익률 분모: 업체 수익률은 입금가, 셀러 수익률은 입금가 — v20에서 정산서(출고정산·수동정산), v21에서 앱 전체(등록 미리보기·입출고 목록·수익현황·상품별 순위)로 통일: (판매가 − 입금가) ÷ 입금가. 분모가 0이면 "-"로 표시한다.
+  // v32: 정산서(출고정산·수동정산·복사·저장 목록)의 셀러 수익률은 매출대비 (판매가 − 입금가) ÷ 판매가와 입금가 대비 ÷ 입금가를 둘 다 병기한다(원가·업체 수익률은 넣지 않음).
   function ratePct(profit, base) {
     return base > 0 ? (profit / base) * 100 : NaN;
   }
@@ -6517,7 +6522,7 @@ import {
     document.getElementById("stBadge").textContent = `출고 ${filtered.length}건`;
 
     // v13: 정산서(셀러·거래처 공유 문서)에는 공급 측 단가·수익 정보를 표시하지 않는다.
-    // 입금가 / 판매가 / 셀러 수익(판매가 − 입금가) / 셀러 수익률(÷ 입금가 × 100, v20 입금가 대비)만 계산·표시한다.
+    // 입금가 / 판매가 / 셀러 수익(판매가 − 입금가) / 셀러 수익률(v32: 매출대비 ÷ 판매가 · 입금가 대비 ÷ 입금가 둘 다 × 100)만 계산·표시한다.
     let tQty = 0, tDep = 0, tSale = 0;
     const rowsHtml = filtered.map((it) => {
       const c = calcItemTotals(it);
@@ -6550,8 +6555,10 @@ import {
     document.getElementById("stSumDep").textContent = won(tDep);
     document.getElementById("stSumSale").textContent = won(tSale);
     const spS = document.getElementById("stSumSellerProfit");
-    spS.textContent = `${won(tSeller)} (${fmtRate(tSeller, tDep)})`;
+    spS.textContent = won(tSeller);
     spS.className = tSeller >= 0 ? "pos" : "neg";
+    // v32: 셀러 수익률을 매출대비·입금가 대비 둘 다 병기
+    document.getElementById("stSumSellerRates").textContent = `매출대비 ${fmtRate(tSeller, tSale)} · 입금가 대비 ${fmtRate(tSeller, tDep)}`;
 
     // v14: 입금 계좌 안내 (선택 창고 또는 전체 출고 건이 속한 창고의 등록 계좌)
     const bankEntries = autoSettlementBankEntries(curWh, filtered);
@@ -6598,7 +6605,7 @@ import {
       `총 수량: ${tQty.toLocaleString("ko-KR")}개`,
       `총 입금가: ${won(tDep)}`,
       `총 판매가: ${won(tSale)}`,
-      `총 셀러 수익: ${won(tSeller)} (입금가 대비 셀러 수익률 ${fmtRate(tSeller, tDep)})`,
+      `총 셀러 수익: ${won(tSeller)} (매출대비 ${fmtRate(tSeller, tSale)} · 입금가 대비 ${fmtRate(tSeller, tDep)})`,
       ...(bankEntries.length
         ? (curWh === "all"
             ? ["", "입금 계좌:", ...bankEntries.map((e) => `${e.whName}: ${e.text}`)]
@@ -7294,8 +7301,10 @@ import {
     document.getElementById("mrDep").textContent = won(tDep);
     document.getElementById("mrSale").textContent = won(tSale);
     const ms = document.getElementById("mrSellerProfit");
-    ms.textContent = `${won(sellerProfit)} (${fmtRate(sellerProfit, tDep)})`;
+    ms.textContent = won(sellerProfit);
     ms.className = sellerProfit >= 0 ? "pos" : "neg";
+    // v32: 셀러 수익률을 매출대비·입금가 대비 둘 다 병기
+    document.getElementById("mrSellerRates").textContent = `매출대비 ${fmtRate(sellerProfit, tSale)} · 입금가 대비 ${fmtRate(sellerProfit, tDep)}`;
     document.getElementById("mrDeduct").textContent = `${won(deduct)}${feePct ? ` (수수료 ${feePct}%)` : ""}`;
     const mst = document.getElementById("mrSettle");
     mst.textContent = won(settle);
@@ -7350,7 +7359,7 @@ import {
       `총 수량: ${c.tQty.toLocaleString("ko-KR")}개`,
       `총 입금가: ${won(c.tDep)}`,
       `총 판매가: ${won(c.tSale)}`,
-      `총 셀러 수익: ${won(c.sellerProfit)} (입금가 대비 셀러 수익률 ${fmtRate(c.sellerProfit, c.tDep)})`,
+      `총 셀러 수익: ${won(c.sellerProfit)} (매출대비 ${fmtRate(c.sellerProfit, c.tSale)} · 입금가 대비 ${fmtRate(c.sellerProfit, c.tDep)})`,
       `수수료·공제: ${won(c.deduct)}`,
       `최종 입금예정액: ${won(c.settle)}`,
       ...(c.bankText ? [`입금 계좌: ${c.bankText}`] : []),
@@ -7387,7 +7396,7 @@ import {
           <button type="button" class="item-main" data-load="${esc(d.id)}" style="background:none;border:0;padding:0;text-align:left;cursor:pointer;color:inherit;">
             <div class="item-name">${locked ? `<span class="lock-badge">🔒 확정됨</span> ` : ""}${srcTag}${adjTag}<span class="enum-chip" data-settlement-enum="${esc(settlementStatusOf(d))}">${esc(settlementStatusOf(d))}</span> ${esc(d.title || "수동 정산서")}</div>
             <div class="item-meta">${esc(d.date || "-")}${v29VendorNameOf(d) ? " · " + esc(v29VendorNameOf(d)) : ""}${d.vendorNameSnapshot ? ` <span class="con-snap-chip">업체명 스냅샷</span>` : ""}${d.seller ? " · " + esc(d.seller) : ""} · ${(d.lines || []).length}항목 · 총 ${dQty.toLocaleString("ko-KR")}개</div>
-            <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
+            <div class="item-meta" style="color:var(--text);font-weight:600;margin-top:3px;">입금가 ${won(d.totalDeposit)} · 판매가 ${won(d.totalSale)} · 셀러 수익 <span class="${ds >= 0 ? "pos" : "neg"}">${won(ds)} (매출대비 ${fmtRate(ds, num(d.totalSale))} · 입금가 대비 ${fmtRate(ds, num(d.totalDeposit))})</span></div>
             ${locked ? `<div class="manual-lock-meta">확정 ${esc(fmtAuditTime(d.confirmedAt))}${d.confirmedBy ? " · " + esc(d.confirmedBy) : ""} · 스냅샷 총 ${snapQty.toLocaleString("ko-KR")}개 · 입금 ${won(snapDep)} · 판매 ${won(snapSale)} · ${snapLines}항목</div>` : ""}
             ${bankText ? `<div class="item-bank">입금 계좌 · ${esc(warehouseName(whIdOf(d)))}: ${esc(bankText)}</div>` : ""}
           </button>
