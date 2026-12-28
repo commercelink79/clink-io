@@ -4,8 +4,10 @@
    identitytoolkit.googleapis.com) are never intercepted or cached.
    v33: install·navigation 모두 { cache: "no-store" }로 서버 최신본을 받아
    홈 화면 추가(PWA)로 실행해도 새 버전이 바로 반영되게 한다.
-   v34: 저장 실패 정직 처리(가짜 성공·위탁 고아 등록 차단) · CACHE v34. */
-const CACHE = "clink-io-shell-v34";
+   v34: 저장 실패 정직 처리(가짜 성공·위탁 고아 등록 차단) · CACHE v34.
+   v35: 무료 한도 최대화 — 원장(stock_ledger)·이력(audit_logs) 지연 로딩 · IndexedDB 영속 캐시 ·
+        창고 탭 전환 재구독 제거 · CACHE v35. */
+const CACHE = "clink-io-shell-v35";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
