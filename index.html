@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="app-version" content="v33">
+<meta name="app-version" content="v34">
 <title>입고출고 관리</title>
 <meta name="theme-color" content="#111214">
 <meta name="mobile-web-app-capable" content="yes">
@@ -709,6 +709,9 @@
   .photcam-fallback[hidden] { display: none; }
   .io-draft-banner { background: var(--blue-bg, #EBF1FE); color: var(--blue); font-size: 13px; font-weight: 700; padding: 9px 12px; border-radius: 12px; margin-bottom: 10px; }
   .io-draft-banner[hidden] { display: none; }
+  /* v34: 저장 실패(Firebase 무료 한도 초과 등) 시트 내 인라인 경고 배너 */
+  .io-warn-banner { background: var(--red-bg); color: var(--red); font-size: 13px; font-weight: 700; line-height: 1.5; padding: 10px 12px; border-radius: 12px; margin-bottom: 10px; border: 1px solid var(--red); word-break: keep-all; overflow-wrap: anywhere; }
+  .io-warn-banner[hidden] { display: none; }
 
   /* Bottom Sheet Modal */
   .sheet-backdrop {
@@ -794,6 +797,8 @@
     white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  /* v34: 저장 실패 등 긴 안내 토스트 — 화면 밖으로 잘리지 않게 줄바꿈 */
+  .toast.toast-long { white-space: normal; max-width: calc(100vw - 32px); width: max-content; text-align: center; line-height: 1.45; border-radius: 16px; word-break: keep-all; overflow-wrap: anywhere; }
 
   /* v33: 새 버전 자동 업데이트 배너 — 입력 시트/모달을 열어 작업 중일 때 상단에 안내 */
   .sw-update-banner {
@@ -2080,6 +2085,8 @@
     </div>
 
     <div class="io-draft-banner" id="ioDraftBanner" hidden>이전에 작성하던 내용을 복원했어요</div>
+    <!-- v34: 저장 실패(한도 초과 등) 인라인 경고 배너 — 실패 시 시트를 닫지 않고 여기에 이유를 표시 -->
+    <div class="io-warn-banner" id="ioSaveWarn" role="alert" aria-live="assertive" hidden></div>
 
     <div class="seg" id="fTypeSeg">
       <button type="button" data-val="in" class="active">입고</button>
@@ -3815,11 +3822,9 @@ import {
   // 이미 있으면 items·원장 어느 것도 다시 쓰지 않고 기존 결과를 반환한다(더블탭·재시도·동시 두 기기 중복 차감 방지).
   function v29ApplyItemAndLedger(item, ledger) {
     const clean = (o) => JSON.parse(JSON.stringify(o));
-    // 낙관적 화면 반영(실서버 응답을 기다리지 않고 목록에 바로 표시)
-    const idx = itemsCache.findIndex((x) => x.id === item.id);
-    if (idx >= 0) itemsCache[idx] = item; else itemsCache.push(item);
-    v29LedgerUpsertLocal(ledger);
-    renderAll();
+    // v34: 낙관적 사전 반영을 없앤다 — runTransaction이 실제로 성공한 뒤에만 메모리(itemsCache·원장 캐시)와
+    //      화면에 넣는다. 실패하면 메모리에는 아무것도 남지 않으므로(유령 item 없음) 위탁 삭제 등 다른 경로가
+    //      미저장 항목을 setDoc(items)로 되살려 쓰는 일도 원천 차단된다.
     return runTransaction(db, async (tx) => {
       const lref = doc(db, "stock_ledger", ledger.id);
       const lsnap = await tx.get(lref);
@@ -3832,28 +3837,23 @@ import {
       return { duplicate: false };
     }).then((res) => {
       res = res || { duplicate: false };
-      if (res.duplicate) {
-        // 중복 txId → 낙관적으로 넣었던 신규 item·원장 이벤트만 되돌린다(기존 문서는 건드리지 않음)
-        itemsCache = itemsCache.filter((x) => !(x.id === item.id && String(x.txId || "") === ledger.id));
-        v29LedgerLocalRemove(ledger.id);
-        renderAll();
-      } else {
+      if (!res.duplicate) {
+        const idx = itemsCache.findIndex((x) => x.id === item.id);
+        if (idx >= 0) itemsCache[idx] = item; else itemsCache.push(item);
         v29LedgerUpsertLocal(ledger);
+        v34MarkItemPersisted(item.id); // v34: Firestore에 실제로 저장된 항목 ID
         renderAll();
       }
       return res;
     }).catch((e) => {
       console.error(e);
-      toast("저장에 실패했어요 (권한·네트워크 확인)");
+      // v34: 실패 — 메모리·화면은 건드리지 않았다(그대로). 오류 안내는 호출자(saveIoForm 등)가 담당.
       return { error: e };
     });
   }
   function v29ApplyConsignmentAndLedger(cons, ledger) {
     const clean = (o) => JSON.parse(JSON.stringify(o));
-    const idx = consignmentsCache.findIndex((x) => x.id === cons.id);
-    if (idx >= 0) consignmentsCache[idx] = cons; else consignmentsCache.push(cons);
-    v29LedgerUpsertLocal(ledger);
-    renderAll();
+    // v34: 낙관적 사전 반영 없음 — 트랜잭션 성공 후에만 메모리·화면 반영(실패 시 변경 없음)
     return runTransaction(db, async (tx) => {
       const lref = doc(db, "stock_ledger", ledger.id);
       const lsnap = await tx.get(lref);
@@ -3864,15 +3864,95 @@ import {
       return { duplicate: false };
     }).then((res) => {
       res = res || { duplicate: false };
-      if (res.duplicate) { v29LedgerLocalRemove(ledger.id); renderAll(); }
-      else { v29LedgerUpsertLocal(ledger); renderAll(); }
+      if (!res.duplicate) {
+        const idx = consignmentsCache.findIndex((x) => x.id === cons.id);
+        if (idx >= 0) consignmentsCache[idx] = cons; else consignmentsCache.push(cons);
+        v29LedgerUpsertLocal(ledger);
+        renderAll();
+      }
       return res;
     }).catch((e) => {
       console.error(e);
-      toast("저장에 실패했어요 (권한·네트워크 확인)");
-      return { error: e };
+      return { error: e }; // v34: 실패 — 변경 없음, 안내는 호출자
     });
   }
+
+  /* ============================================================
+     v34 저장 실패 정직 처리
+     - runTransaction·setDoc 결과({ error } · rejected)를 반드시 확인해 실패 시 성공 토스트·라벨 시트·
+       위탁 연동·변경 이력·시트 닫기를 하지 않는다
+     - resource-exhausted / Quota exceeded(Firebase 무료 일일 한도 초과)는 전용 한국어 안내 + 시트 내 경고 배너
+     ============================================================ */
+  function v34SaveErrInfo(e) {
+    const code = String((e && (e.code || (e.error && e.error.code))) || "");
+    const name = String((e && e.name) || "");
+    const msg = String((e && (e.message || (e.error && e.error.message))) || (typeof e === "string" ? e : "") || "");
+    const raw = (name + " :: " + code + " :: " + msg + " :: " + String(e || "")).toLowerCase();
+    const quota = raw.indexOf("resource-exhausted") >= 0 || raw.indexOf("quota exceeded") >= 0
+      || raw.indexOf("quota_exceeded") >= 0 || raw.indexOf("quota-exceeded") >= 0
+      || (raw.indexOf("quota") >= 0 && raw.indexOf("exceed") >= 0);
+    if (quota) {
+      return {
+        quota: true,
+        reason: "resource-exhausted :: Quota exceeded",
+        toast: "⚠️ 저장 실패: Firebase 무료 일일 한도를 초과했어요 (오후 5시 리셋 후 다시 시도)",
+        banner: "⚠️ 저장 실패: Firebase 무료 일일 한도를 초과했어요. 오후 5시(한국시간)에 무료 한도가 리셋된 뒤 다시 저장해 주세요. 입력한 내용은 그대로 남아 있어요."
+      };
+    }
+    const map = {
+      "permission-denied": "권한이 없어요 (permission-denied)",
+      "unauthenticated": "로그인이 만료됐어요 (unauthenticated)",
+      "unavailable": "네트워크 연결을 확인해 주세요 (unavailable)",
+      "deadline-exceeded": "서버 응답이 늦어 저장하지 못했어요 (deadline-exceeded)",
+      "aborted": "다른 기기와 동시에 저장됐어요. 다시 시도해 주세요 (aborted)",
+      "failed-precondition": "서버 조건이 맞지 않아 저장하지 못했어요 (failed-precondition)",
+      "invalid-argument": "저장할 값이 올바르지 않아요 (invalid-argument)"
+    };
+    const reason = map[code] || (code ? code + (msg && msg !== code ? " · " + msg : "") : (msg || "알 수 없는 오류"));
+    return {
+      quota: false,
+      reason: reason,
+      toast: "저장 실패: " + reason,
+      banner: "⚠️ 저장 실패: " + reason + " — 입력한 내용은 그대로 남아 있어요. 잠시 후 다시 시도해 주세요."
+    };
+  }
+  function v34ShowIoWarn(msg) {
+    const el = document.getElementById("ioSaveWarn");
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+  }
+  function v34HideIoWarn() {
+    const el = document.getElementById("ioSaveWarn");
+    if (!el) return;
+    el.hidden = true;
+    el.textContent = "";
+  }
+  // v34: 원장 이벤트가 필요 없는 수정 저장도 결과를 확인한다 — setDoc 성공 후에만 메모리·화면에 반영(실패 시 유령 항목 없음)
+  function v34SaveItemChecked(item) {
+    return setDoc(doc(db, "items", item.id), JSON.parse(JSON.stringify(item)))
+      .then(() => {
+        const idx = itemsCache.findIndex((x) => x.id === item.id);
+        if (idx >= 0) itemsCache[idx] = item; else itemsCache.push(item);
+        v34MarkItemPersisted(item.id); // v34: Firestore에 실제로 저장된 항목 ID
+        renderAll();
+        return { duplicate: false };
+      })
+      .catch((e) => {
+        console.error(e);
+        return { error: e };
+      });
+  }
+
+  // v34: Firestore 스냅샷(itemsCache)에 실제로 존재하는(=서버에 저장된) 항목 ID 집합.
+  //      위탁 삭제·수정이 미저장(유령) 항목을 setDoc(items)로 되살려 쓰지 않도록 가드하는 데 쓴다.
+  const v34PersistedItemIds = new Set();
+  function v34MarkItemPersisted(id) { if (id) v34PersistedItemIds.add(String(id)); }
+  function v34SyncPersistedItems() {
+    v34PersistedItemIds.clear();
+    (itemsCache || []).forEach((x) => { if (x && x.id) v34PersistedItemIds.add(String(x.id)); });
+  }
+  function v34IsPersistedItem(id) { return !!id && v34PersistedItemIds.has(String(id)); }
 
   // v29: 현재 선택/배정 창고 기준으로만 Firestore 데이터를 구독한다(무료 Spark 읽기 쿼터 절약 + 읽기 격리).
   //  - 총괄 관리자가 '전체' 보기일 때만 전체 컬렉션 구독
@@ -3990,12 +4070,13 @@ import {
   }
 
   let toastTimer = null;
-  function toast(msg) {
+  function toast(msg, ms) {
     const el = document.getElementById("toast");
     el.textContent = msg;
+    el.classList.toggle("toast-long", String(msg || "").length > 22); // v34: 긴 오류 안내는 줄바꿈 표시
     el.classList.add("show");
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove("show"), 2000);
+    toastTimer = setTimeout(() => el.classList.remove("show"), ms || 2000);
   }
 
   /* ============================================================
@@ -4219,20 +4300,32 @@ import {
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
   }
-  function saveConsignment(rec) {
+  function saveConsignment(rec, opts) {
     const i = consignmentsCache.findIndex((x) => x.id === rec.id);
+    const v34Prev = i >= 0 ? consignmentsCache[i] : null;
     if (i >= 0) consignmentsCache[i] = rec; else consignmentsCache.push(rec);
-    setDoc(doc(db, "consignments", rec.id), JSON.parse(JSON.stringify(rec))).catch((e) => {
-      console.error(e);
-      toast("저장에 실패했어요 (권한·네트워크 확인)");
-    });
+    // v34: 결과를 약속으로 돌려준다({ ok:true } | { error }) — 입고 저장 성공 후 위탁 연동 실패를 정직하게 알리기 위함
+    return setDoc(doc(db, "consignments", rec.id), JSON.parse(JSON.stringify(rec)))
+      .then(() => ({ ok: true }))
+      .catch((e) => {
+        console.error(e);
+        if (v34Prev) { const j = consignmentsCache.findIndex((x) => x.id === rec.id); if (j >= 0) consignmentsCache[j] = v34Prev; }
+        else consignmentsCache = consignmentsCache.filter((x) => x.id !== rec.id);
+        if (!(opts && opts.silent)) toast("저장에 실패했어요 (권한·네트워크 확인)");
+        return { error: e };
+      });
   }
-  function deleteConsignment(id) {
+  function deleteConsignment(id, opts) {
+    const v34Prev = consignmentsCache.find((x) => x.id === id) || null;
     consignmentsCache = consignmentsCache.filter((x) => x.id !== id);
-    deleteDoc(doc(db, "consignments", id)).catch((e) => {
-      console.error(e);
-      toast("삭제에 실패했어요 (권한·네트워크 확인)");
-    });
+    return deleteDoc(doc(db, "consignments", id))
+      .then(() => ({ ok: true }))
+      .catch((e) => {
+        console.error(e);
+        if (v34Prev) consignmentsCache.push(v34Prev);
+        if (!(opts && opts.silent)) toast("삭제에 실패했어요 (권한·네트워크 확인)");
+        return { error: e };
+      });
   }
   // v27 위탁업체 마스터 저장소 — Firestore "consignment_vendors"(id·warehouseId·name·phone·memo·createdAt·updatedAt)
   function allVendors() { return [...vendorsCache].filter((v) => whAllowedForMe(whIdOf(v))); }
@@ -4746,6 +4839,7 @@ import {
       });
       v29ApplyConsignmentAndLedger(next, v29ConLed).then((res) => {
         renderAll();
+        if (res && res.error) { const errInfo = v34SaveErrInfo(res.error); toast(errInfo.toast, 4500); return; } // v34: 실패 시 성공 토스트 금지
         if (res && res.duplicate) { toast("이미 처리된 위탁 거래예요 (중복 차단)"); return; }
         toast(act === "sold" ? "판매수량 +1" : "반품수량 +1");
       });
@@ -4873,7 +4967,7 @@ import {
     // v26: 입고연동 항목을 위탁관리에서 수정하면 원본 입출고 항목에도 반영
     if (prev && prev.sourceItemId) {
       const src = getItemById(prev.sourceItemId);
-      if (src) {
+      if (src && (typeof v34IsPersistedItem !== "function" || v34IsPersistedItem(src.id))) { // v34: 저장 확인된 원본 항목만 갱신
         const upd = Object.assign({}, src, {
           warehouseId: rec.warehouseId,
           date: rec.date,
@@ -5453,22 +5547,20 @@ import {
       if (sold + ret > 0 && remain === 0) rec.status = sold > 0 ? "판매완료" : "반품완료";
       else if (remain > 0) rec.status = "위탁중";
       rec.statusEnum = conStatusEnumOf(rec);
-      saveConsignment(rec);
-      return;
+      return saveConsignment(rec, { silent: true }); // v34: 결과({ ok } | { error }) 반환
     }
-    if (!prevItem) return;
+    if (!prevItem) return { ok: true };
     const oldCon = linkedCon || conFindLinked(prevItem.id, prevItem.consignmentId);
-    if (!oldCon) return;
-    if (oldCon.sourceItemId && oldCon.sourceItemId !== prevItem.id) return;
+    if (!oldCon) return { ok: true };
+    if (oldCon.sourceItemId && oldCon.sourceItemId !== prevItem.id) return { ok: true };
     const used = conQtySold(oldCon) + conQtyReturn(oldCon);
     const mode = o.unlinkMode || (used > 0 ? "detach" : "delete");
     if (mode === "detach") {
       const detached = Object.assign({}, oldCon, { detachedAt: Date.now(), updatedAt: Date.now() });
       delete detached.sourceItemId;
-      saveConsignment(detached);
-    } else {
-      deleteConsignment(oldCon.id);
+      return saveConsignment(detached, { silent: true }); // v34
     }
+    return deleteConsignment(oldCon.id, { silent: true }); // v34
   }
   // 위탁관리에서 연동 항목을 직접 삭제할 때: 원본 입출고 항목의 위탁 표시·연결을 해제한다.
   function detachItemLinkFromCon(c) {
@@ -5476,6 +5568,9 @@ import {
     const it = getItemById(c.sourceItemId);
     if (!it) return null;
     if (!it.isConsignment && !it.consignmentId) return null;
+    // v34: Firestore 스냅샷으로 저장이 확인된 항목만 연결 해제한다.
+    //      저장 실패한(미저장) 항목이면 setDoc(items)로 되살려 쓰지 않고 건너뛴다.
+    if (typeof v34IsPersistedItem === "function" && !v34IsPersistedItem(it.id)) return null;
     const next = Object.assign({}, it, { isConsignment: false, updatedAt: Date.now() });
     delete next.consignmentId;
     saveItem(next);
@@ -6681,6 +6776,7 @@ import {
   function openIoSheet(id) {
     const draftBannerEl = document.getElementById("ioDraftBanner");
     if (draftBannerEl) draftBannerEl.hidden = true;
+    if (typeof v34HideIoWarn === "function") v34HideIoWarn(); // v34: 이전 저장 실패 경고 배너 초기화
     ui.editingId = id || null;
     document.getElementById("deleteConfirmBox").style.display = "none";
 
@@ -7134,6 +7230,7 @@ import {
 
   function saveIoForm(opts) {
     opts = opts || {};
+    if (typeof v34HideIoWarn === "function") v34HideIoWarn(); // v34: 재시도 시 이전 실패 배너 지우기
     const name = document.getElementById("fName").value.trim();
     if (!name) {
       toast("상품명을 입력해 주세요");
@@ -7259,28 +7356,49 @@ import {
         source: conChecked ? "consignment" : "manual"
       });
     }
+    // v34: 저장 결과를 실제로 확인한다 — 실패하면 성공 토스트·라벨 시트·시트 닫기·위탁 연동·이력 기록을 하지 않고
+    //      입력값을 그대로 둔 채 시트에 남아 저장 버튼만 다시 활성화한다(재시도 가능).
+    v34HideIoWarn();
     const applyAsync = ledger
       ? v29ApplyItemAndLedger(item, ledger)
-      : (saveItem(item), Promise.resolve({ duplicate: false }));
-    clearIoDraft();
-    closeIoSheet();
-    resetInBarcodeState();
-    renderAll();
-    applyAsync.then((res) => {
+      : v34SaveItemChecked(item);
+    Promise.resolve(applyAsync).catch((e) => ({ error: e })).then((res) => {
+      if (res && res.error) {
+        // v34: 저장 실패 — 시트 열린 상태 유지 · 입력값 보존 · 실패 토스트 + 시트 내 경고 배너
+        const errInfo = v34SaveErrInfo(res.error);
+        v34ShowIoWarn(errInfo.banner);
+        toast(errInfo.toast, 4500);
+        if (saveBtnEl) saveBtnEl.disabled = false;
+        if (isNewOutbound) { v28OutGuard.busy = false; v28OutGuard.key = ""; v28OutGuard.at = 0; } // 실패 직후 재시도 허용
+        return;
+      }
+      // v34: items + stock_ledger 저장이 실제로 성공(또는 중복 txId로 이미 처리)한 뒤에만 시트를 닫고 목록을 갱신한다
+      clearIoDraft();
+      closeIoSheet();
+      resetInBarcodeState();
+      renderAll();
+      if (saveBtnEl) saveBtnEl.disabled = false;
+      if (isNewOutbound) v28OutGuardRelease(700);
       if (res && res.duplicate) {
         toast("이미 처리된 거래예요 — 중복 저장을 막았어요 (txId " + item.txId + ")");
         return;
       }
-      syncConsignmentFromInbound(item, prevItem, conChecked, linkedCon, { partner: conPartnerName, unitPrice: conUnitPriceVal, unlinkMode: v29UnlinkMode });
-      toast(wasNew ? "등록했어요" : "수정했어요");
-      // v28: 변경 이력 기록 + v29 원장 이벤트 요약
-      logAudit(wasNew ? "ITEM_CREATE" : "ITEM_UPDATE", item.id, item.warehouseId,
-        (wasNew ? (item.type === "out" ? "출고 등록" : "입고 등록") : "수정") + " · " + item.name + (item.size ? " (" + item.size + ")" : "") + " · " + item.qty + "개",
-        { type: item.type, qty: item.qty, barcode: item.barcode, txId: item.txId || "", ledger: ledger ? ledger.type + " " + ledger.qtyDelta : "" });
-      if (wasNew && item.type === "in") openLabelSheet(item.id);
+      // v34: 위탁 연동·변경 이력·라벨 시트는 메인 저장이 실제로 성공한 뒤에만 실행한다(고아 위탁·가짜 이력 원천 차단)
+      const conOp = syncConsignmentFromInbound(item, prevItem, conChecked, linkedCon, { partner: conPartnerName, unitPrice: conUnitPriceVal, unlinkMode: v29UnlinkMode });
+      Promise.resolve(conOp).catch((e) => ({ error: e })).then((conRes) => {
+        if (conRes && conRes.error) {
+          // 부분 실패: 입고(items)는 저장됐지만 위탁관리 연동만 실패 — 정직하게 알린다
+          toast("입고는 저장됐지만 위탁관리 연동에 실패했어요. 위탁관리에서 확인해 주세요.", 4500);
+        } else {
+          toast(wasNew ? "등록했어요" : "수정했어요");
+        }
+        // v28: 변경 이력 기록 + v29 원장 이벤트 요약
+        logAudit(wasNew ? "ITEM_CREATE" : "ITEM_UPDATE", item.id, item.warehouseId,
+          (wasNew ? (item.type === "out" ? "출고 등록" : "입고 등록") : "수정") + " · " + item.name + (item.size ? " (" + item.size + ")" : "") + " · " + item.qty + "개",
+          { type: item.type, qty: item.qty, barcode: item.barcode, txId: item.txId || "", ledger: ledger ? ledger.type + " " + ledger.qtyDelta : "" });
+        if (wasNew && item.type === "in") openLabelSheet(item.id);
+      });
     });
-    if (isNewOutbound) { v28OutGuardRelease(700); setTimeout(() => { if (saveBtnEl) saveBtnEl.disabled = false; }, 700); }
-    else if (saveBtnEl) saveBtnEl.disabled = false;
   }
 
   // Manual Settlement
@@ -10331,13 +10449,22 @@ import {
     renderAll();
     // v16: 입력한 거래처명·셀러명을 출고 완료 토스트에 표시 (예: 커머스링크 · 신은경 — 2건 출고 완료)
     const partyLabel = [partner, seller].filter(Boolean).join(" · ");
-    toast(`${partyLabel ? partyLabel + " — " : ""}${created}건 출고 완료`);
-    // v28: 스캔 출고 변경 이력 + 중복 가드 해제 (v29: 중복 txId로 건너뛴 건은 이력에서 제외)
+    // v34: 실제 트랜잭션 결과를 확인한 뒤에만 완료 토스트·이력 기록(실패 건은 성공으로 세지 않는다)
     Promise.all(pendingOps).then((results) => {
+      const failList = results.filter((x) => x.res && x.res.error);
       const dupCount = results.filter((x) => x.res && x.res.duplicate).length;
-      const okIds = results.filter((x) => !(x.res && x.res.duplicate)).map((x) => x.rec.txId);
-      if (dupCount) toast("이미 처리된 출고 " + dupCount + "건은 건너뛰었어요 (중복 차단)");
-      if (okIds.length) logAudit("OUTBOUND_SCAN", okIds.join(","), auditWh, `출고 스캔 확정 · ${okIds.length}건 · 총 ${total}개${partyLabel ? " · " + partyLabel : ""}`, { count: okIds.length, qty: total, partner: partner, seller: seller, txIds: okIds });
+      const okRes = results.filter((x) => !(x.res && (x.res.duplicate || x.res.error)));
+      const okIds = okRes.map((x) => x.rec.txId);
+      const okQty = okRes.reduce((s, x) => s + num(x.rec.qty), 0);
+      if (failList.length) {
+        const errInfo = v34SaveErrInfo(failList[0].res.error);
+        toast(`${failList.length}건 저장 실패 — ` + errInfo.toast, 4500);
+        if (okIds.length) toast(`${okIds.length}건만 출고 완료 · ${failList.length}건 실패`, 4500);
+      } else if (okRes.length) {
+        toast(`${partyLabel ? partyLabel + " — " : ""}${okRes.length}건 출고 완료`);
+      }
+      if (dupCount) toast("이미 처리된 출고 " + dupCount + "건은 건너뛰었어요 (중복 차단)", 3500);
+      if (okIds.length) logAudit("OUTBOUND_SCAN", okIds.join(","), auditWh, `출고 스캔 확정 · ${okIds.length}건 · 총 ${okQty}개${partyLabel ? " · " + partyLabel : ""}`, { count: okIds.length, qty: okQty, partner: partner, seller: seller, txIds: okIds });
     });
     v28OutGuardRelease(700);
     setTimeout(() => { if (scanConfirmBtn) scanConfirmBtn.disabled = false; }, 700);
@@ -10692,6 +10819,7 @@ import {
     elErr.classList.toggle("ok", !!ok);
   }
   function stopSync() {
+    if (typeof v34PersistedItemIds !== "undefined") v34PersistedItemIds.clear(); // v34: 구독 해제 시 저장 확인 ID 초기화
     if (unsubItems) { unsubItems(); unsubItems = null; }
     if (unsubManuals) { unsubManuals(); unsubManuals = null; }
     if (unsubConsignments) { unsubConsignments(); unsubConsignments = null; }
@@ -10721,6 +10849,7 @@ import {
     };
     unsubItems = onSnapshot(qFor(itemsCol), (snap) => {
       itemsCache = snap.docs.map((d) => ({ ...d.data(), id: d.id }));
+      if (typeof v34SyncPersistedItems === "function") v34SyncPersistedItems(); // v34: 서버에 실제 저장된 항목 ID 갱신
       autofix("items", itemsCache);
       renderAll();
       maybeRestoreIoDraft(); // v19: 수정 드래프트 복원은 상품 스냅샷이 도착한 뒤에 가능

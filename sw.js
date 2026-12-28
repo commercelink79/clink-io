@@ -3,8 +3,9 @@
    requests (other origins, including firestore.googleapis.com and
    identitytoolkit.googleapis.com) are never intercepted or cached.
    v33: install·navigation 모두 { cache: "no-store" }로 서버 최신본을 받아
-   홈 화면 추가(PWA)로 실행해도 새 버전이 바로 반영되게 한다. */
-const CACHE = "clink-io-shell-v33";
+   홈 화면 추가(PWA)로 실행해도 새 버전이 바로 반영되게 한다.
+   v34: 저장 실패 정직 처리(가짜 성공·위탁 고아 등록 차단) · CACHE v34. */
+const CACHE = "clink-io-shell-v34";
 const SHELL = ["./", "./index.html", "./manifest.json", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", (event) => {
